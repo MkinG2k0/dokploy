@@ -1,13 +1,13 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
-import { FileTerminal } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { RotateCcw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { CodeEditor } from "@/components/shared/code-editor";
-import { Button } from "@/components/ui/button";
+import { AlertBlock } from "~/components/shared/alert-block";
+import { CodeEditor } from "~/components/shared/code-editor";
+import { Button } from "~/components/ui/button";
 import {
 	Dialog,
 	DialogContent,
@@ -16,7 +16,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
+} from "~/components/ui/dialog";
 import {
 	Form,
 	FormControl,
@@ -24,8 +24,8 @@ import {
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { api } from "@/utils/api";
+} from "~/components/ui/form";
+import { api } from "~/utils/api";
 
 interface Props {
 	serverId: string;
@@ -40,7 +40,6 @@ const schema = z.object({
 type Schema = z.infer<typeof schema>;
 
 export const EditScript = ({ serverId }: Props) => {
-	const tToast = useTranslations("settingsExtraToasts");
 	const [isOpen, setIsOpen] = useState(false);
 	const { data: server } = api.server.one.useQuery(
 		{
@@ -85,10 +84,10 @@ export const EditScript = ({ serverId }: Props) => {
 				serverId,
 			})
 				.then((_data) => {
-					toast.success(tToast("scriptModifiedSuccess"));
+					toast.success("Script modified successfully");
 				})
 				.catch(() => {
-					toast.error(tToast("scriptModifyError"));
+					toast.error("Error modifying the script");
 				});
 		}
 	};
@@ -96,10 +95,7 @@ export const EditScript = ({ serverId }: Props) => {
 	return (
 		<Dialog open={isOpen} onOpenChange={setIsOpen}>
 			<DialogTrigger asChild>
-				<Button variant="outline">
-					Modify Script
-					<FileTerminal className="size-4 text-muted-foreground" />
-				</Button>
+				<Button variant="outline">Edit script</Button>
 			</DialogTrigger>
 			<DialogContent className="sm:max-w-5xl overflow-x-hidden">
 				<DialogHeader>
@@ -126,8 +122,10 @@ export const EditScript = ({ serverId }: Props) => {
 								name="command"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>Command</FormLabel>
-										<FormControl className="max-h-[75vh] max-w-[60rem] overflow-y-scroll overflow-x-hidden">
+										<FormLabel>
+											<DeployBoxText text={"Command"} />
+										</FormLabel>
+										<FormControl className="max-h-[75vh] max-w-240 overflow-y-scroll overflow-x-hidden">
 											<CodeEditor
 												language="shell"
 												wrapperClassName="font-mono"
@@ -154,6 +152,7 @@ echo "Hello world"
 							});
 						}}
 					>
+						<RotateCcw />
 						Reset
 					</Button>
 					<Button
@@ -161,7 +160,7 @@ echo "Hello world"
 						form="hook-form-delete-application"
 						type="submit"
 					>
-						Save
+						<DeployBoxText text={"Save"} />
 					</Button>
 				</DialogFooter>
 			</DialogContent>

@@ -1,89 +1,98 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import {
+	Bookmark,
 	BookText,
 	CheckIcon,
-	ChevronsUpDown,
 	Globe,
-	HelpCircle,
-	LayoutGrid,
-	List,
+	LayoutTemplate,
+	ListFilter,
 	Loader2,
-	PuzzleIcon,
+	Plus,
+	RotateCcw,
 	SearchIcon,
+	Settings2,
+	X,
 } from "lucide-react";
-import Link from "next/link";
-import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
-import { toast } from "sonner";
-import { GithubIcon } from "@/components/icons/data-tools-icons";
-import { AlertBlock } from "@/components/shared/alert-block";
 import {
-	AlertDialog,
-	AlertDialogAction,
-	AlertDialogCancel,
-	AlertDialogContent,
-	AlertDialogDescription,
-	AlertDialogFooter,
-	AlertDialogHeader,
-	AlertDialogTitle,
-	AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+	memo,
+	useDeferredValue,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
+import { toast } from "sonner";
+import { CreateMenuItemContent } from "~/components/dashboard/project/create-menu-item";
+import { GithubIcon } from "~/components/icons/data-tools-icons";
+import { AlertBlock } from "~/components/shared/alert-block";
+import { warnSkippedDomains } from "~/components/shared/skipped-domains-toast";
+import { Badge } from "~/components/ui/badge";
+import { Button } from "~/components/ui/button";
 import {
 	Command,
 	CommandEmpty,
 	CommandGroup,
 	CommandInput,
 	CommandItem,
-} from "@/components/ui/command";
+	CommandList,
+} from "~/components/ui/command";
 import {
 	Dialog,
 	DialogContent,
-	DialogDescription,
+	DialogFooter,
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+} from "~/components/ui/dialog";
+import { DropdownMenuItem } from "~/components/ui/dropdown-menu";
+import { Input } from "~/components/ui/input";
+import { Label } from "~/components/ui/label";
 import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
-} from "@/components/ui/popover";
-import { ScrollArea } from "@/components/ui/scroll-area";
+} from "~/components/ui/popover";
 import {
 	Select,
 	SelectContent,
-	SelectGroup,
 	SelectItem,
-	SelectLabel,
 	SelectTrigger,
 	SelectValue,
-} from "@/components/ui/select";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipProvider,
-	TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
-import { api } from "@/utils/api";
+} from "~/components/ui/select";
+import { cn } from "~/lib/utils";
+import { api, type RouterOutputs } from "~/utils/api";
 
 const TEMPLATE_BASE_URL_KEY = "dokploy_template_base_url";
+const DEFAULT_BASE_URL = "https://templates.dokploy.com";
+const PAGE_SIZE = 48;
+
+type Template = RouterOutputs["compose"]["templates"][number];
 
 interface Props {
+	trigger?: React.ReactNode;
+	onClose?: () => void;
 	environmentId: string;
 	baseUrl?: string;
 }
 
-export const AddTemplate = ({ environmentId, baseUrl }: Props) => {
-	const t = useTranslations("addTemplate");
-	const [query, setQuery] = useState("");
+export const AddTemplate = ({
+	trigger,
+	onClose,
+	environmentId,
+	baseUrl,
+}: Props) => {
 	const [open, setOpen] = useState(false);
-	const [viewMode, setViewMode] = useState<"detailed" | "icon">("detailed");
+	const wasOpen = useRef(false);
+	useEffect(() => {
+		if (wasOpen.current && !open) onClose?.();
+		wasOpen.current = open;
+	}, [open, onClose]);
+	const [query, setQuery] = useState("");
+	const deferredQuery = useDeferredValue(query);
 	const [selectedTags, setSelectedTags] = useState<string[]>([]);
+	const [showBookmarksOnly, setShowBookmarksOnly] = useState(false);
+	const [limit, setLimit] = useState(PAGE_SIZE);
+	const [selected, setSelected] = useState<Template | null>(null);
 	const [customBaseUrl, setCustomBaseUrl] = useState<string | undefined>(() => {
 		if (baseUrl) return baseUrl;
 		if (typeof window !== "undefined") {
@@ -91,8 +100,6 @@ export const AddTemplate = ({ environmentId, baseUrl }: Props) => {
 		}
 		return undefined;
 	});
-
-	const { data: environment } = api.environment.one.useQuery({ environmentId });
 
 	useEffect(() => {
 		if (customBaseUrl) {
@@ -109,448 +116,536 @@ export const AddTemplate = ({ environmentId, baseUrl }: Props) => {
 		isError: isErrorTemplates,
 	} = api.compose.templates.useQuery(
 		{ baseUrl: customBaseUrl },
-		{
-			enabled: open,
-		},
+		{ enabled: open, staleTime: 5 * 60_000 },
 	);
-	const { data: isCloud } = api.settings.isCloud.useQuery();
-	const { data: servers } = api.server.withSSHKey.useQuery();
-	const { data: tags, isPending: isLoadingTags } = api.compose.getTags.useQuery(
+	const { data: tags } = api.compose.getTags.useQuery(
 		{ baseUrl: customBaseUrl },
-		{
-			enabled: open,
-		},
+		{ enabled: open, staleTime: 5 * 60_000 },
 	);
+	const { data: bookmarkIds = [] } = api.user.getBookmarkedTemplates.useQuery(
+		undefined,
+		{ enabled: open },
+	);
+
 	const utils = api.useUtils();
+	const { mutate: toggleBookmark } =
+		api.user.toggleTemplateBookmark.useMutation({
+			onMutate: async ({ templateId }) => {
+				await utils.user.getBookmarkedTemplates.cancel();
+				const previousBookmarks = utils.user.getBookmarkedTemplates.getData();
+				utils.user.getBookmarkedTemplates.setData(undefined, (old = []) =>
+					old.includes(templateId)
+						? old.filter((id) => id !== templateId)
+						: [...old, templateId],
+				);
+				return { previousBookmarks };
+			},
+			onError: (_err, _variables, context) => {
+				if (context?.previousBookmarks) {
+					utils.user.getBookmarkedTemplates.setData(
+						undefined,
+						context.previousBookmarks,
+					);
+				}
+				toast.error("Failed to update bookmark");
+			},
+		});
 
-	const [serverId, setServerId] = useState<string | undefined>(undefined);
-	const { mutateAsync, isPending, error, isError } =
-		api.compose.deployTemplate.useMutation();
+	const templates = useMemo(() => {
+		const q = deferredQuery.trim().toLowerCase();
+		return (data ?? []).filter(
+			(template) =>
+				(selectedTags.length === 0 ||
+					template.tags.some((tag) => selectedTags.includes(tag))) &&
+				(!q ||
+					template.name.toLowerCase().includes(q) ||
+					template.description.toLowerCase().includes(q)) &&
+				(!showBookmarksOnly || bookmarkIds.includes(template.id)),
+		);
+	}, [data, deferredQuery, selectedTags, showBookmarksOnly, bookmarkIds]);
 
-	const templates =
-		data?.filter((template) => {
-			const matchesTags =
-				selectedTags.length === 0 ||
-				template.tags.some((tag) => selectedTags.includes(tag));
-			const matchesQuery =
-				query === "" ||
-				template.name.toLowerCase().includes(query.toLowerCase()) ||
-				template.description.toLowerCase().includes(query.toLowerCase());
-			return matchesTags && matchesQuery;
-		}) || [];
+	useEffect(() => {
+		setLimit(PAGE_SIZE);
+	}, [deferredQuery, selectedTags, showBookmarksOnly, customBaseUrl]);
 
-	const hasServers = servers && servers.length > 0;
-	const shouldShowServerDropdown = hasServers;
+	const sentinelRef = useRef<HTMLDivElement>(null);
+	const hasMore = templates.length > limit;
+	useEffect(() => {
+		const el = sentinelRef.current;
+		if (!el || !hasMore) return;
+		const observer = new IntersectionObserver(
+			([entry]) => {
+				if (entry?.isIntersecting) setLimit((l) => l + PAGE_SIZE);
+			},
+			{ rootMargin: "400px" },
+		);
+		observer.observe(el);
+		return () => observer.disconnect();
+	}, [hasMore]);
+
+	const imageBase = customBaseUrl || DEFAULT_BASE_URL;
+	const bookmarkSet = useMemo(() => new Set(bookmarkIds), [bookmarkIds]);
 
 	return (
 		<Dialog open={open} onOpenChange={setOpen}>
-			<DialogTrigger className="w-full">
-				<DropdownMenuItem
-					className="w-full cursor-pointer space-x-3"
-					onSelect={(e) => e.preventDefault()}
-				>
-					<PuzzleIcon className="size-4 text-muted-foreground" />
-					<span>{t("menuItem")}</span>
-				</DropdownMenuItem>
-			</DialogTrigger>
-			<DialogContent className="sm:max-w-[90vw] p-0">
-				<DialogHeader className="sticky top-0 z-10 bg-background p-6 border-b">
-					<div className="flex flex-col space-y-6">
-						<div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-							<div>
-								<DialogTitle>{t("dialogTitle")}</DialogTitle>
-								<DialogDescription>{t("dialogDescription")}</DialogDescription>
-							</div>
-							<div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-								<Input
-									placeholder={t("searchPlaceholder")}
-									onChange={(e) => setQuery(e.target.value)}
-									className="w-full"
-									value={query}
-								/>
-								<Input
-									placeholder={t("baseUrlPlaceholder")}
-									onChange={(e) =>
-										setCustomBaseUrl(e.target.value || undefined)
-									}
-									className="w-full sm:w-[300px]"
-									value={customBaseUrl || ""}
-								/>
-								<Popover modal={true}>
-									<PopoverTrigger asChild>
-										<Button
-											variant="outline"
-											className={cn(
-												"w-full sm:w-[200px] justify-between !bg-input",
-											)}
-										>
-											{isLoadingTags
-												? t("loadingTags")
-												: selectedTags.length > 0
-													? t("selectedTags", { count: selectedTags.length })
-													: t("selectTag")}
-
-											<ChevronsUpDown className="ml-2 h-4 w-4 opacity-50" />
-										</Button>
-									</PopoverTrigger>
-									<PopoverContent className="p-0" align="start">
-										<Command>
-											<CommandInput
-												placeholder={t("searchTagPlaceholder")}
-												className="h-9"
-											/>
-											{isLoadingTags && (
-												<span className="py-6 text-center text-sm">
-													{t("loadingTags")}
-												</span>
-											)}
-											<CommandEmpty>{t("noTagsFound")}</CommandEmpty>
-											<ScrollArea className="h-96">
-												<CommandGroup>
-													{tags?.map((tag) => (
-														<CommandItem
-															value={tag}
-															key={tag}
-															onSelect={() => {
-																if (selectedTags.includes(tag)) {
-																	setSelectedTags(
-																		selectedTags.filter((t) => t !== tag),
-																	);
-																	return;
-																}
-																setSelectedTags([...selectedTags, tag]);
-															}}
-														>
-															{tag}
-															<CheckIcon
-																className={cn(
-																	"ml-auto h-4 w-4",
-																	selectedTags.includes(tag)
-																		? "opacity-100"
-																		: "opacity-0",
-																)}
-															/>
-														</CommandItem>
-													))}
-												</CommandGroup>
-											</ScrollArea>
-										</Command>
-									</PopoverContent>
-								</Popover>
-								<Button
-									size="icon"
-									onClick={() =>
-										setViewMode(viewMode === "detailed" ? "icon" : "detailed")
-									}
-									className="h-9 w-9 flex-shrink-0"
-								>
-									{viewMode === "detailed" ? (
-										<LayoutGrid className="size-4" />
-									) : (
-										<List className="size-4" />
-									)}
-								</Button>
-							</div>
+			{trigger ? (
+				<DialogTrigger asChild>{trigger}</DialogTrigger>
+			) : (
+				<DialogTrigger className="w-full">
+					<DropdownMenuItem
+						className="w-full cursor-pointer"
+						onSelect={(e) => e.preventDefault()}
+					>
+						<CreateMenuItemContent icon={LayoutTemplate} label="Template" />
+					</DropdownMenuItem>
+				</DialogTrigger>
+			)}
+			<DialogContent className="flex h-[85vh] flex-col gap-0 p-0 sm:max-w-5xl">
+				<DialogHeader className="gap-3 border-b border-border px-5 pt-5 pb-4">
+					<DialogTitle className="flex items-baseline gap-2">
+						Templates
+						{data && (
+							<span className="text-xs font-normal text-muted-foreground">
+								{data.length}
+							</span>
+						)}
+					</DialogTitle>
+					<div className="flex items-center gap-2 pr-6">
+						<div className="relative flex-1">
+							<SearchIcon className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
+							<Input
+								autoFocus
+								placeholder="Search templates"
+								className="pl-9"
+								value={query}
+								onChange={(e) => setQuery(e.target.value)}
+							/>
 						</div>
-						{selectedTags.length > 0 && (
-							<div className="flex flex-wrap justify-end gap-2">
-								{selectedTags.map((tag) => (
-									<Badge
-										key={tag}
-										variant="secondary"
-										className="cursor-pointer"
+						<TagFilter
+							tags={tags ?? []}
+							selected={selectedTags}
+							onChange={setSelectedTags}
+						/>
+						<Button
+							variant="outline"
+							size="icon"
+							aria-label="Bookmarked only"
+							aria-pressed={showBookmarksOnly}
+							className={cn(
+								"shrink-0",
+								showBookmarksOnly && "border-muted-foreground/30 bg-muted",
+							)}
+							onClick={() => setShowBookmarksOnly(!showBookmarksOnly)}
+						>
+							<Bookmark
+								className={cn("size-4", showBookmarksOnly && "fill-current")}
+							/>
+						</Button>
+						<SourceSettings value={customBaseUrl} onChange={setCustomBaseUrl} />
+					</div>
+					{selectedTags.length > 0 && (
+						<div className="flex flex-wrap gap-1.5">
+							{selectedTags.map((tag) => (
+								<Badge key={tag} variant="secondary" className="gap-1">
+									{tag}
+									<button
+										type="button"
+										aria-label={`Remove ${tag}`}
 										onClick={() =>
 											setSelectedTags(selectedTags.filter((t) => t !== tag))
 										}
 									>
-										{tag} ×
+										<X className="size-3" />
+									</button>
+								</Badge>
+							))}
+							<button
+								type="button"
+								className="text-xs text-muted-foreground hover:text-foreground"
+								onClick={() => setSelectedTags([])}
+							>
+								Clear
+							</button>
+						</div>
+					)}
+				</DialogHeader>
+
+				<div className="min-h-0 flex-1 overflow-y-auto p-5">
+					{isErrorTemplates && (
+						<AlertBlock type="error" className="mb-4">
+							{errorTemplates?.message}
+						</AlertBlock>
+					)}
+					{isLoadingTemplates ? (
+						<div className="flex h-full items-center justify-center gap-2 text-sm text-muted-foreground">
+							<Loader2 className="size-4 animate-spin" />
+							Loading templates
+						</div>
+					) : templates.length === 0 ? (
+						<div className="flex h-full flex-col items-center justify-center gap-1 text-center">
+							<p className="text-sm font-medium">
+								<DeployBoxText text={"No templates found"} />
+							</p>
+							<p className="text-xs text-muted-foreground">
+								{showBookmarksOnly
+									? "Bookmark templates to find them here."
+									: "Try another search or tag."}
+							</p>
+						</div>
+					) : (
+						<>
+							<div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+								{templates.slice(0, limit).map((template) => (
+									<TemplateCard
+										key={`${template.id}-${template.version}`}
+										template={template}
+										logo={`${imageBase}/blueprints/${template.id}/${template.logo}`}
+										bookmarked={bookmarkSet.has(template.id)}
+										onSelect={setSelected}
+										onToggleBookmark={(templateId) =>
+											toggleBookmark({ templateId })
+										}
+									/>
+								))}
+							</div>
+							{hasMore && <div ref={sentinelRef} className="h-10" />}
+						</>
+					)}
+				</div>
+
+				<DeployTemplateDialog
+					template={selected}
+					logo={
+						selected
+							? `${imageBase}/blueprints/${selected.id}/${selected.logo}`
+							: ""
+					}
+					environmentId={environmentId}
+					baseUrl={customBaseUrl}
+					onClose={() => setSelected(null)}
+					onDeployed={() => {
+						setSelected(null);
+						setOpen(false);
+					}}
+				/>
+			</DialogContent>
+		</Dialog>
+	);
+};
+
+const TemplateCard = memo(
+	({
+		template,
+		logo,
+		bookmarked,
+		onSelect,
+		onToggleBookmark,
+	}: {
+		template: Template;
+		logo: string;
+		bookmarked: boolean;
+		onSelect: (template: Template) => void;
+		onToggleBookmark: (templateId: string) => void;
+	}) => (
+		<div className="group relative [contain-intrinsic-size:auto_88px] [content-visibility:auto]">
+			<button
+				type="button"
+				onClick={() => onSelect(template)}
+				className="flex h-full w-full items-start gap-3 rounded-lg border border-border p-3 text-left transition-colors hover:border-muted-foreground/30 hover:bg-accent"
+			>
+				<span className="flex size-10 shrink-0 items-center justify-center rounded-md border border-border bg-card">
+					<img
+						src={logo}
+						alt=""
+						loading="lazy"
+						decoding="async"
+						className="size-6 object-contain"
+					/>
+				</span>
+				<span className="min-w-0 flex-1">
+					<span className="flex items-baseline gap-2 pr-6">
+						<span className="truncate text-sm font-medium">
+							{template.name}
+						</span>
+						<span className="shrink-0 font-mono text-[12px] text-muted-foreground">
+							{template.version}
+						</span>
+					</span>
+					<span className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
+						{template.description}
+					</span>
+				</span>
+			</button>
+			<button
+				type="button"
+				aria-label={bookmarked ? "Remove bookmark" : "Bookmark"}
+				onClick={() => onToggleBookmark(template.id)}
+				className={cn(
+					"absolute top-2.5 right-2.5 rounded p-1 text-muted-foreground transition-opacity hover:text-foreground",
+					bookmarked
+						? "opacity-100"
+						: "opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100",
+				)}
+			>
+				<Bookmark
+					className={cn(
+						"size-3.5",
+						bookmarked && "fill-yellow-400 text-yellow-400",
+					)}
+				/>
+			</button>
+		</div>
+	),
+);
+
+const TagFilter = ({
+	tags,
+	selected,
+	onChange,
+}: {
+	tags: string[];
+	selected: string[];
+	onChange: (tags: string[]) => void;
+}) => (
+	<Popover modal>
+		<PopoverTrigger asChild>
+			<Button variant="outline" className="shrink-0 gap-2">
+				<ListFilter className="size-4" />
+				<DeployBoxText text={"Tags"} />
+				{selected.length > 0 && (
+					<span className="rounded bg-muted px-1.5 text-xs">
+						{selected.length}
+					</span>
+				)}
+			</Button>
+		</PopoverTrigger>
+		<PopoverContent className="w-56 p-0" align="end">
+			<Command>
+				<CommandInput placeholder="Search tag" className="h-9" />
+				<CommandList className="max-h-80">
+					<CommandEmpty>
+						<DeployBoxText text={"No tags found."} />
+					</CommandEmpty>
+					<CommandGroup>
+						{tags.map((tag) => (
+							<CommandItem
+								key={tag}
+								value={tag}
+								onSelect={() =>
+									onChange(
+										selected.includes(tag)
+											? selected.filter((t) => t !== tag)
+											: [...selected, tag],
+									)
+								}
+							>
+								{tag}
+								<CheckIcon
+									className={cn(
+										"ml-auto size-4",
+										selected.includes(tag) ? "opacity-100" : "opacity-0",
+									)}
+								/>
+							</CommandItem>
+						))}
+					</CommandGroup>
+				</CommandList>
+			</Command>
+		</PopoverContent>
+	</Popover>
+);
+
+const SourceSettings = ({
+	value,
+	onChange,
+}: {
+	value?: string;
+	onChange: (value: string | undefined) => void;
+}) => {
+	const [draft, setDraft] = useState(value ?? "");
+	return (
+		<Popover onOpenChange={(isOpen) => isOpen && setDraft(value ?? "")}>
+			<PopoverTrigger asChild>
+				<Button
+					variant="outline"
+					size="icon"
+					aria-label="Template source"
+					className={cn("shrink-0", value && "border-muted-foreground/30")}
+				>
+					<Settings2 className="size-4" />
+				</Button>
+			</PopoverTrigger>
+			<PopoverContent align="end" className="w-80">
+				<form
+					className="grid gap-2"
+					onSubmit={(e) => {
+						e.preventDefault();
+						onChange(draft.trim() || undefined);
+					}}
+				>
+					<Label htmlFor="template-base-url">Template source</Label>
+					<Input
+						id="template-base-url"
+						placeholder={DEFAULT_BASE_URL}
+						value={draft}
+						onChange={(e) => setDraft(e.target.value)}
+					/>
+					<div className="flex justify-end gap-2">
+						{value && (
+							<Button
+								type="button"
+								variant="ghost"
+								size="sm"
+								onClick={() => {
+									setDraft("");
+									onChange(undefined);
+								}}
+							>
+								<RotateCcw />
+								Reset
+							</Button>
+						)}
+						<Button type="submit" size="sm">
+							Apply
+						</Button>
+					</div>
+				</form>
+			</PopoverContent>
+		</Popover>
+	);
+};
+
+const DeployTemplateDialog = ({
+	template,
+	logo,
+	environmentId,
+	baseUrl,
+	onClose,
+	onDeployed,
+}: {
+	template: Template | null;
+	logo: string;
+	environmentId: string;
+	baseUrl?: string;
+	onClose: () => void;
+	onDeployed: () => void;
+}) => {
+	const utils = api.useUtils();
+	const { data: isCloud } = api.settings.isCloud.useQuery();
+	const { data: servers } = api.server.withSSHKey.useQuery();
+	const [serverId, setServerId] = useState<string | undefined>(undefined);
+	const { mutateAsync, isPending } = api.compose.deployTemplate.useMutation();
+
+	const links = template
+		? [
+				{ href: template.links?.github, icon: GithubIcon, label: "GitHub" },
+				{ href: template.links?.website, icon: Globe, label: "Website" },
+				{ href: template.links?.docs, icon: BookText, label: "Docs" },
+			].filter((link) => link.href)
+		: [];
+
+	const deploy = () => {
+		if (!template) return;
+		const promise = mutateAsync({
+			serverId: serverId === "dokploy" ? undefined : serverId,
+			environmentId,
+			id: template.id,
+			baseUrl,
+		});
+		toast.promise(promise, {
+			loading: "Setting up...",
+			success: ({ skippedDomains }) => {
+				utils.environment.one.invalidate({ environmentId });
+				onDeployed();
+				warnSkippedDomains(skippedDomains);
+				return `${template.name} created`;
+			},
+			error: (err) => err?.message || `Error creating ${template.name}`,
+		});
+	};
+
+	return (
+		<Dialog open={!!template} onOpenChange={(isOpen) => !isOpen && onClose()}>
+			<DialogContent className="sm:max-w-md">
+				{template && (
+					<>
+						<DialogHeader className="flex-row items-center gap-3 space-y-0">
+							<span className="flex size-11 shrink-0 items-center justify-center rounded-md border border-border bg-card">
+								<img src={logo} alt="" className="size-7 object-contain" />
+							</span>
+							<div className="min-w-0">
+								<DialogTitle className="truncate">{template.name}</DialogTitle>
+								<p className="font-mono text-xs text-muted-foreground">
+									{template.version}
+								</p>
+							</div>
+						</DialogHeader>
+						<p className="text-sm text-muted-foreground">
+							{template.description}
+						</p>
+						{template.tags.length > 0 && (
+							<div className="flex flex-wrap gap-1.5">
+								{template.tags.map((tag) => (
+									<Badge key={tag} variant="secondary">
+										{tag}
 									</Badge>
 								))}
 							</div>
 						)}
-					</div>
-				</DialogHeader>
-
-				<ScrollArea className="h-[calc(98vh-8rem)]">
-					<div className="p-6">
-						{isError && (
-							<AlertBlock type="error" className="mb-4">
-								{error?.message}
-							</AlertBlock>
-						)}
-
-						{isErrorTemplates && (
-							<AlertBlock type="error" className="mb-4">
-								{errorTemplates?.message}
-							</AlertBlock>
-						)}
-
-						{isLoadingTemplates ? (
-							<div className="flex justify-center items-center w-full h-full flex-row gap-4">
-								<Loader2 className="size-8 text-muted-foreground animate-spin min-h-[60vh]" />
-								<div className="text-lg font-medium text-muted-foreground">
-									{t("loadingTemplates")}
-								</div>
-							</div>
-						) : templates.length === 0 ? (
-							<div className="flex justify-center items-center w-full gap-2 py-24">
-								<SearchIcon className="text-muted-foreground size-6" />
-								<div className="text-xl font-medium text-muted-foreground">
-									{t("noTemplatesFound")}
-								</div>
-							</div>
-						) : (
-							<div
-								className={cn(
-									"grid gap-6",
-									viewMode === "detailed"
-										? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
-										: "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6",
-								)}
-							>
-								{templates?.map((template, idx) => (
-									<div
-										key={`${template.id}-${template.version || "default"}-${idx}`}
-										className={cn(
-											"flex flex-col border rounded-lg overflow-hidden relative",
-											viewMode === "icon" && "h-[200px]",
-											viewMode === "detailed" && "h-[400px]",
-										)}
+						{links.length > 0 && (
+							<div className="flex gap-4">
+								{links.map(({ href, icon: Icon, label }) => (
+									<a
+										key={label}
+										href={href}
+										target="_blank"
+										rel="noopener noreferrer"
+										className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
 									>
-										<Badge className="absolute top-2 right-2" variant="blue">
-											{template?.version}
-										</Badge>
-										<div
-											className={cn(
-												"flex-none p-6 pb-3 flex flex-col items-center gap-4 bg-muted/30",
-												viewMode === "detailed" && "border-b",
-											)}
-										>
-											{/** biome-ignore lint/performance/noImgElement: this is a valid use for img tag */}
-											<img
-												src={`${customBaseUrl || "https://templates.dokploy.com/"}/blueprints/${template?.id}/${template?.logo}`}
-												className={cn(
-													"object-contain",
-													viewMode === "detailed" ? "size-24" : "size-16",
-												)}
-												alt={template?.name}
-											/>
-											<div className="flex flex-col items-center gap-2">
-												<span className="text-sm font-medium line-clamp-1">
-													{template?.name}
-												</span>
-												{viewMode === "detailed" &&
-													template?.tags?.length > 0 && (
-														<div className="flex flex-wrap justify-center gap-1.5">
-															{template?.tags?.map((tag) => (
-																<Badge
-																	key={tag}
-																	variant="green"
-																	className="text-[10px] px-2 py-0"
-																>
-																	{tag}
-																</Badge>
-															))}
-														</div>
-													)}
-											</div>
-										</div>
-
-										{viewMode === "detailed" && (
-											<ScrollArea className="flex-1 p-6">
-												<div className="text-sm text-muted-foreground">
-													{template?.description}
-												</div>
-											</ScrollArea>
-										)}
-
-										<div
-											className={cn(
-												"flex-none px-6 py-3 mt-auto",
-												viewMode === "detailed"
-													? "flex items-center justify-between bg-muted/30 border-t"
-													: "flex justify-center",
-											)}
-										>
-											{viewMode === "detailed" && (
-												<div className="flex gap-2">
-													{template?.links?.github && (
-														<Link
-															href={template?.links?.github}
-															target="_blank"
-															className="text-muted-foreground hover:text-foreground transition-colors"
-														>
-															<GithubIcon className="size-5" />
-														</Link>
-													)}
-													{template?.links?.website && (
-														<Link
-															href={template?.links?.website}
-															target="_blank"
-															className="text-muted-foreground hover:text-foreground transition-colors"
-														>
-															<Globe className="size-5" />
-														</Link>
-													)}
-													{template?.links?.docs && (
-														<Link
-															href={template?.links?.docs}
-															target="_blank"
-															className="text-muted-foreground hover:text-foreground transition-colors"
-														>
-															<BookText className="size-5" />
-														</Link>
-													)}
-												</div>
-											)}
-											<AlertDialog>
-												<AlertDialogTrigger asChild>
-													<Button
-														variant="secondary"
-														size="sm"
-														className={cn(
-															"w-auto",
-															viewMode === "detailed" && "w-auto",
-														)}
-													>
-														{t("createButton")}
-													</Button>
-												</AlertDialogTrigger>
-												<AlertDialogContent>
-													<AlertDialogHeader>
-														<AlertDialogTitle>
-															{t("confirmTitle")}
-														</AlertDialogTitle>
-														<AlertDialogDescription>
-															{t("confirmDescription", {
-																name: template?.name,
-															})}
-														</AlertDialogDescription>
-
-														{shouldShowServerDropdown && (
-															<div>
-																<TooltipProvider delayDuration={0}>
-																	<Tooltip>
-																		<TooltipTrigger asChild>
-																			<Label className="break-all w-fit flex flex-row gap-1 items-center pb-2 pt-3.5">
-																				{t("selectServerLabel", {
-																					optional: !isCloud
-																						? t("selectServerOptional")
-																						: "",
-																				})}
-																				<HelpCircle className="size-4 text-muted-foreground" />
-																			</Label>
-																		</TooltipTrigger>
-																		<TooltipContent
-																			className="z-[999] w-[300px]"
-																			align="start"
-																			side="top"
-																		>
-																			<span>{t("selectServerTooltip")}</span>
-																		</TooltipContent>
-																	</Tooltip>
-																</TooltipProvider>
-
-																<Select
-																	onValueChange={(e) => {
-																		setServerId(e);
-																	}}
-																	defaultValue={
-																		!isCloud ? "dokploy" : undefined
-																	}
-																>
-																	<SelectTrigger>
-																		<SelectValue
-																			placeholder={
-																				!isCloud
-																					? t("dokploy")
-																					: t("selectServerPlaceholder")
-																			}
-																		/>
-																	</SelectTrigger>
-																	<SelectContent>
-																		<SelectGroup>
-																			{!isCloud && (
-																				<SelectItem value="dokploy">
-																					<span className="flex items-center gap-2 justify-between w-full">
-																						<span>{t("dokploy")}</span>
-																						<span className="text-muted-foreground text-xs self-center">
-																							{t("defaultBadge")}
-																						</span>
-																					</span>
-																				</SelectItem>
-																			)}
-																			{servers?.map((server) => (
-																				<SelectItem
-																					key={server.serverId}
-																					value={server.serverId}
-																				>
-																					<span className="flex items-center gap-2 justify-between w-full">
-																						<span>{server.name}</span>
-																						<span className="text-muted-foreground text-xs self-center">
-																							{server.ipAddress}
-																						</span>
-																					</span>
-																				</SelectItem>
-																			))}
-																			<SelectLabel>
-																				{t("serversLabel", {
-																					count:
-																						(servers?.length ?? 0) +
-																						(!isCloud ? 1 : 0),
-																				})}
-																			</SelectLabel>
-																		</SelectGroup>
-																	</SelectContent>
-																</Select>
-															</div>
-														)}
-													</AlertDialogHeader>
-													<AlertDialogFooter>
-														<AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-														<AlertDialogAction
-															disabled={isPending}
-															onClick={async () => {
-																const promise = mutateAsync({
-																	serverId:
-																		serverId === "dokploy"
-																			? undefined
-																			: serverId,
-																	environmentId,
-																	id: template.id,
-																	baseUrl: customBaseUrl,
-																});
-																toast.promise(promise, {
-																	loading: t("settingUp"),
-																	success: () => {
-																		utils.environment.one.invalidate({
-																			environmentId,
-																		});
-																		setOpen(false);
-																		return t("templateCreated", {
-																			name: template.name,
-																		});
-																	},
-																	error: () => {
-																		return t("templateError", {
-																			name: template.name,
-																		});
-																	},
-																});
-															}}
-														>
-															{t("confirm")}
-														</AlertDialogAction>
-													</AlertDialogFooter>
-												</AlertDialogContent>
-											</AlertDialog>
-										</div>
-									</div>
+										<Icon className="size-3.5" />
+										{label}
+									</a>
 								))}
 							</div>
 						)}
-					</div>
-				</ScrollArea>
+						{servers && servers.length > 0 && (
+							<div className="grid gap-2">
+								<Label>
+									<DeployBoxText text={"Server"} />
+								</Label>
+								<Select
+									onValueChange={setServerId}
+									defaultValue={!isCloud ? "dokploy" : undefined}
+								>
+									<SelectTrigger>
+										<SelectValue
+											placeholder={!isCloud ? "Dokploy" : "Select a server"}
+										/>
+									</SelectTrigger>
+									<SelectContent>
+										{!isCloud && (
+											<SelectItem value="dokploy">Dokploy</SelectItem>
+										)}
+										{servers.map((server) => (
+											<SelectItem key={server.serverId} value={server.serverId}>
+												{server.name}
+											</SelectItem>
+										))}
+									</SelectContent>
+								</Select>
+							</div>
+						)}
+						<DialogFooter>
+							<Button variant="secondary" onClick={onClose}>
+								<DeployBoxText text={"Cancel"} />
+							</Button>
+							<Button isLoading={isPending} onClick={deploy}>
+								<Plus />
+								<DeployBoxText text={"Create"} />
+							</Button>
+						</DialogFooter>
+					</>
+				)}
 			</DialogContent>
 		</Dialog>
 	);

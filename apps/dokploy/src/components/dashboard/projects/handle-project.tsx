@@ -1,16 +1,14 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
-
-import { Loader2, PlusIcon, SquarePen } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { useRouter } from "next/router";
-import * as React from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { Plus, PlusIcon } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { TagSelector } from "@/components/shared/tag-selector";
-import { Button } from "@/components/ui/button";
+import { AlertBlock } from "~/components/shared/alert-block";
+import { TagSelector } from "~/components/shared/tag-selector";
+import { Button } from "~/components/ui/button";
 import {
 	Dialog,
 	DialogContent,
@@ -19,8 +17,8 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+} from "~/components/ui/dialog";
+import { DropdownMenuItem } from "~/components/ui/dropdown-menu";
 import {
 	Form,
 	FormControl,
@@ -28,22 +26,41 @@ import {
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { api } from "@/utils/api";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
+import { Textarea } from "~/components/ui/textarea";
+import { api } from "~/utils/api";
 
-interface AddProject {
-	name: string;
-	description?: string;
-}
+const AddProjectSchema = z.object({
+	name: z
+		.string()
+		.min(1, "Project name is required")
+		.refine(
+			(name) => {
+				const trimmedName = name.trim();
+				const validNameRegex =
+					/^[\p{L}\p{N}_-][\p{L}\p{N}\s_.-]*[\p{L}\p{N}_-]$/u;
+				return validNameRegex.test(trimmedName);
+			},
+			{
+				message:
+					"Project name must start and end with a letter, number, hyphen or underscore. Spaces are allowed in between.",
+			},
+		)
+		.refine((name) => !/^\d/.test(name.trim()), {
+			message: "Project name cannot start with a number",
+		})
+		.transform((name) => name.trim()),
+	description: z.string().optional(),
+});
+
+type AddProject = z.infer<typeof AddProjectSchema>;
 
 interface Props {
 	projectId?: string;
 }
 
 export const HandleProject = ({ projectId }: Props) => {
-	const t = useTranslations("dashboardProjects");
 	const utils = api.useUtils();
 	const [isOpen, setIsOpen] = useState(false);
 	const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
@@ -63,39 +80,14 @@ export const HandleProject = ({ projectId }: Props) => {
 
 	const { data: availableTags = [] } = api.tag.all.useQuery();
 	const bulkAssignMutation = api.tag.bulkAssign.useMutation();
-	const addProjectSchema = useMemo(
-		() =>
-			z.object({
-				name: z
-					.string()
-					.min(1, t("handleProject.nameRequired"))
-					.refine(
-						(name) => {
-							const trimmedName = name.trim();
-							const validNameRegex =
-								/^[\p{L}\p{N}_-][\p{L}\p{N}\s_.-]*[\p{L}\p{N}_-]$/u;
-							return validNameRegex.test(trimmedName);
-						},
-						{
-							message: t("handleProject.nameFormat"),
-						},
-					)
-					.refine((name) => !/^\d/.test(name.trim()), {
-						message: t("handleProject.nameStartsWithNumber"),
-					})
-					.transform((name) => name.trim()),
-				description: z.string().optional(),
-			}),
-		[t],
-	);
 
-	const router = useRouter();
+	const navigate = useNavigate();
 	const form = useForm<AddProject>({
 		defaultValues: {
 			description: "",
 			name: "",
 		},
-		resolver: standardSchemaResolver(addProjectSchema),
+		resolver: standardSchemaResolver(AddProjectSchema),
 	});
 
 	useEffect(() => {
@@ -131,16 +123,12 @@ export const HandleProject = ({ projectId }: Props) => {
 							tagIds: selectedTagIds,
 						});
 					} catch (error) {
-						toast.error(t("handleProject.assignTagsError"));
+						toast.error("Failed to assign tags to project");
 					}
 				}
 
 				await utils.project.all.invalidate();
-				toast.success(
-					projectId
-						? t("handleProject.updatedSuccess")
-						: t("handleProject.createdSuccess"),
-				);
+				toast.success(projectId ? "Project Updated" : "Project Created");
 				setIsOpen(false);
 				if (!projectId) {
 					const environmentIdToUse =
@@ -149,9 +137,11 @@ export const HandleProject = ({ projectId }: Props) => {
 							: undefined;
 
 					if (environmentIdToUse && projectIdToUse) {
-						router.push(
-							`/dashboard/project/${projectIdToUse}/environment/${environmentIdToUse}`,
-						);
+						navigate({
+							to: "/project/$projectId",
+							params: { projectId: projectIdToUse },
+							search: { environmentId: environmentIdToUse },
+						});
 					}
 				} else {
 					refetch();
@@ -159,9 +149,7 @@ export const HandleProject = ({ projectId }: Props) => {
 			})
 			.catch(() => {
 				toast.error(
-					projectId
-						? t("handleProject.updatedError")
-						: t("handleProject.createdError"),
+					projectId ? "Error updating a project" : "Error creating a project",
 				);
 			});
 	};
@@ -171,28 +159,23 @@ export const HandleProject = ({ projectId }: Props) => {
 			<DialogTrigger asChild>
 				{projectId ? (
 					<DropdownMenuItem
-						className="w-full cursor-pointer space-x-3"
+						className="w-full cursor-pointer"
 						onSelect={(e) => e.preventDefault()}
 					>
-						<SquarePen className="size-4" />
-						<span>{t("handleProject.updateAction")}</span>
+						<span>Update</span>
 					</DropdownMenuItem>
 				) : (
 					<Button>
 						<PlusIcon className="h-4 w-4" />
-						{t("handleProject.createAction")}
+						<DeployBoxText text={"Create Project"} />
 					</Button>
 				)}
 			</DialogTrigger>
 			<DialogContent className="sm:m:max-w-lg ">
 				<DialogHeader>
-					<DialogTitle>
-						{projectId
-							? t("handleProject.dialogUpdateTitle")
-							: t("handleProject.dialogCreateTitle")}
-					</DialogTitle>
+					<DialogTitle>{projectId ? "Update" : "Add a"} project</DialogTitle>
 					<DialogDescription>
-						{t("handleProject.dialogDescription")}
+						<DeployBoxText text={"The home of something big!"} />
 					</DialogDescription>
 				</DialogHeader>
 				{isError && <AlertBlock type="error">{error?.message}</AlertBlock>}
@@ -208,12 +191,9 @@ export const HandleProject = ({ projectId }: Props) => {
 								name="name"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>{t("handleProject.nameLabel")}</FormLabel>
+										<FormLabel>Name</FormLabel>
 										<FormControl>
-											<Input
-												placeholder={t("handleProject.namePlaceholder")}
-												{...field}
-											/>
+											<Input placeholder="Vandelay Industries" {...field} />
 										</FormControl>
 
 										<FormMessage />
@@ -227,10 +207,12 @@ export const HandleProject = ({ projectId }: Props) => {
 							name="description"
 							render={({ field }) => (
 								<FormItem>
-									<FormLabel>{t("handleProject.descriptionLabel")}</FormLabel>
+									<FormLabel>
+										<DeployBoxText text={"Description"} />
+									</FormLabel>
 									<FormControl>
 										<Textarea
-											placeholder={t("handleProject.descriptionPlaceholder")}
+											placeholder="Description about your project..."
 											className="resize-none"
 											{...field}
 										/>
@@ -241,8 +223,10 @@ export const HandleProject = ({ projectId }: Props) => {
 							)}
 						/>
 
-						<div className="space-y-2">
-							<FormLabel>{t("handleProject.tagsLabel")}</FormLabel>
+						<div className="min-w-0 space-y-2">
+							<FormLabel>
+								<DeployBoxText text={"Tags"} />
+							</FormLabel>
 							<TagSelector
 								tags={availableTags.map((tag) => ({
 									id: tag.tagId,
@@ -251,7 +235,7 @@ export const HandleProject = ({ projectId }: Props) => {
 								}))}
 								selectedTags={selectedTagIds}
 								onTagsChange={setSelectedTagIds}
-								placeholder={t("handleProject.tagsPlaceholder")}
+								placeholder="Select tags..."
 							/>
 						</div>
 					</form>
@@ -259,12 +243,12 @@ export const HandleProject = ({ projectId }: Props) => {
 					<DialogFooter>
 						<Button
 							isLoading={form.formState.isSubmitting}
+							disabled={!!projectId && !data}
 							form="hook-form-add-project"
 							type="submit"
 						>
-							{projectId
-								? t("handleProject.submitUpdate")
-								: t("handleProject.submitCreate")}
+							{!projectId && <Plus />}
+							{projectId ? "Update" : "Create"}
 						</Button>
 					</DialogFooter>
 				</Form>

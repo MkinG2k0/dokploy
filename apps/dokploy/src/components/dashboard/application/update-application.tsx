@@ -1,21 +1,20 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { PenBoxIcon } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { Button } from "@/components/ui/button";
+import { BillingLink } from "~/components/shared/alert-block";
+import { Button } from "~/components/ui/button";
 import {
 	Dialog,
 	DialogContent,
-	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
+} from "~/components/ui/dialog";
 import {
 	Form,
 	FormControl,
@@ -23,36 +22,25 @@ import {
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { api } from "@/utils/api";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
+import { Textarea } from "~/components/ui/textarea";
+import { api } from "~/utils/api";
 
-const createUpdateApplicationSchema = (
-	t: ReturnType<typeof useTranslations<"applicationGeneralMain">>,
-) =>
-	z.object({
-		name: z.string().min(1, {
-			message: t("editApplication.validation.nameRequired"),
-		}),
-		description: z.string().optional(),
-	});
+const updateApplicationSchema = z.object({
+	name: z.string().min(1, {
+		message: "Name is required",
+	}),
+	description: z.string().optional(),
+});
 
-type UpdateApplicationForm = z.infer<
-	ReturnType<typeof createUpdateApplicationSchema>
->;
+type UpdateApplication = z.infer<typeof updateApplicationSchema>;
 
 interface Props {
 	applicationId: string;
 }
 
 export const UpdateApplication = ({ applicationId }: Props) => {
-	const t = useTranslations("applicationGeneralMain");
-	const updateApplicationSchema = useMemo(
-		() => createUpdateApplicationSchema(t),
-		[t],
-	);
-
 	const [isOpen, setIsOpen] = useState(false);
 	const utils = api.useUtils();
 	const { mutateAsync, error, isError, isPending } =
@@ -65,7 +53,7 @@ export const UpdateApplication = ({ applicationId }: Props) => {
 			enabled: !!applicationId,
 		},
 	);
-	const form = useForm<UpdateApplicationForm>({
+	const form = useForm<UpdateApplication>({
 		defaultValues: {
 			description: data?.description ?? "",
 			name: data?.name ?? "",
@@ -81,22 +69,22 @@ export const UpdateApplication = ({ applicationId }: Props) => {
 		}
 	}, [data, form, form.reset]);
 
-	const onSubmit = async (formData: UpdateApplicationForm) => {
+	const onSubmit = async (formData: UpdateApplication) => {
 		await mutateAsync({
 			name: formData.name,
 			applicationId: applicationId,
 			description: formData.description || "",
 		})
 			.then(() => {
-				toast.success(t("editApplication.toastSuccess"));
-				utils.application.one.invalidate({
-					applicationId: applicationId,
-				});
+				toast.success("Application updated successfully");
+				utils.application.one.invalidate({ applicationId });
+				utils.environment.one.invalidate();
 				setIsOpen(false);
 			})
 			.catch(() => {
-				toast.error(t("editApplication.toastError"));
-			});
+				toast.error("Error updating the Application");
+			})
+			.finally(() => {});
 	};
 
 	return (
@@ -104,20 +92,23 @@ export const UpdateApplication = ({ applicationId }: Props) => {
 			<DialogTrigger asChild>
 				<Button
 					variant="ghost"
-					size="icon"
-					className="group hover:bg-blue-500/10 "
+					size="icon-sm"
+					className="size-8 text-muted-foreground"
+					aria-label="Edit application"
 				>
-					<PenBoxIcon className="size-3.5  text-primary group-hover:text-blue-500" />
+					<PenBoxIcon className="size-3.5" />
 				</Button>
 			</DialogTrigger>
 			<DialogContent className="sm:max-w-lg">
 				<DialogHeader>
-					<DialogTitle>{t("editApplication.dialogTitle")}</DialogTitle>
-					<DialogDescription>
-						{t("editApplication.dialogDescription")}
-					</DialogDescription>
+					<DialogTitle>Edit application</DialogTitle>
 				</DialogHeader>
-				{isError && <AlertBlock type="error">{error?.message}</AlertBlock>}
+				{isError && (
+					<div className="app-error">
+						{error?.message}
+						<BillingLink message={error?.message} />
+					</div>
+				)}
 
 				<div className="grid gap-4">
 					<div className="grid items-center gap-4">
@@ -132,12 +123,9 @@ export const UpdateApplication = ({ applicationId }: Props) => {
 									name="name"
 									render={({ field }) => (
 										<FormItem>
-											<FormLabel>{t("editApplication.nameLabel")}</FormLabel>
+											<FormLabel>Name</FormLabel>
 											<FormControl>
-												<Input
-													placeholder={t("editApplication.namePlaceholder")}
-													{...field}
-												/>
+												<Input placeholder="Frontend" {...field} />
 											</FormControl>
 
 											<FormMessage />
@@ -150,13 +138,11 @@ export const UpdateApplication = ({ applicationId }: Props) => {
 									render={({ field }) => (
 										<FormItem>
 											<FormLabel>
-												{t("editApplication.descriptionLabel")}
+												<DeployBoxText text={"Description"} />
 											</FormLabel>
 											<FormControl>
 												<Textarea
-													placeholder={t(
-														"editApplication.descriptionPlaceholder",
-													)}
+													placeholder="Optional"
 													className="resize-none"
 													{...field}
 												/>
@@ -168,11 +154,18 @@ export const UpdateApplication = ({ applicationId }: Props) => {
 								/>
 								<DialogFooter>
 									<Button
+										type="button"
+										variant="secondary"
+										onClick={() => setIsOpen(false)}
+									>
+										<DeployBoxText text={"Cancel"} />
+									</Button>
+									<Button
 										isLoading={isPending}
 										form="hook-form-update-application"
 										type="submit"
 									>
-										{t("editApplication.submit")}
+										<DeployBoxText text={"Save"} />
 									</Button>
 								</DialogFooter>
 							</form>

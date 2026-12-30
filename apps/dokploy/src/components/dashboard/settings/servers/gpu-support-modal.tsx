@@ -5,8 +5,8 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+} from "~/components/ui/dialog";
+import { DropdownMenuItem } from "~/components/ui/dropdown-menu";
 import { GPUSupport } from "./gpu-support";
 
 export const GPUSupportModal = () => {
@@ -22,11 +22,9 @@ export const GPUSupportModal = () => {
 					<span>GPU Setup</span>
 				</DropdownMenuItem>
 			</DialogTrigger>
-			<DialogContent className="sm:max-w-4xl">
+			<DialogContent className="sm:max-w-2xl">
 				<DialogHeader>
-					<DialogTitle className="flex items-center gap-2">
-						Dokploy Server GPU Setup
-					</DialogTitle>
+					<DialogTitle>GPU setup</DialogTitle>
 				</DialogHeader>
 
 				<GPUSupport serverId="" />

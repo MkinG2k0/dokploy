@@ -1,20 +1,18 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
-import { Server } from "lucide-react";
-import Link from "next/link";
-import { useTranslations } from "next-intl";
-import { useEffect, useMemo } from "react";
+import { Link } from "@tanstack/react-router";
+import { ChevronRight } from "lucide-react";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { Button } from "@/components/ui/button";
+import { Button } from "~/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
+	Collapsible,
+	CollapsibleContent,
+	CollapsibleTrigger,
+} from "~/components/ui/collapsible";
 import {
 	Form,
 	FormControl,
@@ -22,8 +20,8 @@ import {
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
 import {
 	Select,
 	SelectContent,
@@ -32,40 +30,33 @@ import {
 	SelectLabel,
 	SelectTrigger,
 	SelectValue,
-} from "@/components/ui/select";
-import { api } from "@/utils/api";
+} from "~/components/ui/select";
+import { api } from "~/utils/api";
 import { AddSwarmSettings } from "./modify-swarm-settings";
 
 interface Props {
 	id: string;
-	type: "postgres" | "mariadb" | "mongo" | "mysql" | "redis" | "application";
+	type: "application" | "mariadb" | "mongo" | "mysql" | "postgres" | "redis";
 }
 
+const AddRedirectSchema = z.object({
+	replicas: z.number().min(1, "Replicas must be at least 1"),
+	registryId: z.string().optional(),
+});
+
+type AddCommand = z.infer<typeof AddRedirectSchema>;
+
 export const ShowClusterSettings = ({ id, type }: Props) => {
-	const t = useTranslations("applicationAdvancedCluster");
-	const tCommon = useTranslations("common");
-
-	const clusterSchema = useMemo(
-		() =>
-			z.object({
-				replicas: z.number().min(1, t("validation.replicasMin")),
-				registryId: z.string().optional(),
-			}),
-		[t],
-	);
-
-	type AddCommand = z.infer<typeof clusterSchema>;
-
 	const queryMap = {
+		application: () =>
+			api.application.one.useQuery({ applicationId: id }, { enabled: !!id }),
+		mariadb: () =>
+			api.mariadb.one.useQuery({ mariadbId: id }, { enabled: !!id }),
+		mongo: () => api.mongo.one.useQuery({ mongoId: id }, { enabled: !!id }),
+		mysql: () => api.mysql.one.useQuery({ mysqlId: id }, { enabled: !!id }),
 		postgres: () =>
 			api.postgres.one.useQuery({ postgresId: id }, { enabled: !!id }),
 		redis: () => api.redis.one.useQuery({ redisId: id }, { enabled: !!id }),
-		mysql: () => api.mysql.one.useQuery({ mysqlId: id }, { enabled: !!id }),
-		mariadb: () =>
-			api.mariadb.one.useQuery({ mariadbId: id }, { enabled: !!id }),
-		application: () =>
-			api.application.one.useQuery({ applicationId: id }, { enabled: !!id }),
-		mongo: () => api.mongo.one.useQuery({ mongoId: id }, { enabled: !!id }),
 	};
 	const { data, refetch } = queryMap[type]
 		? queryMap[type]()
@@ -73,12 +64,13 @@ export const ShowClusterSettings = ({ id, type }: Props) => {
 	const { data: registries } = api.registry.all.useQuery();
 
 	const mutationMap = {
+		application: () => api.application.update.useMutation(),
+		libsql: () => api.libsql.update.useMutation(),
+		mariadb: () => api.mariadb.update.useMutation(),
+		mongo: () => api.mongo.update.useMutation(),
+		mysql: () => api.mysql.update.useMutation(),
 		postgres: () => api.postgres.update.useMutation(),
 		redis: () => api.redis.update.useMutation(),
-		mysql: () => api.mysql.update.useMutation(),
-		mariadb: () => api.mariadb.update.useMutation(),
-		application: () => api.application.update.useMutation(),
-		mongo: () => api.mongo.update.useMutation(),
 	};
 
 	const { mutateAsync, isPending } = mutationMap[type]
@@ -94,75 +86,72 @@ export const ShowClusterSettings = ({ id, type }: Props) => {
 				: {}),
 			replicas: data?.replicas || 1,
 		},
-		resolver: zodResolver(clusterSchema),
+		resolver: zodResolver(AddRedirectSchema),
 	});
 
-	useEffect(() => {
-		if (data?.command) {
-			form.reset({
-				...(type === "application" && data && "registryId" in data
-					? {
-							registryId: data?.registryId || "",
-						}
-					: {}),
-				replicas: data?.replicas || 1,
-			});
-		}
-	}, [form, form.reset, form.formState.isSubmitSuccessful, data?.command]);
+	const savedReplicas = data?.replicas;
+	const savedRegistryId =
+		data && "registryId" in data ? data.registryId : undefined;
 
-	const onSubmit = async (submitData: AddCommand) => {
+	// Not on the whole `data`: the page polls it and a reset would wipe unsaved edits
+	useEffect(() => {
+		if (savedReplicas === undefined) return;
+		form.reset({
+			...(type === "application" ? { registryId: savedRegistryId || "" } : {}),
+			replicas: savedReplicas || 1,
+		});
+	}, [form, id, type, savedReplicas, savedRegistryId]);
+
+	const onSubmit = async (data: AddCommand) => {
 		await mutateAsync({
 			applicationId: id || "",
-			postgresId: id || "",
-			redisId: id || "",
-			mysqlId: id || "",
 			mariadbId: id || "",
 			mongoId: id || "",
+			mysqlId: id || "",
+			postgresId: id || "",
+			redisId: id || "",
 			...(type === "application"
 				? {
 						registryId:
-							submitData?.registryId === "none" || !submitData?.registryId
+							data?.registryId === "none" || !data?.registryId
 								? null
-								: submitData?.registryId,
+								: data?.registryId,
 					}
 				: {}),
-			replicas: submitData?.replicas,
+			replicas: data?.replicas,
 		})
 			.then(async () => {
-				toast.success(t("toast.success"));
+				toast.success("Swarm settings updated");
 				await refetch();
 			})
 			.catch(() => {
-				toast.error(t("toast.error"));
+				toast.error("Error updating swarm settings");
 			});
 	};
 
 	return (
-		<Card className="bg-background">
-			<CardHeader className="flex flex-row justify-between">
-				<div>
-					<CardTitle className="text-xl">{t("title")}</CardTitle>
-					<CardDescription>{t("description")}</CardDescription>
-				</div>
-				<AddSwarmSettings id={id} type={type} />
+		<Card>
+			<CardHeader>
+				<CardTitle>Swarm</CardTitle>
 			</CardHeader>
 			<CardContent className="flex flex-col gap-4">
-				<AlertBlock type="info">{t("alertRedeploy")}</AlertBlock>
 				<Form {...form}>
 					<form
 						onSubmit={form.handleSubmit(onSubmit)}
-						className="grid w-full gap-4"
+						className="flex flex-col gap-3"
 					>
-						<div className="flex flex-col gap-4">
-							<FormField
-								control={form.control}
-								name="replicas"
-								render={({ field }) => (
-									<FormItem>
-										<FormLabel>{t("replicas")}</FormLabel>
+						<FormField
+							control={form.control}
+							name="replicas"
+							render={({ field }) => (
+								<FormItem className="flex flex-row items-center justify-between gap-3 space-y-0">
+									<FormLabel>
+										<DeployBoxText text={"Replicas"} />
+									</FormLabel>
+									<div className="w-24 shrink-0">
 										<FormControl>
 											<Input
-												placeholder={t("placeholderReplicas")}
+												placeholder="1"
 												{...field}
 												onChange={(e) => {
 													const value = e.target.value;
@@ -172,86 +161,81 @@ export const ShowClusterSettings = ({ id, type }: Props) => {
 												value={field.value || ""}
 											/>
 										</FormControl>
-
-										<FormMessage />
-									</FormItem>
-								)}
-							/>
-						</div>
-
-						{type === "application" && (
-							<>
-								{registries && registries?.length === 0 ? (
-									<div className="pt-10">
-										<div className="flex flex-col items-center gap-3">
-											<Server className="size-8 text-muted-foreground" />
-											<span className="text-base text-muted-foreground">
-												{t.rich("emptyRegistryRich", {
-													link: (chunks) => (
-														<Link
-															href="/dashboard/settings/cluster"
-															className="text-foreground"
-														>
-															{chunks}
-														</Link>
-													),
-												})}
-											</span>
-										</div>
 									</div>
-								) : (
-									<>
-										<FormField
-											control={form.control}
-											name="registryId"
-											render={({ field }) => (
-												<FormItem>
-													<FormLabel>{t("selectRegistry")}</FormLabel>
-													<Select
-														onValueChange={field.onChange}
-														defaultValue={field.value}
-													>
-														<SelectTrigger>
-															<SelectValue
-																placeholder={t("placeholderRegistry")}
-															/>
-														</SelectTrigger>
-														<SelectContent>
-															<SelectGroup>
-																{registries?.map((registry) => (
-																	<SelectItem
-																		key={registry.registryId}
-																		value={registry.registryId}
-																	>
-																		{registry.registryName}
-																	</SelectItem>
-																))}
-																<SelectItem value={"none"}>
-																	{t("none")}
-																</SelectItem>
-																<SelectLabel>
-																	{t("registriesCount", {
-																		count: registries?.length ?? 0,
-																	})}
-																</SelectLabel>
-															</SelectGroup>
-														</SelectContent>
-													</Select>
-												</FormItem>
-											)}
-										/>
-									</>
-								)}
-							</>
-						)}
+									<FormMessage />
+								</FormItem>
+							)}
+						/>
+
+						{type === "application" &&
+							(registries && registries?.length === 0 ? (
+								<p className="text-xs text-muted-foreground">
+									Multi-node deploys need a{" "}
+									<Link
+										to="/settings/$section"
+										params={{ section: "registry" }}
+										className="text-foreground underline"
+									>
+										registry
+									</Link>
+									.
+								</p>
+							) : (
+								<FormField
+									control={form.control}
+									name="registryId"
+									render={({ field }) => (
+										<FormItem className="flex flex-row items-center justify-between gap-3 space-y-0">
+											<FormLabel>
+												<DeployBoxText text={"Registry"} />
+											</FormLabel>
+											<Select
+												onValueChange={field.onChange}
+												value={field.value}
+											>
+												<SelectTrigger className="w-56">
+													<SelectValue placeholder="Select a registry" />
+												</SelectTrigger>
+												<SelectContent>
+													<SelectGroup>
+														{registries?.map((registry) => (
+															<SelectItem
+																key={registry.registryId}
+																value={registry.registryId}
+															>
+																{registry.registryName}
+															</SelectItem>
+														))}
+														<SelectItem value={"none"}>
+															<DeployBoxText text={"None"} />
+														</SelectItem>
+														<SelectLabel>
+															Registries ({registries?.length})
+														</SelectLabel>
+													</SelectGroup>
+												</SelectContent>
+											</Select>
+										</FormItem>
+									)}
+								/>
+							))}
 
 						<div className="flex justify-end">
-							<Button isLoading={isPending} type="submit" className="w-fit">
-								{tCommon("save")}
+							<Button isLoading={isPending} type="submit" size="sm">
+								<DeployBoxText text={"Save"} />
 							</Button>
 						</div>
 					</form>
 				</Form>
+				<Collapsible className="group/spec flex flex-col gap-2">
+					<CollapsibleTrigger className="flex w-fit items-center gap-1.5 text-[14px] text-muted-foreground transition-colors hover:text-foreground">
+						<ChevronRight className="size-3.5 transition-transform group-data-[state=open]/spec:rotate-90" />
+						Advanced service spec
+					</CollapsibleTrigger>
+					<CollapsibleContent>
+						<AddSwarmSettings id={id} type={type} values={data ?? undefined} />
+					</CollapsibleContent>
+				</Collapsible>
 			</CardContent>
 		</Card>
 	);

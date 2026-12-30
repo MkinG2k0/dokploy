@@ -1,21 +1,20 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
-import { PenBoxIcon, PlusIcon } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { Pencil, Plus } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { Button } from "@/components/ui/button";
+import { BillingLink } from "~/components/shared/alert-block";
+import { Button } from "~/components/ui/button";
 import {
 	Dialog,
 	DialogContent,
-	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
+} from "~/components/ui/dialog";
 import {
 	Form,
 	FormControl,
@@ -23,9 +22,16 @@ import {
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { api } from "@/utils/api";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
+import { api } from "~/utils/api";
+
+const AddSecuritychema = z.object({
+	username: z.string().min(1, "Username is required"),
+	password: z.string().min(1, "Password is required"),
+});
+
+type AddSecurity = z.infer<typeof AddSecuritychema>;
 
 interface Props {
 	applicationId: string;
@@ -36,9 +42,8 @@ interface Props {
 export const HandleSecurity = ({
 	applicationId,
 	securityId,
-	children = <PlusIcon className="h-4 w-4" />,
+	children = "Add",
 }: Props) => {
-	const t = useTranslations("applicationAdvancedSecurity.form");
 	const utils = api.useUtils();
 	const [isOpen, setIsOpen] = useState(false);
 	const { data, refetch } = api.security.one.useQuery(
@@ -54,23 +59,12 @@ export const HandleSecurity = ({
 		? api.security.update.useMutation()
 		: api.security.create.useMutation();
 
-	const addSecuritySchema = useMemo(
-		() =>
-			z.object({
-				username: z.string().min(1, t("validation.username")),
-				password: z.string().min(1, t("validation.password")),
-			}),
-		[t],
-	);
-
-	type AddSecurity = z.infer<typeof addSecuritySchema>;
-
 	const form = useForm<AddSecurity>({
 		defaultValues: {
 			username: "",
 			password: "",
 		},
-		resolver: zodResolver(addSecuritySchema),
+		resolver: zodResolver(AddSecuritychema),
 	});
 
 	useEffect(() => {
@@ -80,26 +74,28 @@ export const HandleSecurity = ({
 		});
 	}, [form, form.reset, form.formState.isSubmitSuccessful, data]);
 
-	const onSubmit = async (submitData: AddSecurity) => {
+	const onSubmit = async (data: AddSecurity) => {
 		await mutateAsync({
 			applicationId,
-			...submitData,
+			...data,
 			securityId: securityId || "",
 		})
 			.then(async () => {
-				toast.success(securityId ? t("toast.updated") : t("toast.created"));
+				toast.success(securityId ? "Security Updated" : "Security Created");
 				await utils.application.one.invalidate({
 					applicationId,
 				});
 				await utils.application.readTraefikConfig.invalidate({
 					applicationId,
 				});
-				await refetch();
+				if (securityId) await refetch();
 				setIsOpen(false);
 			})
 			.catch(() => {
 				toast.error(
-					securityId ? t("toast.errorUpdate") : t("toast.errorCreate"),
+					securityId
+						? "Error updating the security"
+						: "Error creating security",
 				);
 			});
 	};
@@ -110,23 +106,25 @@ export const HandleSecurity = ({
 				{securityId ? (
 					<Button
 						variant="ghost"
-						size="icon"
-						className="group hover:bg-blue-500/10 "
+						size="icon-sm"
+						className="text-muted-foreground"
+						aria-label="Edit"
 					>
-						<PenBoxIcon className="size-3.5  text-primary group-hover:text-blue-500" />
+						<Pencil className="size-3.5" />
 					</Button>
 				) : (
-					<Button>{children}</Button>
+					<Button size="sm">
+						<Plus className="size-3.5" />
+						{children}
+					</Button>
 				)}
 			</DialogTrigger>
 			<DialogContent className="sm:max-w-lg">
 				<DialogHeader>
-					<DialogTitle>{t("title")}</DialogTitle>
-					<DialogDescription>
-						{securityId ? t("descriptionUpdate") : t("descriptionAdd")}
-					</DialogDescription>
+					<DialogTitle>
+						{securityId ? "Edit basic auth user" : "Add basic auth user"}
+					</DialogTitle>
 				</DialogHeader>
-				{isError && <AlertBlock type="error">{error?.message}</AlertBlock>}
 
 				<Form {...form}>
 					<form
@@ -134,18 +132,17 @@ export const HandleSecurity = ({
 						onSubmit={form.handleSubmit(onSubmit)}
 						className="grid w-full gap-4"
 					>
-						<div className="flex flex-col gap-4">
+						<div className="grid gap-4 sm:grid-cols-2">
 							<FormField
 								control={form.control}
 								name="username"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>{t("username")}</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Username"} />
+										</FormLabel>
 										<FormControl>
-											<Input
-												placeholder={t("placeholderUsername")}
-												{...field}
-											/>
+											<Input placeholder="admin" {...field} />
 										</FormControl>
 
 										<FormMessage />
@@ -157,10 +154,12 @@ export const HandleSecurity = ({
 								name="password"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>{t("password")}</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Password"} />
+										</FormLabel>
 										<FormControl>
 											<Input
-												placeholder={t("placeholderPassword")}
+												placeholder="************"
 												type="password"
 												{...field}
 											/>
@@ -173,13 +172,28 @@ export const HandleSecurity = ({
 						</div>
 					</form>
 
+					{isError && (
+						<p className="app-error">
+							{error?.message}
+							<BillingLink message={error?.message} />
+						</p>
+					)}
+
 					<DialogFooter>
+						<Button
+							variant="secondary"
+							type="button"
+							onClick={() => setIsOpen(false)}
+						>
+							<DeployBoxText text={"Cancel"} />
+						</Button>
 						<Button
 							isLoading={isPending}
 							form="hook-form-add-security"
 							type="submit"
 						>
-							{securityId ? t("actions.update") : t("actions.create")}
+							{!securityId && <Plus />}
+							{securityId ? "Save" : "Add user"}
 						</Button>
 					</DialogFooter>
 				</Form>

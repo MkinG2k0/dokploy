@@ -1,7 +1,7 @@
-import dynamic from "next/dynamic";
-import { useTranslations } from "next-intl";
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { L as DeployBoxText } from "~/i18n/provider";
+import { X } from "lucide-react";
+import { lazy, Suspense, useState } from "react";
+import { Button } from "~/components/ui/button";
 import {
 	Dialog,
 	DialogContent,
@@ -10,29 +10,26 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+} from "~/components/ui/dialog";
+import { DropdownMenuItem } from "~/components/ui/dropdown-menu";
 
-const Terminal = dynamic(
-	() => import("./docker-terminal").then((e) => e.DockerTerminal),
-	{
-		ssr: false,
-	},
+const Terminal = lazy(() =>
+	import("./docker-terminal").then((e) => ({ default: e.DockerTerminal })),
 );
 
 interface Props {
 	containerId: string;
 	serverId?: string;
 	children?: React.ReactNode;
+	serviceId?: string;
 }
 
 export const DockerTerminalModal = ({
 	children,
 	containerId,
 	serverId,
+	serviceId,
 }: Props) => {
-	const t = useTranslations("dockerTerminal");
-	const tCommon = useTranslations("common");
 	const [mainDialogOpen, setMainDialogOpen] = useState(false);
 	const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
 
@@ -56,7 +53,7 @@ export const DockerTerminalModal = ({
 		<Dialog open={mainDialogOpen} onOpenChange={handleMainDialogOpenChange}>
 			<DialogTrigger asChild>
 				<DropdownMenuItem
-					className="w-full cursor-pointer space-x-3"
+					className="w-full cursor-pointer"
 					onSelect={(e) => e.preventDefault()}
 				>
 					{children}
@@ -67,28 +64,40 @@ export const DockerTerminalModal = ({
 				onEscapeKeyDown={(event) => event.preventDefault()}
 			>
 				<DialogHeader>
-					<DialogTitle>{t("title")}</DialogTitle>
-					<DialogDescription>{t("description")}</DialogDescription>
+					<DialogTitle>
+						<DeployBoxText text={"Terminal"} />
+					</DialogTitle>
+					<DialogDescription>
+						Open a shell inside this container.
+					</DialogDescription>
 				</DialogHeader>
 
-				<Terminal
-					id="terminal"
-					containerId={containerId}
-					serverId={serverId || ""}
-				/>
+				<Suspense>
+					<Terminal
+						id="terminal"
+						containerId={containerId}
+						serverId={serverId || ""}
+						serviceId={serviceId}
+					/>
+				</Suspense>
 				<Dialog open={confirmDialogOpen} onOpenChange={setConfirmDialogOpen}>
 					<DialogContent onEscapeKeyDown={(event) => event.preventDefault()}>
 						<DialogHeader>
-							<DialogTitle>{t("closeConfirmTitle")}</DialogTitle>
+							<DialogTitle>
+								<DeployBoxText text={"Close the terminal?"} />
+							</DialogTitle>
 							<DialogDescription>
-								{t("closeConfirmDescription")}
+								The current shell session will end.
 							</DialogDescription>
 						</DialogHeader>
 						<DialogFooter>
-							<Button variant="outline" onClick={handleCancel}>
-								{tCommon("cancel")}
+							<Button variant="secondary" onClick={handleCancel}>
+								<DeployBoxText text={"Cancel"} />
 							</Button>
-							<Button onClick={handleConfirm}>{tCommon("confirm")}</Button>
+							<Button onClick={handleConfirm}>
+								<X />
+								<DeployBoxText text={"Close"} />
+							</Button>
 						</DialogFooter>
 					</DialogContent>
 				</Dialog>

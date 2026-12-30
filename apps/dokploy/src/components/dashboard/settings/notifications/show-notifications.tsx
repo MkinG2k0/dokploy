@@ -1,179 +1,119 @@
-import { Bell, Loader2, Mail, PenBoxIcon, Trash2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { Bell, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { DialogAction } from "~/components/shared/dialog-action";
 import {
-	DiscordIcon,
-	GotifyIcon,
-	LarkIcon,
-	NtfyIcon,
-	ResendIcon,
-	SlackIcon,
-	TeamsIcon,
-	TelegramIcon,
-} from "@/components/icons/notification-icons";
-import { DialogAction } from "@/components/shared/dialog-action";
-import { Button } from "@/components/ui/button";
+	EmptyState,
+	ListLoader,
+	ListToolbar,
+	Row,
+	RowList,
+} from "~/components/shared/list-states";
+import { Button } from "~/components/ui/button";
+import { api } from "~/utils/api";
 import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
-import { api } from "@/utils/api";
-import { HandleNotifications } from "./handle-notifications";
+	HandleNotifications,
+	NOTIFICATION_EVENTS,
+	notificationsMap,
+} from "./handle-notifications";
 
 export const ShowNotifications = () => {
-	const t = useTranslations("settingsNotifications");
 	const { data, isPending, refetch } = api.notification.all.useQuery();
 	const { mutateAsync, isPending: isRemoving } =
 		api.notification.remove.useMutation();
 	const { data: permissions } = api.user.getPermissions.useQuery();
+	const { data: isCloud } = api.settings.isCloud.useQuery();
+
+	if (isPending) return <ListLoader />;
+
+	const addButton = permissions?.notification.create && <HandleNotifications />;
+
+	if (!data?.length) {
+		return (
+			<EmptyState
+				icon={Bell}
+				title="No notifications yet"
+				description="Get deploy, backup and server alerts in Slack, Discord, email and more."
+				action={addButton}
+			/>
+		);
+	}
+
+	const events = NOTIFICATION_EVENTS.filter(
+		(event) => event.scope === "all" || (event.scope === "cloud") === !!isCloud,
+	);
 
 	return (
-		<div className="w-full">
-			<Card className="h-full bg-sidebar  p-2.5 rounded-xl  max-w-5xl mx-auto">
-				<div className="rounded-xl bg-background shadow-md ">
-					<CardHeader className="">
-						<CardTitle className="text-xl flex flex-row gap-2">
-							<Bell className="size-6 text-muted-foreground self-center" />
-							{t("title")}
-						</CardTitle>
-						<CardDescription>{t("description")}</CardDescription>
-					</CardHeader>
-					<CardContent className="space-y-2 py-8 border-t">
-						{isPending ? (
-							<div className="flex flex-row gap-2 items-center justify-center text-sm text-muted-foreground min-h-[25vh]">
-								<span>{t("loading")}</span>
-								<Loader2 className="animate-spin size-4" />
-							</div>
-						) : (
-							<>
-								{data?.length === 0 ? (
-									<div className="flex flex-col items-center gap-3  min-h-[25vh] justify-center">
-										<Bell />
-										<span className="text-base text-muted-foreground text-center">
-											{t("emptyState")}
-										</span>
-										{permissions?.notification.create && (
-											<HandleNotifications />
-										)}
-									</div>
-								) : (
-									<div className="flex flex-col gap-4 min-h-[25vh]">
-										<div className="flex flex-col gap-4 rounded-lg ">
-											{data?.map((notification, _index) => (
-												<div
-													key={notification.notificationId}
-													className="flex items-center justify-between bg-sidebar p-1 w-full rounded-lg"
-												>
-													<div className="flex items-center justify-between p-3.5 rounded-lg bg-background border  w-full">
-														<span className="text-sm flex flex-row items-center gap-4">
-															{notification.notificationType === "slack" && (
-																<div className="flex  items-center justify-center rounded-lg">
-																	<SlackIcon className="size-6" />
-																</div>
-															)}
-															{notification.notificationType === "telegram" && (
-																<div className="flex  items-center justify-center rounded-lg ">
-																	<TelegramIcon className="size-7 " />
-																</div>
-															)}
-															{notification.notificationType === "discord" && (
-																<div className="flex  items-center justify-center rounded-lg">
-																	<DiscordIcon className="size-7 " />
-																</div>
-															)}
-															{notification.notificationType === "email" && (
-																<div className="flex  items-center justify-center rounded-lg ">
-																	<Mail className="size-6 text-muted-foreground" />
-																</div>
-															)}
-															{notification.notificationType === "resend" && (
-																<div className="flex  items-center justify-center rounded-lg ">
-																	<ResendIcon className="size-6 text-muted-foreground" />
-																</div>
-															)}
-															{notification.notificationType === "gotify" && (
-																<div className="flex  items-center justify-center rounded-lg ">
-																	<GotifyIcon className="size-6" />
-																</div>
-															)}
-															{notification.notificationType === "ntfy" && (
-																<div className="flex  items-center justify-center rounded-lg ">
-																	<NtfyIcon className="size-6" />
-																</div>
-															)}
-															{notification.notificationType === "custom" && (
-																<div className="flex  items-center justify-center rounded-lg ">
-																	<PenBoxIcon className="size-6 text-muted-foreground" />
-																</div>
-															)}
-															{notification.notificationType === "lark" && (
-																<div className="flex  items-center justify-center rounded-lg">
-																	<LarkIcon className="size-7 text-muted-foreground" />
-																</div>
-															)}
-															{notification.notificationType === "teams" && (
-																<div className="flex  items-center justify-center rounded-lg">
-																	<TeamsIcon className="size-7 text-muted-foreground" />
-																</div>
-															)}
-
-															{notification.name}
-														</span>
-														<div className="flex flex-row gap-1">
-															<HandleNotifications
-																notificationId={notification.notificationId}
-															/>
-
-															{permissions?.notification.delete && (
-																<DialogAction
-																	title={t("deleteTitle")}
-																	description={t("deleteDescription")}
-																	type="destructive"
-																	onClick={async () => {
-																		await mutateAsync({
-																			notificationId:
-																				notification.notificationId,
-																		})
-																			.then(() => {
-																				toast.success(t("deletedSuccess"));
-																				refetch();
-																			})
-																			.catch(() => {
-																				toast.error(t("deleteError"));
-																			});
-																	}}
-																>
-																	<Button
-																		variant="ghost"
-																		size="icon"
-																		className="group hover:bg-red-500/10 "
-																		isLoading={isRemoving}
-																	>
-																		<Trash2 className="size-4 text-primary group-hover:text-red-500" />
-																	</Button>
-																</DialogAction>
-															)}
-														</div>
-													</div>
-												</div>
-											))}
-										</div>
-
-										{permissions?.notification.create && (
-											<div className="flex flex-row gap-2 flex-wrap w-full justify-end mr-4">
-												<HandleNotifications />
-											</div>
-										)}
-									</div>
-								)}
-							</>
-						)}
-					</CardContent>
-				</div>
-			</Card>
+		<div className="flex flex-col gap-4">
+			<ListToolbar count={data.length} noun="notification">
+				{addButton}
+			</ListToolbar>
+			<RowList>
+				{data.map((notification) => {
+					const provider = notificationsMap[notification.notificationType];
+					const Icon = provider?.icon ?? Bell;
+					const enabled = events.filter((event) => notification[event.name]);
+					return (
+						<Row
+							key={notification.notificationId}
+							title={
+								<>
+									<Icon className="size-4 shrink-0" />
+									<span className="truncate">{notification.name}</span>
+								</>
+							}
+							meta={`${provider?.label ?? notification.notificationType} · ${
+								enabled.length
+									? enabled.map((event) => event.label).join(", ")
+									: "No events"
+							}${
+								notification.projectIds
+									? ` · ${notification.projectIds.length} ${
+											notification.projectIds.length === 1
+												? "project"
+												: "projects"
+										}`
+									: ""
+							}`}
+							actions={
+								<>
+									<HandleNotifications
+										notificationId={notification.notificationId}
+									/>
+									{permissions?.notification.delete && (
+										<DialogAction
+											title="Delete notification"
+											description={`Delete ${notification.name}? Alerts stop being sent to it.`}
+											type="destructive"
+											onClick={async () => {
+												await mutateAsync({
+													notificationId: notification.notificationId,
+												})
+													.then(() => {
+														toast.success("Notification deleted");
+														refetch();
+													})
+													.catch(() => {
+														toast.error("Error deleting notification");
+													});
+											}}
+										>
+											<Button
+												variant="ghost"
+												size="icon-sm"
+												className="text-muted-foreground hover:text-destructive"
+												aria-label="Delete"
+												isLoading={isRemoving}
+											>
+												<Trash2 className="size-3.5" />
+											</Button>
+										</DialogAction>
+									)}
+								</>
+							}
+						/>
+					);
+				})}
+			</RowList>
 		</div>
 	);
 };

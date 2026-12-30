@@ -1,40 +1,41 @@
-"use client";
-
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
-import { Loader2, LogIn } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { LogIn } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { Button } from "@/components/ui/button";
+import { Button } from "~/components/ui/button";
 import {
 	Form,
 	FormControl,
 	FormField,
 	FormItem,
+	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { authClient } from "@/lib/auth-client";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
+import { authClient } from "~/lib/auth-client";
+import { getPostLoginUrl } from "~/lib/mcp-oauth";
 
 const ssoEmailSchema = z.object({
 	email: z
 		.string()
+		.trim()
 		.min(1, "Enter your work email")
-		.email("Enter a valid email address")
-		.transform((v) => v.trim()),
+		.email("Enter a valid email address"),
 });
 
 type SSOEmailForm = z.infer<typeof ssoEmailSchema>;
 
 interface SignInWithSSOProps {
-	/** Content shown when SSO is collapsed (e.g. email/password form) */
-	children: React.ReactNode;
+	children?: (openSSO: () => void) => React.ReactNode;
+	enforce?: boolean;
 }
 
-export function SignInWithSSO({ children }: SignInWithSSOProps) {
-	const tToast = useTranslations("proprietaryToasts");
+export function SignInWithSSO({
+	children,
+	enforce = false,
+}: SignInWithSSOProps) {
 	const [expanded, setExpanded] = useState(false);
 
 	const form = useForm<SSOEmailForm>({
@@ -46,10 +47,11 @@ export function SignInWithSSO({ children }: SignInWithSSOProps) {
 		try {
 			const { data, error } = await authClient.signIn.sso({
 				email: values.email,
-				callbackURL: "/dashboard/projects",
+				callbackURL: getPostLoginUrl(),
+				errorCallbackURL: "/",
 			});
 			if (error) {
-				toast.error(error.message ?? tToast("signInSsoFailed"));
+				toast.error(error.message ?? "Failed to sign in with SSO");
 				return;
 			}
 			if (data?.url) {
@@ -57,73 +59,70 @@ export function SignInWithSSO({ children }: SignInWithSSOProps) {
 			}
 		} catch (err) {
 			toast.error(
-				err instanceof Error ? err.message : tToast("signInSsoFailed"),
+				err instanceof Error ? err.message : "Failed to sign in with SSO",
 			);
 		}
 	};
 
 	if (!expanded) {
+		if (!enforce && children) return <>{children(() => setExpanded(true))}</>;
 		return (
-			<div className="mb-4 space-y-2">
-				<Button
-					type="button"
-					variant="outline"
-					className="w-full"
-					onClick={() => setExpanded(true)}
-				>
-					<LogIn className="mr-2 size-4" />
-					Sign in with SSO
-				</Button>
-				{children}
-			</div>
+			<Button
+				type="button"
+				variant="outline"
+				className="w-full"
+				onClick={() => setExpanded(true)}
+			>
+				<LogIn className="size-3.5" />
+				Sign in with SSO
+			</Button>
 		);
 	}
 
 	return (
-		<div className="mb-4 space-y-2">
-			<Form {...form}>
-				<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-2">
-					<FormField
-						control={form.control}
-						name="email"
-						render={({ field }) => (
-							<FormItem>
-								<FormControl>
-									<div className="flex gap-2">
-										<Input
-											type="email"
-											placeholder="you@company.com"
-											className="flex-1"
-											autoComplete="email"
-											disabled={form.formState.isSubmitting}
-											{...field}
-										/>
-										<Button
-											type="submit"
-											variant="outline"
-											disabled={form.formState.isSubmitting}
-										>
-											{form.formState.isSubmitting ? (
-												<Loader2 className="size-4 animate-spin" />
-											) : (
-												"Continue"
-											)}
-										</Button>
-									</div>
-								</FormControl>
-								<FormMessage />
-							</FormItem>
-						)}
-					/>
+		<Form {...form}>
+			<form
+				onSubmit={form.handleSubmit(onSubmit)}
+				className="flex flex-col gap-3"
+			>
+				<FormField
+					control={form.control}
+					name="email"
+					render={({ field }) => (
+						<FormItem>
+							<FormLabel>Work email</FormLabel>
+							<FormControl>
+								<Input
+									type="email"
+									placeholder="you@company.com"
+									autoComplete="email"
+									autoFocus
+									disabled={form.formState.isSubmitting}
+									{...field}
+								/>
+							</FormControl>
+							<FormMessage />
+						</FormItem>
+					)}
+				/>
+				<Button
+					type="submit"
+					className="w-full"
+					isLoading={form.formState.isSubmitting}
+				>
+					<LogIn />
+					Continue with SSO
+				</Button>
+				{!enforce && (
 					<button
 						type="button"
 						onClick={() => setExpanded(false)}
-						className="text-xs text-muted-foreground hover:underline"
+						className="self-center text-[14px] text-muted-foreground hover:text-foreground"
 					>
-						Use email and password instead
+						Use another method
 					</button>
-				</form>
-			</Form>
-		</div>
+				)}
+			</form>
+		</Form>
 	);
 }

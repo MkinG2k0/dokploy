@@ -1,17 +1,15 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Layers, Loader2 } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { useMemo } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "~/components/ui/button";
 import {
 	Dialog,
 	DialogContent,
-	DialogDescription,
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
-import { api } from "@/utils/api";
-import { type ApplicationList, getSwarmApplicationColumns } from "./columns";
+} from "~/components/ui/dialog";
+import { api } from "~/utils/api";
+import { type ApplicationList, columns } from "./columns";
 import { DataTable } from "./data-table";
 
 interface Props {
@@ -19,11 +17,8 @@ interface Props {
 }
 
 export const ShowNodeApplications = ({ serverId }: Props) => {
-	const t = useTranslations("swarmApplications");
 	const { data: NodeApps, isPending: NodeAppsLoading } =
 		api.swarm.getNodeApps.useQuery({ serverId });
-
-	const columns = useMemo(() => getSwarmApplicationColumns(t), [t]);
 
 	let applicationList: string[] = [];
 
@@ -38,8 +33,8 @@ export const ShowNodeApplications = ({ serverId }: Props) => {
 		return (
 			<Dialog>
 				<DialogTrigger asChild>
-					<Button variant="outline" size="sm" className="w-full">
-						<Loader2 className="h-4 w-4 mr-2 animate-spin" />
+					<Button variant="outline" size="sm">
+						<Loader2 className="size-3.5 animate-spin" />
 					</Button>
 				</DialogTrigger>
 			</Dialog>
@@ -49,7 +44,7 @@ export const ShowNodeApplications = ({ serverId }: Props) => {
 	if (!NodeApps || !NodeAppDetails) {
 		return (
 			<span className="text-sm w-full flex text-center justify-center items-center">
-				{t("noData")}
+				<DeployBoxText text={"No data found"} />
 			</span>
 		);
 	}
@@ -64,10 +59,10 @@ export const ShowNodeApplications = ({ serverId }: Props) => {
 			return [
 				{
 					...app,
-					CurrentState: t("na"),
-					DesiredState: t("na"),
+					CurrentState: "N/A",
+					DesiredState: "N/A",
 					Error: "",
-					Node: t("na"),
+					Node: "N/A",
 					Ports: app.Ports,
 				},
 			];
@@ -87,15 +82,16 @@ export const ShowNodeApplications = ({ serverId }: Props) => {
 	return (
 		<Dialog>
 			<DialogTrigger asChild>
-				<Button variant="outline" size="sm" className="w-full">
-					<Layers className="h-4 w-4 mr-2" />
-					{t("servicesButton")}
+				<Button variant="outline" size="sm">
+					<Layers className="size-3.5" />
+					<DeployBoxText text={"Services"} />
 				</Button>
 			</DialogTrigger>
 			<DialogContent className={"sm:max-w-10xl"}>
 				<DialogHeader>
-					<DialogTitle>{t("dialogTitle")}</DialogTitle>
-					<DialogDescription>{t("dialogDescription")}</DialogDescription>
+					<DialogTitle>
+						<DeployBoxText text={"Services"} />
+					</DialogTitle>
 				</DialogHeader>
 				<div className="max-h-[80vh]">
 					<DataTable columns={columns} data={combinedData ?? []} />

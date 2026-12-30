@@ -1,14 +1,9 @@
-import { File, Loader2 } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { CodeEditor } from "@/components/shared/code-editor";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
-import { api } from "@/utils/api";
+import { Eye, EyeOff } from "lucide-react";
+import { useState } from "react";
+import { CodeEditor } from "~/components/shared/code-editor";
+import { Button } from "~/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
+import { api } from "~/utils/api";
 import { UpdateTraefikConfig } from "./update-traefik-config";
 
 interface Props {
@@ -16,8 +11,6 @@ interface Props {
 }
 
 export const ShowTraefikConfig = ({ applicationId }: Props) => {
-	const t = useTranslations("applicationAdvancedTraefik.show");
-	const tCommon = useTranslations("common");
 	const { data: permissions } = api.user.getPermissions.useQuery();
 	const canRead = permissions?.traefikFiles.read ?? false;
 	const { data, isPending } = api.application.readTraefikConfig.useQuery(
@@ -27,45 +20,50 @@ export const ShowTraefikConfig = ({ applicationId }: Props) => {
 		{ enabled: !!applicationId && canRead },
 	);
 
+	const [open, setOpen] = useState(false);
+
 	if (!canRead) return null;
 
 	return (
-		<Card className="bg-background">
-			<CardHeader className="flex flex-row justify-between">
-				<div>
-					<CardTitle className="text-xl">{t("title")}</CardTitle>
-					<CardDescription>{t("description")}</CardDescription>
-				</div>
-			</CardHeader>
-			<CardContent className="flex flex-col gap-4">
-				{isPending ? (
-					<span className="text-base text-muted-foreground flex flex-row gap-3 items-center justify-center min-h-[10vh]">
-						{tCommon("loading")}
-						<Loader2 className="animate-spin" />
+		<Card>
+			<CardHeader className="flex flex-row items-center justify-between gap-4">
+				<div className="flex min-w-0 flex-col">
+					<CardTitle>Traefik</CardTitle>
+					<span className="text-xs text-muted-foreground">
+						{isPending
+							? "Loading…"
+							: data
+								? "Generated router config for this service"
+								: "No config generated yet"}
 					</span>
-				) : !data ? (
-					<div className="flex w-full flex-col items-center justify-center gap-3 pt-10">
-						<File className="size-8 text-muted-foreground" />
-						<span className="text-base text-muted-foreground">
-							{t("empty")}
-						</span>
-					</div>
-				) : (
-					<div className="flex flex-col pt-2 relative">
-						<div className="flex flex-col gap-6 max-h-[35rem] min-h-[10rem] overflow-y-auto">
-							<CodeEditor
-								lineWrapping
-								value={data || t("editorFallback")}
-								disabled
-								className="font-mono"
-							/>
-							<div className="flex justify-end absolute z-50 right-6 top-6">
-								<UpdateTraefikConfig applicationId={applicationId} />
-							</div>
-						</div>
+				</div>
+				{data && (
+					<div className="flex shrink-0 items-center gap-2">
+						<Button
+							variant="ghost"
+							size="sm"
+							className="text-muted-foreground"
+							onClick={() => setOpen(!open)}
+						>
+							{open ? <EyeOff /> : <Eye />}
+							{open ? "Hide config" : "View config"}
+						</Button>
+						<UpdateTraefikConfig applicationId={applicationId} />
 					</div>
 				)}
-			</CardContent>
+			</CardHeader>
+			{data && open && (
+				<CardContent>
+					<div className="max-h-140 overflow-y-auto">
+						<CodeEditor
+							lineWrapping
+							value={data}
+							disabled
+							className="font-mono"
+						/>
+					</div>
+				</CardContent>
+			)}
 		</Card>
 	);
 };

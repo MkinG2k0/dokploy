@@ -1,28 +1,27 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
-import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { Button } from "@/components/ui/button";
+import { Button } from "~/components/ui/button";
 import {
 	Form,
 	FormControl,
-	FormDescription,
 	FormField,
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
 import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@/components/ui/select";
-import { api } from "@/utils/api";
+} from "~/components/ui/select";
+import { api } from "~/utils/api";
 
 export const updateConfigFormSchema = z.object({
 	Parallelism: z.coerce.number().optional(),
@@ -35,11 +34,17 @@ export const updateConfigFormSchema = z.object({
 
 interface UpdateConfigFormProps {
 	id: string;
-	type: "postgres" | "mariadb" | "mongo" | "mysql" | "redis" | "application";
+	type:
+		| "postgres"
+		| "mariadb"
+		| "mongo"
+		| "mysql"
+		| "redis"
+		| "application"
+		| "libsql";
 }
 
 export const UpdateConfigForm = ({ id, type }: UpdateConfigFormProps) => {
-	const t = useTranslations("applicationAdvancedSwarmForms");
 	const [isLoading, setIsLoading] = useState(false);
 
 	const queryMap = {
@@ -52,6 +57,7 @@ export const UpdateConfigForm = ({ id, type }: UpdateConfigFormProps) => {
 		application: () =>
 			api.application.one.useQuery({ applicationId: id }, { enabled: !!id }),
 		mongo: () => api.mongo.one.useQuery({ mongoId: id }, { enabled: !!id }),
+		libsql: () => api.libsql.one.useQuery({ libsqlId: id }, { enabled: !!id }),
 	};
 	const { data, refetch } = queryMap[type]
 		? queryMap[type]()
@@ -64,6 +70,7 @@ export const UpdateConfigForm = ({ id, type }: UpdateConfigFormProps) => {
 		mariadb: () => api.mariadb.update.useMutation(),
 		application: () => api.application.update.useMutation(),
 		mongo: () => api.mongo.update.useMutation(),
+		libsql: () => api.libsql.update.useMutation(),
 	};
 
 	const { mutateAsync } = mutationMap[type]
@@ -87,9 +94,11 @@ export const UpdateConfigForm = ({ id, type }: UpdateConfigFormProps) => {
 			const config = data.updateConfigSwarm;
 			form.reset({
 				Parallelism: config.Parallelism,
-				Delay: config.Delay,
+				Delay:
+					typeof config.Delay === "number" ? config.Delay / 1e9 : undefined,
 				FailureAction: config.FailureAction,
-				Monitor: config.Monitor,
+				Monitor:
+					typeof config.Monitor === "number" ? config.Monitor / 1e9 : undefined,
 				MaxFailureRatio: config.MaxFailureRatio,
 				Order: config.Order,
 			});
@@ -110,13 +119,26 @@ export const UpdateConfigForm = ({ id, type }: UpdateConfigFormProps) => {
 				mysqlId: id || "",
 				mariadbId: id || "",
 				mongoId: id || "",
-				updateConfigSwarm: (hasAnyValue ? formData : null) as any,
+				libsqlId: id || "",
+				updateConfigSwarm: (hasAnyValue
+					? {
+							...formData,
+							Delay:
+								formData.Delay === undefined
+									? undefined
+									: Math.round(formData.Delay * 1e9),
+							Monitor:
+								formData.Monitor === undefined
+									? undefined
+									: Math.round(formData.Monitor * 1e9),
+						}
+					: null) as any,
 			});
 
-			toast.success(t("updateConfig.toastSuccess"));
+			toast.success("Update config updated");
 			refetch();
 		} catch {
-			toast.error(t("updateConfig.toastError"));
+			toast.error("Couldn't update update config");
 		} finally {
 			setIsLoading(false);
 		}
@@ -124,138 +146,151 @@ export const UpdateConfigForm = ({ id, type }: UpdateConfigFormProps) => {
 
 	return (
 		<Form {...form}>
-			<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-				<FormField
-					control={form.control}
-					name="Parallelism"
-					render={({ field }) => (
-						<FormItem>
-							<FormLabel>{t("updateConfig.parallelism")}</FormLabel>
-							<FormDescription>
-								{t("updateConfig.parallelismDesc")}
-							</FormDescription>
-							<FormControl>
-								<Input type="number" placeholder="1" {...field} />
-							</FormControl>
-							<FormMessage />
-						</FormItem>
-					)}
-				/>
-
-				<FormField
-					control={form.control}
-					name="Delay"
-					render={({ field }) => (
-						<FormItem>
-							<FormLabel>{t("updateConfig.delay")}</FormLabel>
-							<FormDescription>{t("updateConfig.delayDesc")}</FormDescription>
-							<FormControl>
-								<Input type="number" placeholder="10000000000" {...field} />
-							</FormControl>
-							<FormMessage />
-						</FormItem>
-					)}
-				/>
-
-				<FormField
-					control={form.control}
-					name="FailureAction"
-					render={({ field }) => (
-						<FormItem>
-							<FormLabel>{t("updateConfig.failureAction")}</FormLabel>
-							<FormDescription>
-								{t("updateConfig.failureActionDesc")}
-							</FormDescription>
-							<Select onValueChange={field.onChange} value={field.value}>
+			<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+				<div className="grid gap-4 sm:grid-cols-2">
+					<FormField
+						control={form.control}
+						name="Parallelism"
+						render={({ field }) => (
+							<FormItem>
+								<FormLabel>Parallelism</FormLabel>
 								<FormControl>
-									<SelectTrigger>
-										<SelectValue
-											placeholder={t("updateConfig.placeholderFailure")}
-										/>
-									</SelectTrigger>
+									<Input
+										type="number"
+										placeholder="1"
+										{...field}
+										value={field.value ?? ""}
+									/>
 								</FormControl>
-								<SelectContent>
-									<SelectItem value="pause">
-										{t("updateConfig.pause")}
-									</SelectItem>
-									<SelectItem value="continue">
-										{t("updateConfig.continue")}
-									</SelectItem>
-									<SelectItem value="rollback">
-										{t("updateConfig.rollback")}
-									</SelectItem>
-								</SelectContent>
-							</Select>
-							<FormMessage />
-						</FormItem>
-					)}
-				/>
+								<FormMessage />
+							</FormItem>
+						)}
+					/>
 
-				<FormField
-					control={form.control}
-					name="Monitor"
-					render={({ field }) => (
-						<FormItem>
-							<FormLabel>{t("updateConfig.monitor")}</FormLabel>
-							<FormDescription>{t("updateConfig.monitorDesc")}</FormDescription>
-							<FormControl>
-								<Input type="number" placeholder="10000000000" {...field} />
-							</FormControl>
-							<FormMessage />
-						</FormItem>
-					)}
-				/>
-
-				<FormField
-					control={form.control}
-					name="MaxFailureRatio"
-					render={({ field }) => (
-						<FormItem>
-							<FormLabel>{t("updateConfig.maxFailureRatio")}</FormLabel>
-							<FormDescription>
-								{t("updateConfig.maxFailureRatioDesc")}
-							</FormDescription>
-							<FormControl>
-								<Input type="number" step="0.01" placeholder="0.1" {...field} />
-							</FormControl>
-							<FormMessage />
-						</FormItem>
-					)}
-				/>
-
-				<FormField
-					control={form.control}
-					name="Order"
-					render={({ field }) => (
-						<FormItem>
-							<FormLabel>{t("updateConfig.order")}</FormLabel>
-							<FormDescription>{t("updateConfig.orderDesc")}</FormDescription>
-							<Select onValueChange={field.onChange} value={field.value}>
+					<FormField
+						control={form.control}
+						name="MaxFailureRatio"
+						render={({ field }) => (
+							<FormItem>
+								<FormLabel>Max failure ratio</FormLabel>
 								<FormControl>
-									<SelectTrigger>
-										<SelectValue
-											placeholder={t("updateConfig.placeholderOrder")}
-										/>
-									</SelectTrigger>
+									<Input
+										type="number"
+										step="0.01"
+										placeholder="0.1"
+										{...field}
+										value={field.value ?? ""}
+									/>
 								</FormControl>
-								<SelectContent>
-									<SelectItem value="stop-first">
-										{t("updateConfig.stopFirst")}
-									</SelectItem>
-									<SelectItem value="start-first">
-										{t("updateConfig.startFirst")}
-									</SelectItem>
-								</SelectContent>
-							</Select>
-							<FormMessage />
-						</FormItem>
-					)}
-				/>
+								<FormMessage />
+							</FormItem>
+						)}
+					/>
+
+					<FormField
+						control={form.control}
+						name="Delay"
+						render={({ field }) => (
+							<FormItem>
+								<FormLabel>Delay</FormLabel>
+								<div className="relative">
+									<FormControl>
+										<Input
+											type="number"
+											step="any"
+											placeholder="10"
+											className="pr-8"
+											{...field}
+											value={field.value ?? ""}
+										/>
+									</FormControl>
+									<span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground">
+										s
+									</span>
+								</div>
+								<FormMessage />
+							</FormItem>
+						)}
+					/>
+
+					<FormField
+						control={form.control}
+						name="Monitor"
+						render={({ field }) => (
+							<FormItem>
+								<FormLabel>Monitor</FormLabel>
+								<div className="relative">
+									<FormControl>
+										<Input
+											type="number"
+											step="any"
+											placeholder="5"
+											className="pr-8"
+											{...field}
+											value={field.value ?? ""}
+										/>
+									</FormControl>
+									<span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground">
+										s
+									</span>
+								</div>
+								<FormMessage />
+							</FormItem>
+						)}
+					/>
+
+					<FormField
+						control={form.control}
+						name="FailureAction"
+						render={({ field }) => (
+							<FormItem>
+								<FormLabel>Failure action</FormLabel>
+								<Select onValueChange={field.onChange} value={field.value}>
+									<FormControl>
+										<SelectTrigger>
+											<SelectValue placeholder="Docker default" />
+										</SelectTrigger>
+									</FormControl>
+									<SelectContent>
+										<SelectItem value="pause">
+											<DeployBoxText text={"Pause"} />
+										</SelectItem>
+										<SelectItem value="continue">Continue</SelectItem>
+										<SelectItem value="rollback">Rollback</SelectItem>
+									</SelectContent>
+								</Select>
+								<FormMessage />
+							</FormItem>
+						)}
+					/>
+
+					<FormField
+						control={form.control}
+						name="Order"
+						render={({ field }) => (
+							<FormItem>
+								<FormLabel>Order</FormLabel>
+								<Select onValueChange={field.onChange} value={field.value}>
+									<FormControl>
+										<SelectTrigger>
+											<SelectValue placeholder="Docker default" />
+										</SelectTrigger>
+									</FormControl>
+									<SelectContent>
+										<SelectItem value="stop-first">Stop first</SelectItem>
+										<SelectItem value="start-first">Start first</SelectItem>
+									</SelectContent>
+								</Select>
+								<FormMessage />
+							</FormItem>
+						)}
+					/>
+				</div>
 
 				<div className="flex justify-end gap-2">
 					<Button
 						type="button"
-						variant="outline"
+						variant="ghost"
 						onClick={() => {
 							form.reset({
 								Parallelism: undefined,
@@ -267,10 +302,10 @@ export const UpdateConfigForm = ({ id, type }: UpdateConfigFormProps) => {
 							});
 						}}
 					>
-						{t("actions.clear")}
+						Clear
 					</Button>
 					<Button type="submit" isLoading={isLoading}>
-						{t("actions.saveUpdateConfig")}
+						<DeployBoxText text={"Save"} />
 					</Button>
 				</div>
 			</form>

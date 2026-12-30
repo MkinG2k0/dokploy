@@ -1,22 +1,21 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
-import { PenBoxIcon } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { Pencil } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { CodeEditor } from "@/components/shared/code-editor";
-import { Button } from "@/components/ui/button";
+import { BillingLink } from "~/components/shared/alert-block";
+import { CodeEditor } from "~/components/shared/code-editor";
+import { Button } from "~/components/ui/button";
 import {
 	Dialog,
 	DialogContent,
-	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
+} from "~/components/ui/dialog";
 import {
 	Form,
 	FormControl,
@@ -24,9 +23,43 @@ import {
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { api } from "@/utils/api";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
+import { api } from "~/utils/api";
+
+const mountSchema = z.object({
+	mountPath: z.string().min(1, "Mount path required"),
+});
+
+const mySchema = z.discriminatedUnion("type", [
+	z
+		.object({
+			type: z.literal("bind"),
+			hostPath: z.string().min(1, "Host path required"),
+		})
+		.merge(mountSchema),
+	z
+		.object({
+			type: z.literal("volume"),
+			volumeName: z
+				.string()
+				.min(1, "Volume name required")
+				.regex(
+					/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/,
+					"Invalid volume name. Use letters, numbers, '._-' and start with a letter/number.",
+				),
+		})
+		.merge(mountSchema),
+	z
+		.object({
+			type: z.literal("file"),
+			content: z.string().optional(),
+			filePath: z.string().min(1, "File path required"),
+		})
+		.merge(mountSchema),
+]);
+
+type UpdateMount = z.infer<typeof mySchema>;
 
 interface Props {
 	mountId: string;
@@ -34,13 +67,13 @@ interface Props {
 	refetch: () => void;
 	serviceType:
 		| "application"
-		| "postgres"
-		| "redis"
-		| "mongo"
-		| "redis"
-		| "mysql"
+		| "compose"
+		| "libsql"
 		| "mariadb"
-		| "compose";
+		| "mongo"
+		| "mysql"
+		| "postgres"
+		| "redis";
 }
 
 export const UpdateVolume = ({
@@ -49,8 +82,6 @@ export const UpdateVolume = ({
 	refetch,
 	serviceType,
 }: Props) => {
-	const t = useTranslations("applicationAdvancedVolumes.update");
-	const tCommon = useTranslations("common");
 	const [isOpen, setIsOpen] = useState(false);
 	const _utils = api.useUtils();
 	const { data } = api.mounts.one.useQuery(
@@ -61,51 +92,17 @@ export const UpdateVolume = ({
 			enabled: !!mountId,
 		},
 	);
+	const { data: diskContent, isFetching: isReadingDisk } =
+		api.mounts.readFileContent.useQuery(
+			{ mountId },
+			{
+				enabled: !!mountId && isOpen && type === "file",
+				refetchOnWindowFocus: false,
+			},
+		);
 
-	const { mutateAsync, isPending, error, isError } =
+	const { mutateAsync, isPending, error, isError, reset } =
 		api.mounts.update.useMutation();
-
-	const mountSchema = useMemo(
-		() =>
-			z.object({
-				mountPath: z.string().min(1, t("validation.mountPath")),
-			}),
-		[t],
-	);
-
-	const mySchema = useMemo(
-		() =>
-			z.discriminatedUnion("type", [
-				z
-					.object({
-						type: z.literal("bind"),
-						hostPath: z.string().min(1, t("validation.hostPath")),
-					})
-					.merge(mountSchema),
-				z
-					.object({
-						type: z.literal("volume"),
-						volumeName: z
-							.string()
-							.min(1, t("validation.volumeName"))
-							.regex(
-								/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/,
-								t("validation.volumeNameInvalid"),
-							),
-					})
-					.merge(mountSchema),
-				z
-					.object({
-						type: z.literal("file"),
-						content: z.string().optional(),
-						filePath: z.string().min(1, t("validation.filePath")),
-					})
-					.merge(mountSchema),
-			]),
-		[t, mountSchema],
-	);
-
-	type UpdateMount = z.infer<typeof mySchema>;
 
 	const form = useForm<UpdateMount>({
 		defaultValues: {
@@ -134,83 +131,92 @@ export const UpdateVolume = ({
 				});
 			} else if (typeForm === "file") {
 				form.reset({
-					content: data.content || "",
+					content: diskContent ?? (data.content || ""),
 					mountPath: serviceType === "compose" ? "/" : data.mountPath,
 					filePath: data.filePath || "",
 					type: "file",
 				});
 			}
 		}
-	}, [form, form.reset, data]);
+	}, [form, form.reset, data, diskContent]);
 
-	const onSubmit = async (submitData: UpdateMount) => {
-		if (submitData.type === "bind") {
+	const onSubmit = async (data: UpdateMount) => {
+		if (data.type === "bind") {
 			await mutateAsync({
-				hostPath: submitData.hostPath,
-				mountPath: submitData.mountPath,
-				type: submitData.type,
+				hostPath: data.hostPath,
+				mountPath: data.mountPath,
+				type: data.type,
 				mountId,
 			})
 				.then(() => {
-					toast.success(t("toast.success"));
+					toast.success("Mount updated");
 					setIsOpen(false);
 				})
 				.catch(() => {
-					toast.error(t("toast.errorBind"));
+					toast.error("Error updating the Bind mount");
 				});
-		} else if (submitData.type === "volume") {
+		} else if (data.type === "volume") {
 			await mutateAsync({
-				volumeName: submitData.volumeName,
-				mountPath: submitData.mountPath,
-				type: submitData.type,
+				volumeName: data.volumeName,
+				mountPath: data.mountPath,
+				type: data.type,
 				mountId,
 			})
 				.then(() => {
-					toast.success(t("toast.success"));
+					toast.success("Mount updated");
 					setIsOpen(false);
 				})
 				.catch(() => {
-					toast.error(t("toast.errorVolume"));
+					toast.error("Error updating the Volume mount");
 				});
-		} else if (submitData.type === "file") {
+		} else if (data.type === "file") {
 			await mutateAsync({
-				content: submitData.content,
-				mountPath: submitData.mountPath,
-				type: submitData.type,
-				filePath: submitData.filePath,
+				content: data.content,
+				mountPath: data.mountPath,
+				type: data.type,
+				filePath: data.filePath,
 				mountId,
+				expectedContent: diskContent,
 			})
 				.then(() => {
-					toast.success(t("toast.success"));
+					toast.success("Mount updated");
 					setIsOpen(false);
 				})
 				.catch(() => {
-					toast.error(t("toast.errorFile"));
+					toast.error("Error updating the File mount");
 				});
 		}
 		refetch();
 	};
 
 	return (
-		<Dialog open={isOpen} onOpenChange={setIsOpen}>
+		<Dialog
+			open={isOpen}
+			onOpenChange={(open) => {
+				setIsOpen(open);
+				reset();
+			}}
+		>
 			<DialogTrigger asChild>
 				<Button
 					variant="ghost"
-					size="icon"
-					className="group hover:bg-blue-500/10 "
+					size="icon-sm"
+					className="text-muted-foreground"
+					aria-label="Edit volume"
 					isLoading={isPending}
 				>
-					<PenBoxIcon className="size-3.5  text-primary group-hover:text-blue-500" />
+					<Pencil className="size-3.5" />
 				</Button>
 			</DialogTrigger>
-			<DialogContent className="sm:max-w-3xl">
+			<DialogContent className="sm:max-w-xl">
 				<DialogHeader>
-					<DialogTitle>{t("title")}</DialogTitle>
-					<DialogDescription>{t("description")}</DialogDescription>
+					<DialogTitle>Edit mount</DialogTitle>
 				</DialogHeader>
-				{isError && <AlertBlock type="error">{error?.message}</AlertBlock>}
-				{type === "file" && (
-					<AlertBlock type="warning">{t("alertFile")}</AlertBlock>
+				{isError && (
+					<div className="app-error">
+						{error?.message}
+						<BillingLink message={error?.message} />
+					</div>
 				)}
 
 				<Form {...form}>
@@ -226,9 +232,9 @@ export const UpdateVolume = ({
 									name="hostPath"
 									render={({ field }) => (
 										<FormItem>
-											<FormLabel>{t("hostPath")}</FormLabel>
+											<FormLabel>Host path</FormLabel>
 											<FormControl>
-												<Input placeholder={t("placeholderHost")} {...field} />
+												<Input placeholder="/opt/data" {...field} />
 											</FormControl>
 
 											<FormMessage />
@@ -242,10 +248,10 @@ export const UpdateVolume = ({
 									name="volumeName"
 									render={({ field }) => (
 										<FormItem>
-											<FormLabel>{t("volumeName")}</FormLabel>
+											<FormLabel>Volume name</FormLabel>
 											<FormControl>
 												<Input
-													placeholder={t("placeholderVolume")}
+													placeholder="my-data"
 													{...field}
 													value={field.value || ""}
 												/>
@@ -262,8 +268,10 @@ export const UpdateVolume = ({
 										control={form.control}
 										name="content"
 										render={({ field }) => (
-											<FormItem className="max-w-full max-w-[45rem]">
-												<FormLabel>{t("content")}</FormLabel>
+											<FormItem>
+												<FormLabel>
+													<DeployBoxText text={"Content"} />
+												</FormLabel>
 												<FormControl>
 													<FormControl>
 														<CodeEditor
@@ -271,8 +279,9 @@ export const UpdateVolume = ({
 															placeholder={`NODE_ENV=production
 PORT=3000
 `}
-															className="h-96 font-mono w-full"
+															wrapperClassName="h-64 font-mono"
 															{...field}
+															disabled={isReadingDisk}
 														/>
 													</FormControl>
 												</FormControl>
@@ -286,14 +295,17 @@ PORT=3000
 										name="filePath"
 										render={({ field }) => (
 											<FormItem>
-												<FormLabel>{t("filePath")}</FormLabel>
+												<FormLabel>File name</FormLabel>
 												<FormControl>
 													<Input
 														disabled
-														placeholder={t("placeholderFileName")}
+														placeholder="Name of the file"
 														{...field}
 													/>
 												</FormControl>
+												<p className="text-xs text-yellow-600 dark:text-yellow-500">
+													Saving recreates the file in the container.
+												</p>
 												<FormMessage />
 											</FormItem>
 										)}
@@ -306,9 +318,13 @@ PORT=3000
 									name="mountPath"
 									render={({ field }) => (
 										<FormItem>
-											<FormLabel>{t("mountPath")}</FormLabel>
+											<FormLabel>Mount path</FormLabel>
 											<FormControl>
-												<Input placeholder={t("placeholderMount")} {...field} />
+												<Input
+													placeholder="/app/data"
+													{...field}
+													disabled={isReadingDisk}
+												/>
 											</FormControl>
 
 											<FormMessage />
@@ -318,8 +334,15 @@ PORT=3000
 							)}
 						</div>
 						<DialogFooter>
-							<Button isLoading={isPending} type="submit">
-								{tCommon("save")}
+							<Button
+								type="button"
+								variant="secondary"
+								onClick={() => setIsOpen(false)}
+							>
+								<DeployBoxText text={"Cancel"} />
+							</Button>
+							<Button isLoading={isPending || isReadingDisk} type="submit">
+								<DeployBoxText text={"Save"} />
 							</Button>
 						</DialogFooter>
 					</form>

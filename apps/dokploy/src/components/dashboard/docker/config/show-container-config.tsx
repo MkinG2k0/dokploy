@@ -1,5 +1,4 @@
-import { useTranslations } from "next-intl";
-import { CodeEditor } from "@/components/shared/code-editor";
+import { CodeEditor } from "~/components/shared/code-editor";
 import {
 	Dialog,
 	DialogContent,
@@ -7,9 +6,9 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { api } from "@/utils/api";
+} from "~/components/ui/dialog";
+import { DropdownMenuItem } from "~/components/ui/dropdown-menu";
+import { api } from "~/utils/api";
 
 interface Props {
 	containerId: string;
@@ -17,7 +16,6 @@ interface Props {
 }
 
 export const ShowContainerConfig = ({ containerId, serverId }: Props) => {
-	const t = useTranslations("dockerContainerConfig");
 	const { data } = api.docker.getConfig.useQuery(
 		{
 			containerId,
@@ -34,17 +32,19 @@ export const ShowContainerConfig = ({ containerId, serverId }: Props) => {
 					className="w-full cursor-pointer"
 					onSelect={(e) => e.preventDefault()}
 				>
-					{t("menuItem")}
+					View Config
 				</DropdownMenuItem>
 			</DialogTrigger>
 			<DialogContent className={"w-full md:w-[70vw] min-w-[70vw]"}>
 				<DialogHeader>
-					<DialogTitle>{t("title")}</DialogTitle>
-					<DialogDescription>{t("description")}</DialogDescription>
+					<DialogTitle>Container Config</DialogTitle>
+					<DialogDescription>
+						See in detail the config of this container
+					</DialogDescription>
 				</DialogHeader>
 				<div className="text-wrap rounded-lg border p-4 overflow-y-auto text-sm bg-card max-h-[80vh]">
 					<code>
-						<pre className="whitespace-pre-wrap break-words">
+						<pre className="whitespace-pre-wrap wrap-break-word">
 							<CodeEditor
 								language="json"
 								lineWrapping

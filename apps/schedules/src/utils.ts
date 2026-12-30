@@ -8,6 +8,7 @@ import {
 	keepLatestNBackups,
 	runCommand,
 	runComposeBackup,
+	runLibsqlBackup,
 	runMariadbBackup,
 	runMongoBackup,
 	runMySqlBackup,
@@ -38,6 +39,7 @@ export const runJobs = async (job: QueueJob) => {
 				mysql,
 				mongo,
 				mariadb,
+				libsql,
 				compose,
 				backupType,
 			} = backup;
@@ -74,6 +76,14 @@ export const runJobs = async (job: QueueJob) => {
 						return;
 					}
 					await runMariadbBackup(mariadb, backup);
+					await keepLatestNBackups(backup, server.serverId);
+				} else if (databaseType === "libsql" && libsql) {
+					const server = await findServerById(libsql.serverId as string);
+					if (server.serverStatus === "inactive") {
+						logger.info("Server is inactive");
+						return;
+					}
+					await runLibsqlBackup(libsql, backup);
 					await keepLatestNBackups(backup, server.serverId);
 				}
 			} else if (backupType === "compose" && compose) {
@@ -125,11 +135,18 @@ export const initializeJobs = async () => {
 
 	for (const server of servers) {
 		const { serverId } = server;
-		scheduleJob({
-			serverId,
-			type: "server",
-			cronSchedule: CLEANUP_CRON_JOB,
-		});
+		try {
+			await scheduleJob({
+				serverId,
+				type: "server",
+				cronSchedule: CLEANUP_CRON_JOB,
+			});
+		} catch (error) {
+			logger.error(
+				error,
+				`Failed to schedule cleanup job for server ${serverId}`,
+			);
+		}
 	}
 
 	logger.info({ Quantity: servers.length }, "Active Servers Initialized");
@@ -141,16 +158,21 @@ export const initializeJobs = async () => {
 			mysql: true,
 			postgres: true,
 			mongo: true,
+			libsql: true,
 			compose: true,
 		},
 	});
 
 	for (const backup of backupsResult) {
-		scheduleJob({
-			backupId: backup.backupId,
-			type: "backup",
-			cronSchedule: backup.schedule,
-		});
+		try {
+			await scheduleJob({
+				backupId: backup.backupId,
+				type: "backup",
+				cronSchedule: backup.schedule,
+			});
+		} catch (error) {
+			logger.error(error, `Failed to schedule backup ${backup.backupId}`);
+		}
 	}
 	logger.info({ Quantity: backupsResult.length }, "Backups Initialized");
 
@@ -158,6 +180,9 @@ export const initializeJobs = async () => {
 		where: eq(schedules.enabled, true),
 		with: {
 			application: {
+				columns: {
+					applicationId: true,
+				},
 				with: {
 					server: true,
 				},
@@ -168,6 +193,12 @@ export const initializeJobs = async () => {
 				},
 			},
 			server: true,
+			postgres: { columns: {}, with: { server: true } },
+			mysql: { columns: {}, with: { server: true } },
+			mariadb: { columns: {}, with: { server: true } },
+			mongo: { columns: {}, with: { server: true } },
+			redis: { columns: {}, with: { server: true } },
+			libsql: { columns: {}, with: { server: true } },
 		},
 	});
 
@@ -182,15 +213,28 @@ export const initializeJobs = async () => {
 			if (schedule.compose) {
 				return schedule.compose.server?.serverStatus === "active";
 			}
+			const database =
+				schedule.postgres ||
+				schedule.mysql ||
+				schedule.mariadb ||
+				schedule.mongo ||
+				schedule.redis ||
+				schedule.libsql;
+			return database?.server?.serverStatus === "active";
 		},
 	);
 
 	for (const schedule of filteredSchedulesBasedOnServerStatus) {
-		scheduleJob({
-			scheduleId: schedule.scheduleId,
-			type: "schedule",
-			cronSchedule: schedule.cronExpression,
-		});
+		try {
+			await scheduleJob({
+				scheduleId: schedule.scheduleId,
+				type: "schedule",
+				cronSchedule: schedule.cronExpression,
+				timezone: schedule.timezone,
+			});
+		} catch (error) {
+			logger.error(error, `Failed to schedule ${schedule.scheduleId}`);
+		}
 	}
 	logger.info(
 		{ Quantity: filteredSchedulesBasedOnServerStatus.length },
@@ -201,6 +245,9 @@ export const initializeJobs = async () => {
 		where: eq(volumeBackups.enabled, true),
 		with: {
 			application: {
+				columns: {
+					applicationId: true,
+				},
 				with: {
 					server: true,
 				},
@@ -225,11 +272,18 @@ export const initializeJobs = async () => {
 	);
 
 	for (const volumeBackup of filteredVolumeBackupsBasedOnServerStatus) {
-		scheduleJob({
-			volumeBackupId: volumeBackup.volumeBackupId,
-			type: "volume-backup",
-			cronSchedule: volumeBackup.cronExpression,
-		});
+		try {
+			await scheduleJob({
+				volumeBackupId: volumeBackup.volumeBackupId,
+				type: "volume-backup",
+				cronSchedule: volumeBackup.cronExpression,
+			});
+		} catch (error) {
+			logger.error(
+				error,
+				`Failed to schedule volume backup ${volumeBackup.volumeBackupId}`,
+			);
+		}
 	}
 
 	logger.info(

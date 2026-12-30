@@ -1,5 +1,4 @@
-import { Paintbrush } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { L as DeployBoxText } from "~/i18n/provider";
 import { toast } from "sonner";
 import {
 	AlertDialog,
@@ -11,18 +10,16 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 	AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { api } from "@/utils/api";
+} from "~/components/ui/alert-dialog";
+import { api } from "~/utils/api";
 
 interface Props {
 	id: string;
 	type: "application" | "compose";
+	children: React.ReactNode;
 }
 
-export const ClearDeployments = ({ id, type }: Props) => {
-	const t = useTranslations("applicationDeployments");
-	const tCommon = useTranslations("common");
+export const ClearDeployments = ({ id, type, children }: Props) => {
 	const utils = api.useUtils();
 	const { mutateAsync, isPending } =
 		type === "application"
@@ -31,21 +28,26 @@ export const ClearDeployments = ({ id, type }: Props) => {
 
 	return (
 		<AlertDialog>
-			<AlertDialogTrigger asChild>
-				<Button variant="outline" className="w-fit" isLoading={isPending}>
-					{t("clearDeployments.trigger")}
-					<Paintbrush className="size-4" />
-				</Button>
-			</AlertDialogTrigger>
+			<AlertDialogTrigger asChild>{children}</AlertDialogTrigger>
 			<AlertDialogContent>
 				<AlertDialogHeader>
-					<AlertDialogTitle>{t("clearDeployments.title")}</AlertDialogTitle>
+					<AlertDialogTitle>
+						<DeployBoxText
+							text={"Are you sure you want to clear old deployments?"}
+						/>
+					</AlertDialogTitle>
 					<AlertDialogDescription>
-						{t("clearDeployments.description")}
+						<DeployBoxText
+							text={
+								"This will delete all old deployment records and logs, keeping only the active deployment (the most recent successful one)."
+							}
+						/>
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				<AlertDialogFooter>
-					<AlertDialogCancel>{tCommon("cancel")}</AlertDialogCancel>
+					<AlertDialogCancel>
+						<DeployBoxText text={"Cancel"} />
+					</AlertDialogCancel>
 					<AlertDialogAction
 						onClick={async () => {
 							await mutateAsync({
@@ -53,7 +55,7 @@ export const ClearDeployments = ({ id, type }: Props) => {
 								composeId: id || "",
 							})
 								.then(async () => {
-									toast.success(t("clearDeployments.success"));
+									toast.success("Old deployments cleared successfully");
 									await utils.deployment.allByType.invalidate({
 										id,
 										type: type as "application" | "compose",
@@ -64,7 +66,7 @@ export const ClearDeployments = ({ id, type }: Props) => {
 								});
 						}}
 					>
-						{tCommon("confirm")}
+						<DeployBoxText text={"Confirm"} />
 					</AlertDialogAction>
 				</AlertDialogFooter>
 			</AlertDialogContent>

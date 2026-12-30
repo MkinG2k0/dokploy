@@ -1,4 +1,4 @@
-import { api } from "@/utils/api";
+import { api } from "~/utils/api";
 
 /**
  * Hook to access whitelabeling config for authenticated pages (dashboard, services, etc.).

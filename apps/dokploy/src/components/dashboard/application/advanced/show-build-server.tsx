@@ -1,29 +1,20 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
-import { Server } from "lucide-react";
-import Link from "next/link";
-import { useTranslations } from "next-intl";
-import { useEffect, useMemo } from "react";
+import { Link } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { Button } from "@/components/ui/button";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
+import { Button } from "~/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import {
 	Form,
 	FormControl,
-	FormDescription,
 	FormField,
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
+} from "~/components/ui/form";
 import {
 	Select,
 	SelectContent,
@@ -32,46 +23,41 @@ import {
 	SelectLabel,
 	SelectTrigger,
 	SelectValue,
-} from "@/components/ui/select";
-import { api } from "@/utils/api";
+} from "~/components/ui/select";
+import { api } from "~/utils/api";
 
 interface Props {
 	applicationId: string;
 }
 
-export const ShowBuildServer = ({ applicationId }: Props) => {
-	const t = useTranslations("applicationAdvancedBuildServer");
-	const tCommon = useTranslations("common");
+const schema = z
+	.object({
+		buildServerId: z.string().optional(),
+		buildRegistryId: z.string().optional(),
+	})
+	.refine(
+		(data) => {
+			// Both empty/none is valid
+			const buildServerIsNone =
+				!data.buildServerId || data.buildServerId === "none";
+			const buildRegistryIsNone =
+				!data.buildRegistryId || data.buildRegistryId === "none";
 
-	const schema = useMemo(
-		() =>
-			z
-				.object({
-					buildServerId: z.string().optional(),
-					buildRegistryId: z.string().optional(),
-				})
-				.refine(
-					(data) => {
-						const buildServerIsNone =
-							!data.buildServerId || data.buildServerId === "none";
-						const buildRegistryIsNone =
-							!data.buildRegistryId || data.buildRegistryId === "none";
+			// Both should be either filled or empty
+			if (buildServerIsNone && buildRegistryIsNone) return true;
+			if (!buildServerIsNone && !buildRegistryIsNone) return true;
 
-						if (buildServerIsNone && buildRegistryIsNone) return true;
-						if (!buildServerIsNone && !buildRegistryIsNone) return true;
-
-						return false;
-					},
-					{
-						message: t("validation.bothOrNone"),
-						path: ["buildServerId"],
-					},
-				),
-		[t],
+			return false;
+		},
+		{
+			message: "Pick both a build server and a registry, or set both to None",
+			path: ["buildServerId"], // Show error on buildServerId field
+		},
 	);
 
-	type Schema = z.infer<typeof schema>;
+type Schema = z.infer<typeof schema>;
 
+export const ShowBuildServer = ({ applicationId }: Props) => {
 	const { data, refetch } = api.application.one.useQuery(
 		{ applicationId },
 		{ enabled: !!applicationId },
@@ -111,173 +97,141 @@ export const ShowBuildServer = ({ applicationId }: Props) => {
 					: formData?.buildRegistryId,
 		})
 			.then(async () => {
-				toast.success(t("toast.success"));
+				toast.success("Build server updated");
 				await refetch();
 			})
 			.catch(() => {
-				toast.error(t("toast.error"));
+				toast.error("Error updating build server settings");
 			});
 	};
 
 	return (
-		<Card className="bg-background">
+		<Card>
 			<CardHeader>
-				<div className="flex flex-row items-center gap-2">
-					<Server className="size-6 text-muted-foreground" />
-					<div>
-						<CardTitle className="text-xl">{t("title")}</CardTitle>
-						<CardDescription>{t("description")}</CardDescription>
-					</div>
-				</div>
+				<CardTitle>Build server</CardTitle>
 			</CardHeader>
-
 			<CardContent className="flex flex-col gap-4">
-				<AlertBlock type="info">{t("alerts.infoOffload")}</AlertBlock>
-
-				<AlertBlock type="info">
-					{t.rich("alerts.infoImportantRich", {
-						imp: (chunks) => <strong>{chunks}</strong>,
-						not: (chunks) => <strong>{chunks}</strong>,
-						logs: (chunks) => <strong>{chunks}</strong>,
-					})}
-				</AlertBlock>
-
-				<AlertBlock type="info">
-					{t.rich("alerts.infoNoteRich", {
-						note: (chunks) => <strong>{chunks}</strong>,
-					})}
-				</AlertBlock>
-
 				{!registries || registries.length === 0 ? (
-					<AlertBlock type="warning">
-						{t.rich("alerts.registryRequiredRich", {
-							link: (chunks) => (
-								<Link
-									href="/dashboard/settings/registry"
-									className="text-primary underline"
-								>
-									{chunks}
-								</Link>
-							),
-						})}
-					</AlertBlock>
+					<p className="text-xs text-muted-foreground">
+						Build servers need a{" "}
+						<Link
+							to="/settings/$section"
+							params={{ section: "registry" }}
+							className="text-foreground underline"
+						>
+							registry
+						</Link>
+						.
+					</p>
 				) : null}
 
 				<Form {...form}>
 					<form
 						onSubmit={form.handleSubmit(onSubmit)}
-						className="grid w-full gap-4"
+						className="flex flex-col gap-4"
 					>
-						<FormField
-							control={form.control}
-							name="buildServerId"
-							render={({ field }) => (
-								<FormItem>
-									<FormLabel>{t("form.buildServer")}</FormLabel>
-									<Select
-										onValueChange={(value) => {
-											field.onChange(value);
-											if (value === "none") {
-												form.setValue("buildRegistryId", "none");
-											}
-										}}
-										value={field.value || "none"}
-									>
-										<FormControl>
-											<SelectTrigger>
-												<SelectValue
-													placeholder={t("form.placeholderServer")}
-												/>
-											</SelectTrigger>
-										</FormControl>
-										<SelectContent>
-											<SelectGroup>
-												<SelectItem value="none">
-													<span className="flex items-center gap-2">
-														<span>{t("form.none")}</span>
-													</span>
-												</SelectItem>
-												{buildServers?.map((server) => (
-													<SelectItem
-														key={server.serverId}
-														value={server.serverId}
-													>
-														<span className="flex items-center gap-2 justify-between w-full">
-															<span>{server.name}</span>
-															<span className="text-muted-foreground text-xs">
-																{server.ipAddress}
+						<div className="grid gap-4 sm:grid-cols-2">
+							<FormField
+								control={form.control}
+								name="buildServerId"
+								render={({ field }) => (
+									<FormItem>
+										<FormLabel>
+											<DeployBoxText text={"Server"} />
+										</FormLabel>
+										<Select
+											onValueChange={(value) => {
+												field.onChange(value);
+												if (value === "none") {
+													form.setValue("buildRegistryId", "none");
+												}
+											}}
+											value={field.value || "none"}
+										>
+											<FormControl>
+												<SelectTrigger>
+													<SelectValue placeholder="Select a build server" />
+												</SelectTrigger>
+											</FormControl>
+											<SelectContent>
+												<SelectGroup>
+													<SelectItem value="none">
+														<DeployBoxText text={"None"} />
+													</SelectItem>
+													{buildServers?.map((server) => (
+														<SelectItem
+															key={server.serverId}
+															value={server.serverId}
+														>
+															<span className="flex items-center gap-2 justify-between w-full">
+																<span>{server.name}</span>
+																<span className="text-muted-foreground text-xs">
+																	{server.ipAddress}
+																</span>
 															</span>
-														</span>
-													</SelectItem>
-												))}
-												<SelectLabel>
-													{t("form.buildServersCount", {
-														count: buildServers?.length || 0,
-													})}
-												</SelectLabel>
-											</SelectGroup>
-										</SelectContent>
-									</Select>
-									<FormDescription>{t("form.descServer")}</FormDescription>
-									<FormMessage />
-								</FormItem>
-							)}
-						/>
+														</SelectItem>
+													))}
+													<SelectLabel>
+														Build servers ({buildServers?.length || 0})
+													</SelectLabel>
+												</SelectGroup>
+											</SelectContent>
+										</Select>
+										<FormMessage />
+									</FormItem>
+								)}
+							/>
 
-						<FormField
-							control={form.control}
-							name="buildRegistryId"
-							render={({ field }) => (
-								<FormItem>
-									<FormLabel>{t("form.buildRegistry")}</FormLabel>
-									<Select
-										onValueChange={(value) => {
-											field.onChange(value);
-											if (value === "none") {
-												form.setValue("buildServerId", "none");
-											}
-										}}
-										value={field.value || "none"}
-									>
-										<FormControl>
-											<SelectTrigger>
-												<SelectValue
-													placeholder={t("form.placeholderRegistry")}
-												/>
-											</SelectTrigger>
-										</FormControl>
-										<SelectContent>
-											<SelectGroup>
-												<SelectItem value="none">
-													<span className="flex items-center gap-2">
-														<span>{t("form.none")}</span>
-													</span>
-												</SelectItem>
-												{registries?.map((registry) => (
-													<SelectItem
-														key={registry.registryId}
-														value={registry.registryId}
-													>
-														{registry.registryName}
+							<FormField
+								control={form.control}
+								name="buildRegistryId"
+								render={({ field }) => (
+									<FormItem>
+										<FormLabel>
+											<DeployBoxText text={"Registry"} />
+										</FormLabel>
+										<Select
+											onValueChange={(value) => {
+												field.onChange(value);
+												if (value === "none") {
+													form.setValue("buildServerId", "none");
+												}
+											}}
+											value={field.value || "none"}
+										>
+											<FormControl>
+												<SelectTrigger>
+													<SelectValue placeholder="Select a registry" />
+												</SelectTrigger>
+											</FormControl>
+											<SelectContent>
+												<SelectGroup>
+													<SelectItem value="none">
+														<DeployBoxText text={"None"} />
 													</SelectItem>
-												))}
-												<SelectLabel>
-													{t("form.registriesCount", {
-														count: registries?.length || 0,
-													})}
-												</SelectLabel>
-											</SelectGroup>
-										</SelectContent>
-									</Select>
-									<FormDescription>{t("form.descRegistry")}</FormDescription>
-									<FormMessage />
-								</FormItem>
-							)}
-						/>
+													{registries?.map((registry) => (
+														<SelectItem
+															key={registry.registryId}
+															value={registry.registryId}
+														>
+															{registry.registryName}
+														</SelectItem>
+													))}
+													<SelectLabel>
+														Registries ({registries?.length || 0})
+													</SelectLabel>
+												</SelectGroup>
+											</SelectContent>
+										</Select>
+										<FormMessage />
+									</FormItem>
+								)}
+							/>
+						</div>
 
-						<div className="flex w-full justify-end">
-							<Button isLoading={isPending} type="submit">
-								{tCommon("save")}
+						<div className="flex justify-end">
+							<Button isLoading={isPending} type="submit" size="sm">
+								<DeployBoxText text={"Save"} />
 							</Button>
 						</div>
 					</form>

@@ -1,12 +1,11 @@
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { RefreshCw } from "lucide-react";
-import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { Button } from "@/components/ui/button";
+import { AlertBlock } from "~/components/shared/alert-block";
+import { Button } from "~/components/ui/button";
 import {
 	Dialog,
 	DialogContent,
@@ -15,7 +14,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
+} from "~/components/ui/dialog";
 import {
 	Form,
 	FormControl,
@@ -23,15 +22,15 @@ import {
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
 import {
 	Tooltip,
 	TooltipContent,
 	TooltipProvider,
 	TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { api } from "@/utils/api";
+} from "~/components/ui/tooltip";
+import { api } from "~/utils/api";
 
 const schema = z.object({
 	serverIp: z.string(),
@@ -45,7 +44,6 @@ interface Props {
 }
 
 export const UpdateServerIp = ({ children }: Props) => {
-	const tToast = useTranslations("settingsExtraToasts");
 	const [isOpen, setIsOpen] = useState(false);
 
 	const { data, refetch } = api.settings.getWebServerSettings.useQuery();
@@ -79,12 +77,12 @@ export const UpdateServerIp = ({ children }: Props) => {
 			serverIp: data.serverIp,
 		})
 			.then(async () => {
-				toast.success(tToast("serverIpUpdated"));
+				toast.success("Server IP Updated");
 				await refetch();
 				setIsOpen(false);
 			})
 			.catch(() => {
-				toast.error(tToast("serverIpUpdateError"));
+				toast.error("Error updating the IP of the server");
 			});
 	};
 
@@ -127,7 +125,7 @@ export const UpdateServerIp = ({ children }: Props) => {
 													<TooltipContent
 														side="left"
 														sideOffset={5}
-														className="max-w-[11rem]"
+														className="max-w-44"
 													>
 														<p>Set current public IP</p>
 													</TooltipContent>

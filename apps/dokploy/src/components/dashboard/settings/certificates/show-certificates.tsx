@@ -1,153 +1,164 @@
-import { AlertCircle, Link, Loader2, ShieldCheck, Trash2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { ChevronDown, ChevronRight, ShieldCheck, Trash2 } from "lucide-react";
+import { Fragment, useState } from "react";
 import { toast } from "sonner";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { DialogAction } from "@/components/shared/dialog-action";
-import { Button } from "@/components/ui/button";
+import { DialogAction } from "~/components/shared/dialog-action";
 import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
-import { api } from "@/utils/api";
-import { AddCertificate } from "./add-certificate";
-import { getCertificateChainInfo, getExpirationStatus } from "./utils";
+	EmptyState,
+	ListLoader,
+	ListToolbar,
+	Row,
+	RowList,
+	StatusPill,
+} from "~/components/shared/list-states";
+import { Button } from "~/components/ui/button";
+import { api } from "~/utils/api";
+import { HandleCertificate } from "./handle-certificate";
+import {
+	extractLeafCommonName,
+	getCertificateChainExpirationDetails,
+	getCertificateChainInfo,
+	getExpirationStatus,
+} from "./utils";
+
+const EXPIRATION_TONE = {
+	expired: "error",
+	warning: "warning",
+	valid: "success",
+	unknown: "muted",
+} as const;
 
 export const ShowCertificates = () => {
-	const t = useTranslations("settingsCertificates");
 	const { mutateAsync, isPending: isRemoving } =
 		api.certificates.remove.useMutation();
 	const { data, isPending, refetch } = api.certificates.all.useQuery();
 	const { data: permissions } = api.user.getPermissions.useQuery();
+	const [expanded, setExpanded] = useState<string | null>(null);
+
+	if (isPending) return <ListLoader />;
+
+	if (!data?.length) {
+		return (
+			<EmptyState
+				icon={ShieldCheck}
+				title="No certificates yet"
+				description="Upload a TLS certificate to use with your domains."
+				action={permissions?.certificate.create && <HandleCertificate />}
+			/>
+		);
+	}
 
 	return (
-		<div className="w-full">
-			<Card className="h-full bg-sidebar  p-2.5 rounded-xl  max-w-5xl mx-auto">
-				<div className="rounded-xl bg-background shadow-md ">
-					<CardHeader className="">
-						<CardTitle className="text-xl flex flex-row gap-2">
-							<ShieldCheck className="size-6 text-muted-foreground self-center" />
-							{t("title")}
-						</CardTitle>
-						<CardDescription>{t("description")}</CardDescription>
+		<div className="flex flex-col gap-3">
+			<ListToolbar count={data.length} noun="certificate">
+				{permissions?.certificate.create && <HandleCertificate />}
+			</ListToolbar>
+			<RowList>
+				{data.map((certificate) => {
+					const expiration = getExpirationStatus(certificate.certificateData);
+					const chainInfo = getCertificateChainInfo(
+						certificate.certificateData,
+					);
+					const commonName = extractLeafCommonName(certificate.certificateData);
+					const isExpanded = expanded === certificate.certificateId;
 
-						<AlertBlock type="warning">{t("warningAlert")}</AlertBlock>
-					</CardHeader>
-					<CardContent className="space-y-2 py-8 border-t">
-						{isPending ? (
-							<div className="flex flex-row gap-2 items-center justify-center text-sm text-muted-foreground min-h-[25vh]">
-								<span>{t("loading")}</span>
-								<Loader2 className="animate-spin size-4" />
-							</div>
-						) : (
-							<>
-								{data?.length === 0 ? (
-									<div className="flex flex-col items-center gap-3  min-h-[25vh] justify-center">
-										<ShieldCheck className="size-8 self-center text-muted-foreground" />
-										<span className="text-base text-muted-foreground text-center">
-											{t("emptyState")}
-										</span>
-										{permissions?.certificate.create && <AddCertificate />}
-									</div>
-								) : (
-									<div className="flex flex-col gap-4  min-h-[25vh]">
-										<div className="flex flex-col gap-4 rounded-lg ">
-											{data?.map((certificate, index) => {
-												const expiration = getExpirationStatus(
-													certificate.certificateData,
-												);
-												const chainInfo = getCertificateChainInfo(
-													certificate.certificateData,
-												);
-												return (
-													<div
-														key={certificate.certificateId}
-														className="flex items-center justify-between bg-sidebar p-1 w-full rounded-lg"
-													>
-														<div className="flex items-center justify-between p-3.5 rounded-lg bg-background border  w-full">
-															<div className="flex items-center justify-between">
-																<div className="flex gap-2 flex-col">
-																	<span className="text-sm font-medium">
-																		{index + 1}. {certificate.name}
-																	</span>
-																	{chainInfo.isChain && (
-																		<div className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-muted/50">
-																			<Link className="size-3 text-muted-foreground" />
-																			<span className="text-xs text-muted-foreground">
-																				{t("chainLabel", {
-																					count: chainInfo.count,
-																				})}
-																			</span>
-																		</div>
-																	)}
-																	<div
-																		className={`text-xs flex items-center gap-1.5 ${expiration.className}`}
-																	>
-																		{expiration.status !== "valid" && (
-																			<AlertCircle className="size-3" />
-																		)}
-																		{expiration.message}
-																		{certificate.autoRenew &&
-																			expiration.status !== "valid" && (
-																				<span className="text-xs text-emerald-500 ml-1">
-																					{t("autoRenewal")}
-																				</span>
-																			)}
-																	</div>
-																</div>
-															</div>
-
-															{permissions?.certificate.delete && (
-																<div className="flex flex-row gap-1">
-																	<DialogAction
-																		title={t("deleteTitle")}
-																		description={t("deleteDescription")}
-																		type="destructive"
-																		onClick={async () => {
-																			await mutateAsync({
-																				certificateId:
-																					certificate.certificateId,
-																			})
-																				.then(() => {
-																					toast.success(t("deletedSuccess"));
-																					refetch();
-																				})
-																				.catch(() => {
-																					toast.error(t("deleteError"));
-																				});
-																		}}
-																	>
-																		<Button
-																			variant="ghost"
-																			size="icon"
-																			className="group hover:bg-red-500/10 "
-																			isLoading={isRemoving}
-																		>
-																			<Trash2 className="size-4 text-primary group-hover:text-red-500" />
-																		</Button>
-																	</DialogAction>
-																</div>
-															)}
-														</div>
-													</div>
-												);
-											})}
-										</div>
-
-										{permissions?.certificate.create && (
-											<div className="flex flex-row gap-2 flex-wrap w-full justify-end mr-4">
-												<AddCertificate />
-											</div>
+					return (
+						<Fragment key={certificate.certificateId}>
+							<Row
+								title={<span className="truncate">{certificate.name}</span>}
+								meta={[commonName, certificate.server?.name ?? "Dokploy server"]
+									.filter(Boolean)
+									.join(" · ")}
+								status={
+									<span className="flex shrink-0 items-center gap-2">
+										{chainInfo.isChain && (
+											<button
+												type="button"
+												onClick={() =>
+													setExpanded(
+														isExpanded ? null : certificate.certificateId,
+													)
+												}
+												className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+											>
+												{isExpanded ? (
+													<ChevronDown className="size-3" />
+												) : (
+													<ChevronRight className="size-3" />
+												)}
+												Chain of {chainInfo.count}
+											</button>
 										)}
-									</div>
-								)}
-							</>
-						)}
-					</CardContent>
-				</div>
-			</Card>
+										<StatusPill tone={EXPIRATION_TONE[expiration.status]}>
+											{expiration.message}
+										</StatusPill>
+									</span>
+								}
+								actions={
+									<>
+										{permissions?.certificate.update && (
+											<HandleCertificate
+												certificateId={certificate.certificateId}
+											/>
+										)}
+										{permissions?.certificate.delete && (
+											<DialogAction
+												title="Delete certificate"
+												description={`Delete ${certificate.name}? Domains using it fall back to Traefik's default certificate.`}
+												type="destructive"
+												onClick={async () => {
+													await mutateAsync({
+														certificateId: certificate.certificateId,
+													})
+														.then(() => {
+															toast.success("Certificate deleted");
+															refetch();
+														})
+														.catch(() => {
+															toast.error("Error deleting certificate");
+														});
+												}}
+											>
+												<Button
+													variant="ghost"
+													size="icon-sm"
+													className="text-muted-foreground hover:text-destructive"
+													aria-label="Delete"
+													isLoading={isRemoving}
+												>
+													<Trash2 className="size-3.5" />
+												</Button>
+											</DialogAction>
+										)}
+									</>
+								}
+							/>
+							{isExpanded && (
+								<div className="flex flex-col gap-1.5 border-b border-border bg-muted px-4 py-3 last:border-b-0">
+									{getCertificateChainExpirationDetails(
+										certificate.certificateData,
+									).map((cert) => (
+										<div
+											key={cert.index}
+											className="flex items-center justify-between gap-3 text-xs"
+										>
+											<span className="truncate">
+												{cert.label}
+												{cert.commonName && (
+													<span className="text-muted-foreground">
+														{" "}
+														· {cert.commonName}
+													</span>
+												)}
+											</span>
+											<span className={cert.className}>{cert.message}</span>
+										</div>
+									))}
+								</div>
+							)}
+						</Fragment>
+					);
+				})}
+			</RowList>
 		</div>
 	);
 };

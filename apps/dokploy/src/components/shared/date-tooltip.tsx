@@ -4,8 +4,8 @@ import {
 	TooltipContent,
 	TooltipProvider,
 	TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
+} from "~/components/ui/tooltip";
+import { cn } from "~/lib/utils";
 
 interface Props {
 	date: string;

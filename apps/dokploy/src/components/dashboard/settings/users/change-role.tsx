@@ -1,38 +1,36 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
-import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { Button } from "@/components/ui/button";
+import { BillingLink } from "~/components/shared/alert-block";
+import { Button } from "~/components/ui/button";
 import {
 	Dialog,
 	DialogContent,
-	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+} from "~/components/ui/dialog";
+import { DropdownMenuItem } from "~/components/ui/dropdown-menu";
 import {
 	Form,
 	FormControl,
-	FormDescription,
 	FormField,
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
+} from "~/components/ui/form";
 import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@/components/ui/select";
-import { api } from "@/utils/api";
+} from "~/components/ui/select";
+import { api } from "~/utils/api";
 
 const changeRoleSchema = z.object({
 	role: z.string().min(1),
@@ -44,11 +42,20 @@ interface Props {
 	memberId: string;
 	currentRole: string;
 	userEmail: string;
+	onClose?: () => void;
 }
 
-export const ChangeRole = ({ memberId, currentRole, userEmail }: Props) => {
-	const tToast = useTranslations("settingsExtraToasts");
+export const ChangeRole = ({
+	memberId,
+	currentRole,
+	userEmail,
+	onClose,
+}: Props) => {
 	const [isOpen, setIsOpen] = useState(false);
+	const handleOpenChange = (open: boolean) => {
+		setIsOpen(open);
+		if (!open) onClose?.();
+	};
 	const utils = api.useUtils();
 
 	const { data: customRoles } = api.customRole.all.useQuery(undefined, {
@@ -79,49 +86,41 @@ export const ChangeRole = ({ memberId, currentRole, userEmail }: Props) => {
 			role: data.role,
 		})
 			.then(async () => {
-				toast.success(tToast("roleUpdatedSuccess"));
-				await Promise.all([
-					utils.user.all.invalidate(),
-					utils.user.allUsers.invalidate(),
-				]);
-				setIsOpen(false);
+				toast.success("Role updated successfully");
+				await utils.user.all.invalidate();
+				handleOpenChange(false);
 			})
 			.catch((error) => {
-				toast.error(error?.message || tToast("roleUpdateError"));
+				toast.error(error?.message || "Error updating role");
 			});
 	};
 
 	return (
-		<Dialog open={isOpen} onOpenChange={setIsOpen}>
+		<Dialog open={isOpen} onOpenChange={handleOpenChange}>
 			<DialogTrigger className="" asChild>
 				<DropdownMenuItem
 					className="w-full cursor-pointer"
 					onSelect={(e) => e.preventDefault()}
 				>
-					Change Role
+					Change role
 				</DropdownMenuItem>
 			</DialogTrigger>
-			<DialogContent className="max-h-[85vh] sm:max-w-lg">
+			<DialogContent className="sm:max-w-md">
 				<DialogHeader>
-					<DialogTitle>Change User Role</DialogTitle>
-					<DialogDescription>
-						Change the role for <strong>{userEmail}</strong>
-					</DialogDescription>
+					<DialogTitle>Change role</DialogTitle>
 				</DialogHeader>
-				{isError && <AlertBlock type="error">{error?.message}</AlertBlock>}
-
 				<Form {...form}>
 					<form
 						id="hook-form-change-role"
 						onSubmit={form.handleSubmit(onSubmit)}
-						className="w-full space-y-4"
+						className="grid w-full gap-4"
 					>
 						<FormField
 							control={form.control}
 							name="role"
 							render={({ field }) => (
 								<FormItem>
-									<FormLabel>Role</FormLabel>
+									<FormLabel>Role for {userEmail}</FormLabel>
 									<Select
 										onValueChange={field.onChange}
 										defaultValue={field.value}
@@ -144,37 +143,37 @@ export const ChangeRole = ({ memberId, currentRole, userEmail }: Props) => {
 											))}
 										</SelectContent>
 									</Select>
-									<FormDescription>
-										<strong>Admin:</strong> Can manage users and settings.
-										<br />
-										<strong>Member:</strong> Limited permissions, can be
-										customized.
-										{customRoles && customRoles.length > 0 && (
-											<>
-												<br />
-												<strong>Custom roles:</strong> Enterprise-defined
-												permissions.
-											</>
-										)}
-										<br />
-										<em className="text-muted-foreground text-xs">
-											Note: Owner role is intransferible.
-										</em>
-									</FormDescription>
+									<p className="text-xs text-muted-foreground">
+										Admins manage users and settings. Members get only the
+										permissions you grant. Ownership can't be transferred here.
+									</p>
 									<FormMessage />
 								</FormItem>
 							)}
 						/>
+						{isError && (
+							<p className="app-error">
+								{error?.message}
+								<BillingLink message={error?.message} />
+							</p>
+						)}
 					</form>
 				</Form>
 
 				<DialogFooter>
 					<Button
+						variant="secondary"
+						type="button"
+						onClick={() => handleOpenChange(false)}
+					>
+						<DeployBoxText text={"Cancel"} />
+					</Button>
+					<Button
 						isLoading={isPending}
 						form="hook-form-change-role"
 						type="submit"
 					>
-						Update Role
+						<DeployBoxText text={"Save"} />
 					</Button>
 				</DialogFooter>
 			</DialogContent>

@@ -1,15 +1,14 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
-import { Cog } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { CornerDownLeft } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "~/components/ui/badge";
+import { Button } from "~/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
+import { Checkbox } from "~/components/ui/checkbox";
 import {
 	Form,
 	FormControl,
@@ -18,20 +17,58 @@ import {
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
 import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@/components/ui/select";
-import { api } from "@/utils/api";
+} from "~/components/ui/select";
+import { api } from "~/utils/api";
 
 // Railpack versions from https://github.com/railwayapp/railpack/releases
 export const RAILPACK_VERSIONS = [
+	"0.39.0",
+	"0.38.0",
+	"0.37.1",
+	"0.37.0",
+	"0.36.4",
+	"0.36.3",
+	"0.36.2",
+	"0.36.1",
+	"0.36.0",
+	"0.35.0",
+	"0.34.0",
+	"0.33.0",
+	"0.32.0",
+	"0.31.2",
+	"0.31.1",
+	"0.31.0",
+	"0.30.1",
+	"0.30.0",
+	"0.29.0",
+	"0.28.0",
+	"0.27.2",
+	"0.27.1",
+	"0.27.0",
+	"0.26.1",
+	"0.26.0",
+	"0.25.0",
+	"0.24.0",
+	"0.23.0",
+	"0.22.2",
+	"0.22.1",
+	"0.22.0",
+	"0.21.0",
+	"0.20.0",
+	"0.19.0",
+	"0.18.0",
+	"0.17.2",
+	"0.17.1",
+	"0.17.0",
+	"0.16.0",
 	"0.15.4",
 	"0.15.3",
 	"0.15.2",
@@ -46,12 +83,22 @@ export const RAILPACK_VERSIONS = [
 	"0.9.1",
 	"0.9.0",
 	"0.8.0",
+	"0.7.2",
+	"0.7.1",
 	"0.7.0",
+	"0.6.1",
 	"0.6.0",
+	"0.5.1",
 	"0.5.0",
 	"0.4.0",
 	"0.3.0",
+	"0.2.3",
 	"0.2.2",
+	"0.2.1",
+	"0.2.0",
+	"0.1.2",
+	"0.1.1",
+	"0.1.0",
 ] as const;
 
 export enum BuildType {
@@ -63,14 +110,14 @@ export enum BuildType {
 	railpack = "railpack",
 }
 
-const BUILD_TYPE_ORDER: BuildType[] = [
-	BuildType.dockerfile,
-	BuildType.railpack,
-	BuildType.nixpacks,
-	BuildType.heroku_buildpacks,
-	BuildType.paketo_buildpacks,
-	BuildType.static,
-];
+const buildTypeDisplayMap: Record<BuildType, string> = {
+	[BuildType.dockerfile]: "Dockerfile",
+	[BuildType.railpack]: "Railpack",
+	[BuildType.nixpacks]: "Nixpacks",
+	[BuildType.heroku_buildpacks]: "Heroku Buildpacks",
+	[BuildType.paketo_buildpacks]: "Paketo Buildpacks",
+	[BuildType.static]: "Static",
+};
 
 const mySchema = z.discriminatedUnion("buildType", [
 	z.object({
@@ -89,6 +136,7 @@ const mySchema = z.discriminatedUnion("buildType", [
 	z.object({
 		buildType: z.literal(BuildType.nixpacks),
 		publishDirectory: z.string().optional(),
+		isStaticSpa: z.boolean().default(false),
 	}),
 	z.object({
 		buildType: z.literal(BuildType.railpack),
@@ -139,6 +187,7 @@ const resetData = (data: ApplicationData): AddTemplate => {
 			return {
 				buildType: BuildType.nixpacks,
 				publishDirectory: data.publishDirectory || undefined,
+				isStaticSpa: data.isStaticSpa ?? false,
 			};
 		case BuildType.paketo_buildpacks:
 			return {
@@ -164,20 +213,6 @@ const resetData = (data: ApplicationData): AddTemplate => {
 };
 
 export const ShowBuildChooseForm = ({ applicationId }: Props) => {
-	const t = useTranslations("applicationBuild");
-	const tCommon = useTranslations("common");
-	const buildTypeDisplayMap = useMemo(
-		(): Record<BuildType, string> => ({
-			[BuildType.dockerfile]: t("buildTypes.dockerfile"),
-			[BuildType.railpack]: t("buildTypes.railpack"),
-			[BuildType.nixpacks]: t("buildTypes.nixpacks"),
-			[BuildType.heroku_buildpacks]: t("buildTypes.heroku_buildpacks"),
-			[BuildType.paketo_buildpacks]: t("buildTypes.paketo_buildpacks"),
-			[BuildType.static]: t("buildTypes.static"),
-		}),
-		[t],
-	);
-
 	const { mutateAsync, isPending } =
 		api.application.saveBuildType.useMutation();
 	const { data, refetch } = api.application.one.useQuery(
@@ -194,6 +229,7 @@ export const ShowBuildChooseForm = ({ applicationId }: Props) => {
 
 	const buildType = form.watch("buildType");
 	const railpackVersion = form.watch("railpackVersion");
+	const publishDirectory = form.watch("publishDirectory");
 	const [isManualRailpackVersion, setIsManualRailpackVersion] = useState(false);
 
 	useEffect(() => {
@@ -239,89 +275,58 @@ export const ShowBuildChooseForm = ({ applicationId }: Props) => {
 					? data.herokuVersion
 					: null,
 			isStaticSpa:
-				data.buildType === BuildType.static ? data.isStaticSpa : null,
+				data.buildType === BuildType.static ||
+				data.buildType === BuildType.nixpacks
+					? data.isStaticSpa
+					: null,
 			railpackVersion:
 				data.buildType === BuildType.railpack
 					? data.railpackVersion || "0.15.4"
 					: null,
 		})
 			.then(async () => {
-				toast.success(t("toast.success"));
+				toast.success("Build type saved");
 				await refetch();
 			})
 			.catch(() => {
-				toast.error(t("toast.error"));
+				toast.error("Error saving the build type");
 			});
 	};
 
 	return (
 		<Card className="group relative w-full bg-transparent">
 			<CardHeader>
-				<CardTitle className="flex items-start justify-between">
-					<div className="flex flex-col gap-2">
-						<span className="flex flex-col space-y-0.5">{t("title")}</span>
-						<p className="flex items-center text-sm font-normal text-muted-foreground">
-							{t("subtitle")}
-						</p>
-					</div>
-					<div className="hidden space-y-1 text-sm font-normal md:block">
-						<Cog className="size-6 text-muted-foreground" />
-					</div>
-				</CardTitle>
+				<CardTitle>Build type</CardTitle>
 			</CardHeader>
 			<CardContent>
 				<Form {...form}>
-					<AlertBlock>
-						{t.rich("alertRich", {
-							guide: (chunks) => (
-								<a
-									href="https://docs.dokploy.com/docs/core/applications/going-production"
-									target="_blank"
-									rel="noreferrer"
-									className="font-medium underline underline-offset-4"
-								>
-									{chunks}
-								</a>
-							),
-						})}
-					</AlertBlock>
 					<form
 						onSubmit={form.handleSubmit(onSubmit)}
-						className="grid w-full gap-4 p-2"
+						className="grid w-full gap-4"
 					>
 						<FormField
 							control={form.control}
 							name="buildType"
 							defaultValue={form.control._defaultValues.buildType}
 							render={({ field }) => (
-								<FormItem className="space-y-3">
-									<FormLabel>{t("buildTypeLabel")}</FormLabel>
-									<FormControl>
-										<RadioGroup
-											onValueChange={field.onChange}
-											value={field.value}
-											className="flex flex-col space-y-1"
-										>
-											{BUILD_TYPE_ORDER.map((value) => (
-												<FormItem
-													key={value}
-													className="flex items-center space-x-3 space-y-0"
-												>
-													<FormControl>
-														<RadioGroupItem value={value} />
-													</FormControl>
-													<FormLabel className="font-normal">
-														{buildTypeDisplayMap[value]}
-														{value === BuildType.railpack && (
-															<Badge className="ml-2 px-1 text-xs">
-																{t("badgeNew")}
-															</Badge>
-														)}
-													</FormLabel>
-												</FormItem>
-											))}
-										</RadioGroup>
-									</FormControl>
+								<FormItem>
+									<FormLabel>Builder</FormLabel>
+									<Select onValueChange={field.onChange} value={field.value}>
+										<FormControl>
+											<SelectTrigger className="w-full sm:w-72">
+												<SelectValue />
+											</SelectTrigger>
+										</FormControl>
+										<SelectContent>
+											{Object.entries(buildTypeDisplayMap).map(
+												([value, label]) => (
+													<SelectItem key={value} value={value}>
+														{label}
+													</SelectItem>
+												),
+											)}
+										</SelectContent>
+									</Select>
 									<FormMessage />
 								</FormItem>
 							)}
@@ -332,10 +337,12 @@ export const ShowBuildChooseForm = ({ applicationId }: Props) => {
 								name="herokuVersion"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>{t("heroku.label")}</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Heroku Version (Optional)"} />
+										</FormLabel>
 										<FormControl>
 											<Input
-												placeholder={t("heroku.placeholder")}
+												placeholder="Heroku Version (Default: 24)"
 												{...field}
 												value={field.value ?? ""}
 											/>
@@ -352,10 +359,19 @@ export const ShowBuildChooseForm = ({ applicationId }: Props) => {
 									name="dockerfile"
 									render={({ field }) => (
 										<FormItem>
-											<FormLabel>{t("dockerfile.dockerFileLabel")}</FormLabel>
+											<div className="space-y-0.5">
+												<FormLabel>Docker File</FormLabel>
+												<FormDescription>
+													Path relative to the Build Path. If empty,{" "}
+													<code className="bg-muted px-1.5 py-0.5 rounded text-xs">
+														Dockerfile
+													</code>{" "}
+													is used.
+												</FormDescription>
+											</div>
 											<FormControl>
 												<Input
-													placeholder={t("dockerfile.dockerFilePlaceholder")}
+													placeholder="E.g. Dockerfile"
 													{...field}
 													value={field.value ?? ""}
 												/>
@@ -369,10 +385,19 @@ export const ShowBuildChooseForm = ({ applicationId }: Props) => {
 									name="dockerContextPath"
 									render={({ field }) => (
 										<FormItem>
-											<FormLabel>{t("dockerfile.contextPathLabel")}</FormLabel>
+											<div className="space-y-0.5">
+												<FormLabel>Docker Context Path</FormLabel>
+												<FormDescription>
+													If empty, the Dockerfile's folder is used. Use{" "}
+													<code className="bg-muted px-1.5 py-0.5 rounded text-xs">
+														.
+													</code>{" "}
+													for the repository root.
+												</FormDescription>
+											</div>
 											<FormControl>
 												<Input
-													placeholder={t("dockerfile.contextPathPlaceholder")}
+													placeholder="E.g. ."
 													{...field}
 													value={field.value ?? ""}
 												/>
@@ -387,14 +412,18 @@ export const ShowBuildChooseForm = ({ applicationId }: Props) => {
 									render={({ field }) => (
 										<FormItem>
 											<div className="space-y-0.5">
-												<FormLabel>{t("dockerfile.buildStageLabel")}</FormLabel>
+												<FormLabel>Docker Build Stage</FormLabel>
 												<FormDescription>
-													{t("dockerfile.buildStageDesc")}
+													<DeployBoxText
+														text={
+															"Allows you to target a specific stage in a Multi-stage Dockerfile. If empty, Docker defaults to build the last defined stage."
+														}
+													/>
 												</FormDescription>
 											</div>
 											<FormControl>
 												<Input
-													placeholder={t("dockerfile.buildStagePlaceholder")}
+													placeholder="E.g. production"
 													{...field}
 													value={field.value ?? ""}
 												/>
@@ -411,17 +440,45 @@ export const ShowBuildChooseForm = ({ applicationId }: Props) => {
 								render={({ field }) => (
 									<FormItem>
 										<div className="space-y-0.5">
-											<FormLabel>{t("nixpacks.publishDirLabel")}</FormLabel>
+											<FormLabel>Publish Directory</FormLabel>
 											<FormDescription>
-												{t("nixpacks.publishDirDesc")}
+												<DeployBoxText
+													text={
+														"Allows you to serve a single directory via NGINX after the build phase. Useful if the final build assets should be served as a static site."
+													}
+												/>
 											</FormDescription>
 										</div>
 										<FormControl>
 											<Input
-												placeholder={t("nixpacks.publishDirPlaceholder")}
+												placeholder="Publish Directory"
 												{...field}
 												value={field.value ?? ""}
 											/>
+										</FormControl>
+										<FormMessage />
+									</FormItem>
+								)}
+							/>
+						)}
+						{buildType === BuildType.nixpacks && publishDirectory && (
+							<FormField
+								control={form.control}
+								name="isStaticSpa"
+								render={({ field }) => (
+									<FormItem>
+										<FormControl>
+											<div className="flex items-center gap-x-2 p-2">
+												<Checkbox
+													id="checkboxIsStaticSpaNixpacks"
+													value={String(field.value)}
+													checked={field.value}
+													onCheckedChange={field.onChange}
+												/>
+												<FormLabel htmlFor="checkboxIsStaticSpaNixpacks">
+													Single Page Application (SPA)
+												</FormLabel>
+											</div>
 										</FormControl>
 										<FormMessage />
 									</FormItem>
@@ -443,7 +500,7 @@ export const ShowBuildChooseForm = ({ applicationId }: Props) => {
 													onCheckedChange={field.onChange}
 												/>
 												<FormLabel htmlFor="checkboxIsStaticSpa">
-													{t("static.spaLabel")}
+													Single Page Application (SPA)
 												</FormLabel>
 											</div>
 										</FormControl>
@@ -459,12 +516,14 @@ export const ShowBuildChooseForm = ({ applicationId }: Props) => {
 									name="railpackVersion"
 									render={({ field }) => (
 										<FormItem>
-											<FormLabel>{t("railpack.versionLabel")}</FormLabel>
+											<FormLabel>
+												<DeployBoxText text={"Railpack Version"} />
+											</FormLabel>
 											<FormControl>
 												{isManualRailpackVersion ? (
 													<div className="space-y-2">
 														<Input
-															placeholder={t("railpack.placeholderManual")}
+															placeholder="Enter custom version (e.g., 0.15.4)"
 															{...field}
 															value={field.value ?? ""}
 														/>
@@ -477,7 +536,8 @@ export const ShowBuildChooseForm = ({ applicationId }: Props) => {
 																field.onChange("0.15.4");
 															}}
 														>
-															{t("railpack.usePredefined")}
+															<CornerDownLeft />
+															<DeployBoxText text={"Use predefined versions"} />
 														</Button>
 													</div>
 												) : (
@@ -493,26 +553,25 @@ export const ShowBuildChooseForm = ({ applicationId }: Props) => {
 														value={field.value ?? "0.15.4"}
 													>
 														<SelectTrigger>
-															<SelectValue
-																placeholder={t("railpack.selectPlaceholder")}
-															/>
+															<SelectValue placeholder="Select Railpack version" />
 														</SelectTrigger>
 														<SelectContent>
 															<SelectItem value="manual">
 																<span className="font-medium">
-																	{t("railpack.manualOption")}
+																	<DeployBoxText
+																		text={"✏️ Manual (Custom Version)"}
+																	/>
 																</span>
 															</SelectItem>
 															{RAILPACK_VERSIONS.map((version) => (
 																<SelectItem key={version} value={version}>
-																	{t("railpack.versionPrefix")}
-																	{version}
+																	v{version}
 																	{version === "0.15.4" && (
 																		<Badge
 																			variant="secondary"
 																			className="ml-2 px-1 text-xs"
 																		>
-																			{t("badgeLatest")}
+																			Latest
 																		</Badge>
 																	)}
 																</SelectItem>
@@ -522,18 +581,16 @@ export const ShowBuildChooseForm = ({ applicationId }: Props) => {
 												)}
 											</FormControl>
 											<FormDescription>
-												{t.rich("railpack.descRich", {
-													releases: (chunks) => (
-														<a
-															href="https://github.com/railwayapp/railpack/releases"
-															target="_blank"
-															rel="noreferrer"
-															className="text-primary underline underline-offset-4"
-														>
-															{chunks}
-														</a>
-													),
-												})}
+												Select a Railpack version or choose manual to enter a
+												custom version.{" "}
+												<a
+													href="https://github.com/railwayapp/railpack/releases"
+													target="_blank"
+													rel="noreferrer"
+													className="text-primary underline underline-offset-4"
+												>
+													View releases
+												</a>
 											</FormDescription>
 											<FormMessage />
 										</FormItem>
@@ -543,7 +600,7 @@ export const ShowBuildChooseForm = ({ applicationId }: Props) => {
 						)}
 						<div className="flex w-full justify-end">
 							<Button isLoading={isPending} type="submit">
-								{tCommon("save")}
+								<DeployBoxText text={"Save"} />
 							</Button>
 						</div>
 					</form>

@@ -1,21 +1,22 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
-import { useTranslations } from "next-intl";
+import { Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { Button } from "@/components/ui/button";
+import { Button } from "~/components/ui/button";
 import {
 	Form,
 	FormControl,
-	FormDescription,
 	FormField,
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { api } from "@/utils/api";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
+import { Label } from "~/components/ui/label";
+import { api } from "~/utils/api";
 
 const driverOptEntrySchema = z.object({
 	key: z.string(),
@@ -36,11 +37,17 @@ export const networkFormSchema = z.object({
 
 interface NetworkFormProps {
 	id: string;
-	type: "postgres" | "mariadb" | "mongo" | "mysql" | "redis" | "application";
+	type:
+		| "postgres"
+		| "mariadb"
+		| "mongo"
+		| "mysql"
+		| "redis"
+		| "application"
+		| "libsql";
 }
 
 export const NetworkForm = ({ id, type }: NetworkFormProps) => {
-	const t = useTranslations("applicationAdvancedSwarmForms");
 	const [isLoading, setIsLoading] = useState(false);
 
 	const queryMap = {
@@ -53,6 +60,7 @@ export const NetworkForm = ({ id, type }: NetworkFormProps) => {
 		application: () =>
 			api.application.one.useQuery({ applicationId: id }, { enabled: !!id }),
 		mongo: () => api.mongo.one.useQuery({ mongoId: id }, { enabled: !!id }),
+		libsql: () => api.libsql.one.useQuery({ libsqlId: id }, { enabled: !!id }),
 	};
 	const { data, refetch } = queryMap[type]
 		? queryMap[type]()
@@ -65,6 +73,7 @@ export const NetworkForm = ({ id, type }: NetworkFormProps) => {
 		mariadb: () => api.mariadb.update.useMutation(),
 		application: () => api.application.update.useMutation(),
 		mongo: () => api.mongo.update.useMutation(),
+		libsql: () => api.libsql.update.useMutation(),
 	};
 
 	const { mutateAsync } = mutationMap[type]
@@ -133,13 +142,14 @@ export const NetworkForm = ({ id, type }: NetworkFormProps) => {
 				mysqlId: id || "",
 				mariadbId: id || "",
 				mongoId: id || "",
+				libsqlId: id || "",
 				networkSwarm: networksToSend,
 			});
 
-			toast.success(t("network.toastSuccess"));
+			toast.success("Network updated");
 			refetch();
 		} catch {
-			toast.error(t("network.toastError"));
+			toast.error("Couldn't update network");
 		} finally {
 			setIsLoading(false);
 		}
@@ -147,72 +157,113 @@ export const NetworkForm = ({ id, type }: NetworkFormProps) => {
 
 	return (
 		<Form {...form}>
-			<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-				<div>
-					<FormLabel>{t("network.section")}</FormLabel>
-					<FormDescription>{t("network.sectionDesc")}</FormDescription>
-					<div className="space-y-2 mt-2">
-						{fields.map((field, index) => (
-							<div key={field.id} className="space-y-2 p-3 border rounded">
-								<FormField
-									control={form.control}
-									name={`networks.${index}.Target`}
-									render={({ field: targetField }) => (
-										<FormItem>
-											<FormLabel>{t("network.networkName")}</FormLabel>
-											<FormControl>
-												<Input
-													{...targetField}
-													placeholder={t("network.placeholderNetwork")}
-												/>
-											</FormControl>
-											<FormDescription>
-												{t("network.networkNameDesc")}
-											</FormDescription>
-											<FormMessage />
-										</FormItem>
-									)}
-								/>
-								<FormField
-									control={form.control}
-									name={`networks.${index}.Aliases`}
-									render={({ field: aliasesField }) => (
-										<FormItem>
-											<FormLabel>{t("network.aliases")}</FormLabel>
-											<FormControl>
-												<Input
-													{...aliasesField}
-													placeholder={t("network.aliasesPlaceholder")}
-												/>
-											</FormControl>
-											<FormDescription>
-												{t("network.aliasesDesc")}
-											</FormDescription>
-											<FormMessage />
-										</FormItem>
-									)}
-								/>
-								<div className="space-y-2">
-									<FormLabel>{t("network.driverOpts")}</FormLabel>
-									<FormDescription>
-										{t("network.driverOptsDesc")}
-									</FormDescription>
-									{(
-										form.watch(`networks.${index}.DriverOptsEntries`) ?? []
-									).map((_, optIndex) => (
-										<div
-											key={optIndex}
-											className="flex gap-2 items-end flex-wrap"
-										>
+			<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+				<div className="space-y-2">
+					<div className="flex items-center justify-between gap-2">
+						<Label>Networks</Label>
+						<Button
+							type="button"
+							variant="ghost"
+							size="sm"
+							className="text-muted-foreground"
+							onClick={() =>
+								append({
+									Target: "",
+									Aliases: "",
+									DriverOptsEntries: [],
+								})
+							}
+						>
+							<Plus />
+							Add network
+						</Button>
+					</div>
+					{fields.length === 0 && (
+						<p className="text-xs text-muted-foreground">No extra networks.</p>
+					)}
+					{fields.map((field, index) => (
+						<div
+							key={field.id}
+							className="space-y-3 rounded-lg border border-border bg-card p-3"
+						>
+							<div className="flex items-start gap-2">
+								<div className="grid flex-1 gap-3 sm:grid-cols-2">
+									<FormField
+										control={form.control}
+										name={`networks.${index}.Target`}
+										render={({ field }) => (
+											<FormItem>
+												<FormLabel>
+													<DeployBoxText text={"Network"} />
+												</FormLabel>
+												<FormControl>
+													<Input {...field} placeholder="my-network" />
+												</FormControl>
+												<FormMessage />
+											</FormItem>
+										)}
+									/>
+									<FormField
+										control={form.control}
+										name={`networks.${index}.Aliases`}
+										render={({ field }) => (
+											<FormItem>
+												<FormLabel>Aliases</FormLabel>
+												<FormControl>
+													<Input {...field} placeholder="api, api-internal" />
+												</FormControl>
+												<FormMessage />
+											</FormItem>
+										)}
+									/>
+								</div>
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									className="mt-7 text-muted-foreground hover:text-destructive"
+									aria-label="Remove network"
+									onClick={() => remove(index)}
+								>
+									<Trash2 className="size-4" />
+								</Button>
+							</div>
+							<div className="space-y-2">
+								<div className="flex items-center justify-between gap-2">
+									<Label className="text-xs text-muted-foreground">
+										Driver options
+									</Label>
+									<Button
+										type="button"
+										variant="ghost"
+										size="sm"
+										className="text-muted-foreground"
+										onClick={() => {
+											const entries =
+												form.getValues(`networks.${index}.DriverOptsEntries`) ??
+												[];
+											form.setValue(`networks.${index}.DriverOptsEntries`, [
+												...entries,
+												{ key: "", value: "" },
+											]);
+										}}
+									>
+										<Plus />
+										Add option
+									</Button>
+								</div>
+								{(form.watch(`networks.${index}.DriverOptsEntries`) ?? []).map(
+									(_, optIndex) => (
+										<div key={optIndex} className="flex items-start gap-2">
 											<FormField
 												control={form.control}
 												name={`networks.${index}.DriverOptsEntries.${optIndex}.key`}
-												render={({ field: keyField }) => (
-													<FormItem className="flex-1 min-w-[140px]">
+												render={({ field }) => (
+													<FormItem className="flex-1">
 														<FormControl>
 															<Input
-																{...keyField}
-																placeholder={t("network.placeholderDriverKey")}
+																{...field}
+																placeholder="com.docker.network.driver.mtu"
 															/>
 														</FormControl>
 														<FormMessage />
@@ -222,15 +273,10 @@ export const NetworkForm = ({ id, type }: NetworkFormProps) => {
 											<FormField
 												control={form.control}
 												name={`networks.${index}.DriverOptsEntries.${optIndex}.value`}
-												render={({ field: valueField }) => (
-													<FormItem className="flex-1 min-w-[100px]">
+												render={({ field }) => (
+													<FormItem className="flex-1">
 														<FormControl>
-															<Input
-																{...valueField}
-																placeholder={t(
-																	"network.placeholderDriverValue",
-																)}
-															/>
+															<Input {...field} placeholder="1500" />
 														</FormControl>
 														<FormMessage />
 													</FormItem>
@@ -239,7 +285,9 @@ export const NetworkForm = ({ id, type }: NetworkFormProps) => {
 											<Button
 												type="button"
 												variant="ghost"
-												size="sm"
+												size="icon-sm"
+												className="text-muted-foreground hover:text-destructive"
+												aria-label="Remove option"
 												onClick={() => {
 													const entries =
 														form.getValues(
@@ -251,66 +299,28 @@ export const NetworkForm = ({ id, type }: NetworkFormProps) => {
 													);
 												}}
 											>
-												{t("network.remove")}
+												<Trash2 className="size-4" />
 											</Button>
 										</div>
-									))}
-									<Button
-										type="button"
-										variant="outline"
-										size="sm"
-										onClick={() => {
-											const entries =
-												form.getValues(`networks.${index}.DriverOptsEntries`) ??
-												[];
-											form.setValue(`networks.${index}.DriverOptsEntries`, [
-												...entries,
-												{ key: "", value: "" },
-											]);
-										}}
-									>
-										{t("network.addDriverOption")}
-									</Button>
-								</div>
-								<Button
-									type="button"
-									variant="destructive"
-									size="sm"
-									onClick={() => remove(index)}
-								>
-									{t("network.removeNetwork")}
-								</Button>
+									),
+								)}
 							</div>
-						))}
-						<Button
-							type="button"
-							variant="outline"
-							size="sm"
-							onClick={() =>
-								append({
-									Target: "",
-									Aliases: "",
-									DriverOptsEntries: [],
-								})
-							}
-						>
-							{t("network.addNetwork")}
-						</Button>
-					</div>
+						</div>
+					))}
 				</div>
 
 				<div className="flex justify-end gap-2">
 					<Button
 						type="button"
-						variant="outline"
+						variant="ghost"
 						onClick={() => {
 							form.reset({ networks: [] });
 						}}
 					>
-						{t("actions.clear")}
+						Clear
 					</Button>
 					<Button type="submit" isLoading={isLoading}>
-						{t("actions.saveNetworks")}
+						<DeployBoxText text={"Save"} />
 					</Button>
 				</div>
 			</form>

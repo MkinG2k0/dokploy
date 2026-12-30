@@ -1,34 +1,39 @@
-import { useTranslations } from "next-intl";
+import { L as DeployBoxText } from "~/i18n/provider";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button } from "~/components/ui/button";
 import {
 	Form,
 	FormControl,
-	FormDescription,
 	FormField,
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { api } from "@/utils/api";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
+import { api } from "~/utils/api";
 
 const hasStopGracePeriodSwarm = (
 	value: unknown,
-): value is { stopGracePeriodSwarm: bigint | number | string | null } =>
+): value is { stopGracePeriodSwarm: number | string | null } =>
 	typeof value === "object" &&
 	value !== null &&
 	"stopGracePeriodSwarm" in value;
 
 interface StopGracePeriodFormProps {
 	id: string;
-	type: "postgres" | "mariadb" | "mongo" | "mysql" | "redis" | "application";
+	type:
+		| "postgres"
+		| "mariadb"
+		| "mongo"
+		| "mysql"
+		| "redis"
+		| "application"
+		| "libsql";
 }
 
 export const StopGracePeriodForm = ({ id, type }: StopGracePeriodFormProps) => {
-	const t = useTranslations("applicationAdvancedSwarmForms");
 	const [isLoading, setIsLoading] = useState(false);
 
 	const queryMap = {
@@ -41,6 +46,7 @@ export const StopGracePeriodForm = ({ id, type }: StopGracePeriodFormProps) => {
 		application: () =>
 			api.application.one.useQuery({ applicationId: id }, { enabled: !!id }),
 		mongo: () => api.mongo.one.useQuery({ mongoId: id }, { enabled: !!id }),
+		libsql: () => api.libsql.one.useQuery({ libsqlId: id }, { enabled: !!id }),
 	};
 	const { data, refetch } = queryMap[type]
 		? queryMap[type]()
@@ -53,34 +59,32 @@ export const StopGracePeriodForm = ({ id, type }: StopGracePeriodFormProps) => {
 		mariadb: () => api.mariadb.update.useMutation(),
 		application: () => api.application.update.useMutation(),
 		mongo: () => api.mongo.update.useMutation(),
+		libsql: () => api.libsql.update.useMutation(),
 	};
 
 	const { mutateAsync } = mutationMap[type]
 		? mutationMap[type]()
 		: api.mongo.update.useMutation();
 
-	const form = useForm<any>({
+	const form = useForm<{ value: string }>({
 		defaultValues: {
-			value: null as bigint | null,
+			value: "",
 		},
 	});
 
 	useEffect(() => {
 		if (hasStopGracePeriodSwarm(data)) {
 			const value = data.stopGracePeriodSwarm;
-			const normalizedValue =
-				value === null || value === undefined
-					? null
-					: typeof value === "bigint"
-						? value
-						: BigInt(value);
 			form.reset({
-				value: normalizedValue,
+				value:
+					value === null || value === undefined
+						? ""
+						: String(Number(value) / 1e9),
 			});
 		}
 	}, [data, form]);
 
-	const onSubmit = async (formData: any) => {
+	const onSubmit = async (formData: { value: string }) => {
 		setIsLoading(true);
 		try {
 			await mutateAsync({
@@ -90,13 +94,17 @@ export const StopGracePeriodForm = ({ id, type }: StopGracePeriodFormProps) => {
 				mysqlId: id || "",
 				mariadbId: id || "",
 				mongoId: id || "",
-				stopGracePeriodSwarm: formData.value,
+				libsqlId: id || "",
+				stopGracePeriodSwarm:
+					formData.value === ""
+						? null
+						: Math.round(Number(formData.value) * 1e9),
 			});
 
-			toast.success(t("stopGrace.toastSuccess"));
+			toast.success("Stop grace period updated");
 			refetch();
 		} catch {
-			toast.error(t("stopGrace.toastError"));
+			toast.error("Couldn't update stop grace period");
 		} finally {
 			setIsLoading(false);
 		}
@@ -104,35 +112,27 @@ export const StopGracePeriodForm = ({ id, type }: StopGracePeriodFormProps) => {
 
 	return (
 		<Form {...form}>
-			<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+			<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
 				<FormField
 					control={form.control}
 					name="value"
 					render={({ field }) => (
-						<FormItem>
-							<FormLabel>{t("stopGrace.label")}</FormLabel>
-							<FormDescription>
-								{t("stopGrace.desc")}
-								<br />
-								{t("stopGrace.examples")}
-							</FormDescription>
-							<FormControl>
-								<Input
-									type="number"
-									placeholder="30000000000"
-									{...field}
-									value={
-										field?.value !== null && field?.value !== undefined
-											? field.value.toString()
-											: ""
-									}
-									onChange={(e) =>
-										field.onChange(
-											e.target.value ? BigInt(e.target.value) : null,
-										)
-									}
-								/>
-							</FormControl>
+						<FormItem className="sm:max-w-[calc(50%-0.5rem)]">
+							<FormLabel>Grace period</FormLabel>
+							<div className="relative">
+								<FormControl>
+									<Input
+										type="number"
+										step="any"
+										placeholder="30"
+										className="pr-8"
+										{...field}
+									/>
+								</FormControl>
+								<span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground">
+									s
+								</span>
+							</div>
 							<FormMessage />
 						</FormItem>
 					)}
@@ -141,17 +141,17 @@ export const StopGracePeriodForm = ({ id, type }: StopGracePeriodFormProps) => {
 				<div className="flex justify-end gap-2">
 					<Button
 						type="button"
-						variant="outline"
+						variant="ghost"
 						onClick={() => {
 							form.reset({
-								value: null,
+								value: "",
 							});
 						}}
 					>
-						{t("actions.clear")}
+						Clear
 					</Button>
 					<Button type="submit" isLoading={isLoading}>
-						{t("actions.saveStopGrace")}
+						<DeployBoxText text={"Save"} />
 					</Button>
 				</div>
 			</form>

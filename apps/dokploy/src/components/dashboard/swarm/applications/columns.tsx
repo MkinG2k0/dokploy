@@ -1,13 +1,14 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import type { ColumnDef } from "@tanstack/react-table";
 import { ArrowUpDown, MoreHorizontal } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { StatusPill } from "~/components/shared/list-states";
+import { Button } from "~/components/ui/button";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuLabel,
 	DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "~/components/ui/dropdown-menu";
 import { ShowDockerModalStackLogs } from "../../docker/logs/show-docker-modal-stack-logs";
 
 export interface ApplicationList {
@@ -24,11 +25,7 @@ export interface ApplicationList {
 	serverId: string;
 }
 
-type SwarmApplicationsTranslator = (key: string) => string;
-
-export const getSwarmApplicationColumns = (
-	t: SwarmApplicationsTranslator,
-): ColumnDef<ApplicationList>[] => [
+export const columns: ColumnDef<ApplicationList>[] = [
 	{
 		accessorKey: "ID",
 		accessorFn: (row) => row.ID,
@@ -38,7 +35,7 @@ export const getSwarmApplicationColumns = (
 					variant="ghost"
 					onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
 				>
-					{t("column_id")}
+					ID
 					<ArrowUpDown className="ml-2 h-4 w-4" />
 				</Button>
 			);
@@ -56,7 +53,7 @@ export const getSwarmApplicationColumns = (
 					variant="ghost"
 					onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
 				>
-					{t("column_name")}
+					Name
 					<ArrowUpDown className="ml-2 h-4 w-4" />
 				</Button>
 			);
@@ -74,7 +71,7 @@ export const getSwarmApplicationColumns = (
 					variant="ghost"
 					onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
 				>
-					{t("column_image")}
+					<DeployBoxText text={"Image"} />
 					<ArrowUpDown className="ml-2 h-4 w-4" />
 				</Button>
 			);
@@ -92,7 +89,7 @@ export const getSwarmApplicationColumns = (
 					variant="ghost"
 					onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
 				>
-					{t("column_mode")}
+					<DeployBoxText text={"Mode"} />
 					<ArrowUpDown className="ml-2 h-4 w-4" />
 				</Button>
 			);
@@ -110,7 +107,7 @@ export const getSwarmApplicationColumns = (
 					variant="ghost"
 					onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
 				>
-					{t("column_currentState")}
+					Current State
 					<ArrowUpDown className="ml-2 h-4 w-4" />
 				</Button>
 			);
@@ -123,19 +120,17 @@ export const getSwarmApplicationColumns = (
 					? "Shutdown"
 					: value;
 			return (
-				<div className="capitalize">
-					<Badge
-						variant={
-							valueStart === "Running"
-								? "default"
-								: value === "Shutdown"
-									? "destructive"
-									: "secondary"
-						}
-					>
-						{value}
-					</Badge>
-				</div>
+				<StatusPill
+					tone={
+						valueStart === "Running"
+							? "success"
+							: valueStart === "Shutdown" || value.startsWith("Failed")
+								? "error"
+								: "muted"
+					}
+				>
+					{value}
+				</StatusPill>
 			);
 		},
 	},
@@ -148,7 +143,7 @@ export const getSwarmApplicationColumns = (
 					variant="ghost"
 					onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
 				>
-					{t("column_desiredState")}
+					Desired State
 					<ArrowUpDown className="ml-2 h-4 w-4" />
 				</Button>
 			);
@@ -167,7 +162,7 @@ export const getSwarmApplicationColumns = (
 					variant="ghost"
 					onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
 				>
-					{t("column_replicas")}
+					<DeployBoxText text={"Replicas"} />
 					<ArrowUpDown className="ml-2 h-4 w-4" />
 				</Button>
 			);
@@ -186,7 +181,7 @@ export const getSwarmApplicationColumns = (
 					variant="ghost"
 					onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
 				>
-					{t("column_ports")}
+					<DeployBoxText text={"Ports"} />
 					<ArrowUpDown className="ml-2 h-4 w-4" />
 				</Button>
 			);
@@ -204,38 +199,46 @@ export const getSwarmApplicationColumns = (
 					variant="ghost"
 					onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
 				>
-					{t("column_errors")}
+					<DeployBoxText text={"Errors"} />
 					<ArrowUpDown className="ml-2 h-4 w-4" />
 				</Button>
 			);
 		},
 		cell: ({ row }) => {
-			return <div className="w-[10rem]">{row.getValue("Errors")}</div>;
+			return <div className="w-40">{row.getValue("Errors")}</div>;
 		},
 	},
 	{
 		accessorKey: "Logs",
 		accessorFn: (row) => row.Error,
 		header: () => {
-			return <span>{t("column_logs")}</span>;
+			return (
+				<span>
+					<DeployBoxText text={"Logs"} />
+				</span>
+			);
 		},
 		cell: ({ row }) => {
 			return (
-				<span className="w-[10rem]">
+				<span className="w-40">
 					<DropdownMenu>
 						<DropdownMenuTrigger asChild>
 							<Button variant="ghost" className="h-8 w-8 p-0">
-								<span className="sr-only">{t("openMenu")}</span>
+								<span className="sr-only">
+									<DeployBoxText text={"Open menu"} />
+								</span>
 								<MoreHorizontal className="h-4 w-4" />
 							</Button>
 						</DropdownMenuTrigger>
 						<DropdownMenuContent align="end">
-							<DropdownMenuLabel>{t("actions")}</DropdownMenuLabel>
+							<DropdownMenuLabel>
+								<DeployBoxText text={"Actions"} />
+							</DropdownMenuLabel>
 							<ShowDockerModalStackLogs
 								containerId={row.original.ID}
 								serverId={row.original.serverId}
 							>
-								{t("viewLogs")}
+								<DeployBoxText text={"View Logs"} />
 							</ShowDockerModalStackLogs>
 						</DropdownMenuContent>
 					</DropdownMenu>

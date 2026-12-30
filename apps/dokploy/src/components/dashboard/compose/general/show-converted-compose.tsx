@@ -1,10 +1,10 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Loader2, Puzzle, RefreshCw } from "lucide-react";
-import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { CodeEditor } from "@/components/shared/code-editor";
-import { Button } from "@/components/ui/button";
+import { AlertBlock } from "~/components/shared/alert-block";
+import { CodeEditor } from "~/components/shared/code-editor";
+import { Button } from "~/components/ui/button";
 import {
 	Dialog,
 	DialogContent,
@@ -12,15 +12,14 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
-import { api } from "@/utils/api";
+} from "~/components/ui/dialog";
+import { api } from "~/utils/api";
 
 interface Props {
 	composeId: string;
 }
 
 export const ShowConvertedCompose = ({ composeId }: Props) => {
-	const t = useTranslations("composeGeneral");
 	const [isOpen, setIsOpen] = useState(false);
 	const {
 		data: compose,
@@ -31,6 +30,7 @@ export const ShowConvertedCompose = ({ composeId }: Props) => {
 		{ composeId },
 		{
 			retry: false,
+			enabled: isOpen,
 		},
 	);
 
@@ -49,37 +49,40 @@ export const ShowConvertedCompose = ({ composeId }: Props) => {
 	return (
 		<Dialog open={isOpen} onOpenChange={setIsOpen}>
 			<DialogTrigger asChild>
-				<Button className="max-lg:w-full" variant="outline">
+				<Button variant="outline" size="sm">
 					<Puzzle className="h-4 w-4" />
-					{t("showConverted.trigger")}
+					<DeployBoxText text={"Preview Compose"} />
 				</Button>
 			</DialogTrigger>
-			<DialogContent className="sm:max-w-6xl max-h-[50rem]">
+			<DialogContent className="sm:max-w-6xl max-h-[85vh] flex flex-col">
 				<DialogHeader>
-					<DialogTitle>{t("showConverted.dialogTitle")}</DialogTitle>
+					<DialogTitle>
+						<DeployBoxText text={"Converted Compose"} />
+					</DialogTitle>
 					<DialogDescription>
-						{t("showConverted.dialogDescription")}
+						<DeployBoxText
+							text={
+								"Preview your docker-compose file with added domains. Note: At least one domain must be specified for this conversion to take effect."
+							}
+						/>
 					</DialogDescription>
 				</DialogHeader>
 				{isError && <AlertBlock type="error">{error?.message}</AlertBlock>}
 
-				<AlertBlock type="info" className="mb-4">
-					{t("showConverted.alertInfo")}
-				</AlertBlock>
 				{isPending ? (
-					<div className="flex flex-row items-center justify-center min-h-[25rem] border p-4 rounded-md">
+					<div className="flex flex-row items-center justify-center min-h-100 border p-4 rounded-md">
 						<Loader2 className="h-8 w-8 text-muted-foreground mb-2 animate-spin" />
 					</div>
 				) : compose?.length === 5 ? (
-					<div className="border p-4 rounded-md flex flex-col items-center justify-center min-h-[25rem]">
+					<div className="border p-4 rounded-md flex flex-col items-center justify-center min-h-100">
 						<Puzzle className="h-8 w-8 text-muted-foreground mb-2" />
 						<span className="text-muted-foreground">
-							No converted compose data available.
+							<DeployBoxText text={"No converted compose data available."} />
 						</span>
 					</div>
 				) : (
 					<>
-						<div className="flex flex-row gap-2 justify-end my-4">
+						<div className="flex flex-row gap-2 justify-end">
 							<Button
 								variant="secondary"
 								isLoading={isPending}
@@ -87,28 +90,29 @@ export const ShowConvertedCompose = ({ composeId }: Props) => {
 									mutateAsync({ composeId })
 										.then(() => {
 											refetch();
-											toast.success(t("showConverted.toastFetchSuccess"));
+											toast.success("Fetched source type");
 										})
-										.catch((err: Error) => {
-											toast.error(t("showConverted.toastFetchError"), {
+										.catch((err) => {
+											toast.error("Error fetching source type", {
 												description: err.message,
 											});
 										});
 								}}
 							>
-								{t("showConverted.refresh")}{" "}
+								<DeployBoxText text={"Refresh"} />{" "}
 								<RefreshCw className="ml-2 h-4 w-4" />
 							</Button>
 						</div>
 
-						<pre>
+						<div className="flex-1 min-h-0 overflow-auto rounded-md border">
 							<CodeEditor
 								value={compose || ""}
 								language="yaml"
 								readOnly
-								height="50rem"
+								height="100%"
+								wrapperClassName="h-full"
 							/>
-						</pre>
+						</div>
 					</>
 				)}
 			</DialogContent>

@@ -1,38 +1,32 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
-import { AlertTriangle, Loader2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { Eye, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { CodeEditor } from "@/components/shared/code-editor";
-import { Button } from "@/components/ui/button";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
+import { BillingLink } from "~/components/shared/alert-block";
+import { CodeEditor } from "~/components/shared/code-editor";
+import { Badge } from "~/components/ui/badge";
+import { Button } from "~/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import {
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
-} from "@/components/ui/dialog";
+} from "~/components/ui/dialog";
 import {
 	Form,
 	FormControl,
-	FormDescription,
 	FormField,
 	FormItem,
 	FormLabel,
-} from "@/components/ui/form";
+} from "~/components/ui/form";
 
-import { Switch } from "@/components/ui/switch";
-import { api } from "@/utils/api";
+import { Switch } from "~/components/ui/switch";
+import { api } from "~/utils/api";
 
 interface Props {
 	composeId: string;
@@ -46,7 +40,6 @@ const isolatedSchema = z.object({
 type IsolatedSchema = z.infer<typeof isolatedSchema>;
 
 export const IsolatedDeploymentTab = ({ composeId }: Props) => {
-	const t = useTranslations("composeAdvanced");
 	const utils = api.useUtils();
 	const [compose, setCompose] = useState<string>("");
 	const [isPreviewLoading, setIsPreviewLoading] = useState<boolean>(false);
@@ -84,10 +77,10 @@ export const IsolatedDeploymentTab = ({ composeId }: Props) => {
 		})
 			.then(async (_data) => {
 				await refetch();
-				toast.success(t("isolation.toastSuccess"));
+				toast.success("Compose updated");
 			})
 			.catch(() => {
-				toast.error(t("isolation.toastError"));
+				toast.error("Error updating the compose");
 			});
 	};
 
@@ -103,37 +96,29 @@ export const IsolatedDeploymentTab = ({ composeId }: Props) => {
 				setCompose(data);
 			});
 		} catch {
-			toast.error(t("isolation.toastPreviewError"));
+			toast.error("Error generating preview");
 			setIsOpenPreview(false);
 		} finally {
 			setIsPreviewLoading(false);
 		}
 	};
 
+	if (!data?.isolatedDeployment) return null;
+
 	return (
-		<Card className="bg-background">
-			<CardHeader>
-				<CardTitle className="text-xl">{t("isolation.title")}</CardTitle>
-				<CardDescription>
-					{t("isolation.descriptionIntro")}
-					<div className="text-sm text-muted-foreground flex flex-col gap-2">
-						<span>{t("isolation.descriptionBody")}</span>
-						<div className="space-y-4">
-							<div>
-								<h4 className="font-medium mb-2">
-									{t("isolation.resourcesHeading")}
-								</h4>
-								<ul className="list-disc list-inside">
-									<li>{t("isolation.resourceNetworks")}</li>
-								</ul>
-							</div>
-						</div>
-					</div>
-				</CardDescription>
+		<Card>
+			<CardHeader className="flex flex-row items-center gap-2">
+				<CardTitle>Isolated deployment</CardTitle>
+				<Badge variant="yellow">
+					<DeployBoxText text={"Deprecated"} />
+				</Badge>
 			</CardHeader>
 			<CardContent>
 				<div className="space-y-4">
-					{isError && <AlertBlock type="error">{error?.message}</AlertBlock>}
+					<p className="text-sm text-muted-foreground">
+						Use Networking to attach networks per service instead. Turn this off
+						once you have migrated.
+					</p>
 					<Form {...form}>
 						<form
 							onSubmit={form.handleSubmit(onSubmit)}
@@ -141,11 +126,9 @@ export const IsolatedDeploymentTab = ({ composeId }: Props) => {
 							className="grid w-full gap-4"
 						>
 							{isError && (
-								<div className="flex flex-row gap-4 rounded-lg items-center bg-red-50 p-2 dark:bg-red-950">
-									<AlertTriangle className="text-red-600 dark:text-red-400" />
-									<span className="text-sm text-red-600 dark:text-red-400">
-										{error?.message}
-									</span>
+								<div className="app-error">
+									{error?.message}
+									<BillingLink message={error?.message} />
 								</div>
 							)}
 
@@ -155,17 +138,10 @@ export const IsolatedDeploymentTab = ({ composeId }: Props) => {
 										control={form.control}
 										name="isolatedDeployment"
 										render={({ field }) => (
-											<FormItem className="mt-4 flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
-												<div className="space-y-0.5">
-													<FormLabel>
-														{t("isolation.switchLabel", {
-															appName: data?.appName ?? "",
-														})}
-													</FormLabel>
-													<FormDescription>
-														{t("isolation.switchDescription")}
-													</FormDescription>
-												</div>
+											<FormItem className="flex flex-row items-center justify-between gap-3 rounded-lg border border-border px-4 py-3">
+												<FormLabel>
+													Isolate networks ({data?.appName})
+												</FormLabel>
 												<FormControl>
 													<Switch
 														checked={field.value}
@@ -176,34 +152,39 @@ export const IsolatedDeploymentTab = ({ composeId }: Props) => {
 										)}
 									/>
 								</div>
-
-								<div className="flex flex-col lg:flex-row gap-4 w-full items-end justify-end">
-									<Button
-										form="isolated-deployment-form"
-										type="submit"
-										className="lg:w-fit"
-										isLoading={form.formState.isSubmitting}
-									>
-										{t("isolation.save")}
-									</Button>
-								</div>
 							</div>
 
-							<div className="flex flex-col lg:flex-row gap-4 w-full items-end justify-end">
+							<div className="flex items-center justify-end gap-2">
 								<Button
+									type="button"
+									size="sm"
+									variant="outline"
 									onClick={generatePreview}
 									isLoading={isPreviewLoading}
-									variant="secondary"
-									className="lg:w-fit"
 								>
-									{t("isolation.previewButton")}
+									<Eye />
+									Preview
+								</Button>
+								<Button
+									form="isolated-deployment-form"
+									type="submit"
+									size="sm"
+									isLoading={form.formState.isSubmitting}
+								>
+									<DeployBoxText text={"Save"} />
 								</Button>
 								<Dialog open={isOpenPreview} onOpenChange={setIsOpenPreview}>
 									<DialogContent className="sm:max-w-6xl max-h-[80vh]">
 										<DialogHeader>
-											<DialogTitle>{t("isolation.dialogTitle")}</DialogTitle>
+											<DialogTitle>
+												<DeployBoxText text={"Isolated Deployment Preview"} />
+											</DialogTitle>
 											<DialogDescription>
-												{t("isolation.dialogDescription")}
+												<DeployBoxText
+													text={
+														"Preview of the compose file with isolated deployment configuration"
+													}
+												/>
 											</DialogDescription>
 										</DialogHeader>
 										<div className="flex flex-col gap-4 overflow-auto">
@@ -211,7 +192,9 @@ export const IsolatedDeploymentTab = ({ composeId }: Props) => {
 												<div className="flex flex-col items-center justify-center py-12 gap-4">
 													<Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
 													<p className="text-muted-foreground">
-														{t("isolation.generating")}
+														<DeployBoxText
+															text={"Generating compose preview..."}
+														/>
 													</p>
 												</div>
 											) : (

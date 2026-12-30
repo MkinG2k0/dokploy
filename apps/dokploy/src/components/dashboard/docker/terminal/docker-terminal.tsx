@@ -1,75 +1,131 @@
 import { Terminal } from "@xterm/xterm";
-import { useTranslations } from "next-intl";
-import { useTheme } from "next-themes";
+import { SquareTerminal } from "lucide-react";
 import React, { useEffect, useRef } from "react";
 import { FitAddon } from "xterm-addon-fit";
+import { EmptyState } from "~/components/shared/list-states";
 import "@xterm/xterm/css/xterm.css";
 import { AttachAddon } from "@xterm/addon-attach";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ClipboardAddon } from "@xterm/addon-clipboard";
+import {
+	TerminalShellSwitch,
+	TerminalWindow,
+} from "~/components/shared/terminal-window";
+import { fixMacOsAltKeys } from "~/lib/terminal-keyboard";
+import { terminalOptions } from "~/lib/terminal-theme";
 
 interface Props {
 	id: string;
 	containerId?: string;
 	serverId?: string;
+	serviceId?: string;
 }
+
+// Sentinel the container-picker modal renders with before a real container
+// is selected/auto-selected — never worth opening a connection for.
+const PLACEHOLDER_CONTAINER_ID = "select-a-container";
 
 export const DockerTerminal: React.FC<Props> = ({
 	id,
 	containerId,
 	serverId,
+	serviceId,
 }) => {
-	const t = useTranslations("dockerTerminal");
 	const termRef = useRef(null);
-	const [activeWay, setActiveWay] = React.useState<string | undefined>("bash");
-	const { resolvedTheme } = useTheme();
+	const [activeWay, setActiveWay] = React.useState<"bash" | "sh">("bash");
 	useEffect(() => {
-		const container = document.getElementById(id);
-		if (container) {
-			container.innerHTML = "";
+		if (!containerId || containerId === PLACEHOLDER_CONTAINER_ID) {
+			return;
 		}
-		const term = new Terminal({
-			cursorBlink: true,
-			lineHeight: 1.4,
-			convertEol: true,
-			theme: {
-				cursor: resolvedTheme === "light" ? "#000000" : "transparent",
-				background: "rgba(0, 0, 0, 0)",
-				foreground: "currentColor",
-			},
+
+		let cancelled = false;
+		let term: Terminal | null = null;
+		let ws: WebSocket | null = null;
+		let resizeObserver: ResizeObserver | null = null;
+
+		// Deferred a frame so React StrictMode's dev-only phantom mount+cleanup
+		// (which runs synchronously, before anything paints) never creates a
+		// terminal in the first place — dodges a known xterm.js dispose race
+		// (xtermjs/xterm.js#5011) where a deferred internal callback outlives
+		// term.dispose() and reads renderer state that's already gone.
+		const frame = requestAnimationFrame(() => {
+			if (cancelled) return;
+
+			const container = document.getElementById(id);
+			if (container) {
+				container.innerHTML = "";
+			}
+			term = new Terminal(terminalOptions);
+			const addonFit = new FitAddon();
+			const clipboardAddon = new ClipboardAddon();
+			term.loadAddon(clipboardAddon);
+			fixMacOsAltKeys(term);
+			// @ts-expect-error
+			term.open(termRef.current);
+			term.loadAddon(addonFit);
+			addonFit.fit();
+			term.focus();
+
+			const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+			const wsUrl = `${protocol}//${window.location.host}/docker-container-terminal?containerId=${containerId}&activeWay=${activeWay}&cols=${term.cols}&rows=${term.rows}${serverId ? `&serverId=${serverId}` : ""}${serviceId ? `&serviceId=${serviceId}` : ""}`;
+
+			ws = new WebSocket(wsUrl);
+			const addonAttach = new AttachAddon(ws);
+			term.loadAddon(addonAttach);
+
+			const sendResize = (cols: number, rows: number) => {
+				if (ws && ws.readyState === WebSocket.OPEN) {
+					ws.send(JSON.stringify({ type: "resize", cols, rows }));
+				}
+			};
+			term.onResize(({ cols, rows }) => sendResize(cols, rows));
+
+			resizeObserver = new ResizeObserver(() => addonFit.fit());
+			if (termRef.current) {
+				resizeObserver.observe(termRef.current);
+			}
 		});
-		const addonFit = new FitAddon();
-		const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
 
-		const wsUrl = `${protocol}//${window.location.host}/docker-container-terminal?containerId=${containerId}&activeWay=${activeWay}${serverId ? `&serverId=${serverId}` : ""}`;
-
-		const ws = new WebSocket(wsUrl);
-
-		const addonAttach = new AttachAddon(ws);
-		// @ts-ignore
-		term.open(termRef.current);
-		// @ts-ignore
-		term.loadAddon(addonFit);
-		term.loadAddon(addonAttach);
-		addonFit.fit();
 		return () => {
-			ws.readyState === WebSocket.OPEN && ws.close();
+			cancelled = true;
+			cancelAnimationFrame(frame);
+			resizeObserver?.disconnect();
+			ws?.close();
+			term?.dispose();
 		};
-	}, [containerId, activeWay, id, resolvedTheme]);
+	}, [containerId, activeWay, id]);
 
-	return (
-		<div className="flex flex-col gap-4">
-			<div className="flex flex-col gap-2  mt-4">
-				<span>{t("connectPrompt", { containerId: containerId ?? "" })}</span>
-				<Tabs value={activeWay} onValueChange={setActiveWay}>
-					<TabsList>
-						<TabsTrigger value="bash">{t("tabBash")}</TabsTrigger>
-						<TabsTrigger value="sh">{t("tabSh")}</TabsTrigger>
-					</TabsList>
-				</Tabs>
-			</div>
-			<div className="w-full h-full rounded-lg p-2 bg-transparent border">
-				<div id={id} ref={termRef} />
-			</div>
-		</div>
+	const hasContainer =
+		!!containerId && containerId !== PLACEHOLDER_CONTAINER_ID;
+
+	return hasContainer ? (
+		<TerminalWindow
+			className="mt-4 h-[460px]"
+			title={
+				<>
+					<span className="text-zinc-200">{containerId.slice(0, 12)}</span>
+					<span className="text-zinc-600"> — </span>
+					{activeWay === "bash" ? "bash" : "/bin/sh"}
+				</>
+			}
+			actions={
+				<TerminalShellSwitch
+					value={activeWay}
+					onChange={setActiveWay}
+					options={[
+						{ value: "bash", label: "bash" },
+						{ value: "sh", label: "sh" },
+					]}
+				/>
+			}
+		>
+			<div id={id} ref={termRef} className="h-full" />
+		</TerminalWindow>
+	) : (
+		<EmptyState
+			icon={SquareTerminal}
+			title="Pick a container"
+			description="Choose one above to open a shell. If none are listed, deploy the service first."
+			className="h-[420px] justify-center"
+		/>
 	);
 };

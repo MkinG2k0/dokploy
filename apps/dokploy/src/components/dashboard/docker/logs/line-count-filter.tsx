@@ -1,17 +1,22 @@
 import { Command as CommandPrimitive } from "cmdk";
 import debounce from "lodash/debounce";
-import { useTranslations } from "next-intl";
-import { CheckIcon, Hash } from "lucide-react";
-import React, { useCallback, useMemo, useRef } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { CheckIcon, ChevronDown, Hash } from "lucide-react";
+import React, { useCallback, useRef } from "react";
+import { Button } from "~/components/ui/button";
 import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
-} from "@/components/ui/popover";
-import { Separator } from "@/components/ui/separator";
-import { cn } from "@/lib/utils";
+} from "~/components/ui/popover";
+import { cn } from "~/lib/utils";
+
+const lineCountOptions = [
+	{ label: "100 lines", value: 100 },
+	{ label: "300 lines", value: 300 },
+	{ label: "500 lines", value: 500 },
+	{ label: "1000 lines", value: 1000 },
+	{ label: "5000 lines", value: 5000 },
+] as const;
 
 interface LineCountFilterProps {
 	value: number;
@@ -22,24 +27,11 @@ interface LineCountFilterProps {
 export function LineCountFilter({
 	value,
 	onValueChange,
-	title,
+	title = "Limit to",
 }: LineCountFilterProps) {
-	const t = useTranslations("dockerLogs");
-	const resolvedTitle = title ?? t("limitTo");
 	const [open, setOpen] = React.useState(false);
 	const [inputValue, setInputValue] = React.useState("");
 	const pendingValueRef = useRef<number | null>(null);
-
-	const lineCountOptions = useMemo(
-		() => [
-			{ value: 100, label: t("linePreset_100") },
-			{ value: 300, label: t("linePreset_300") },
-			{ value: 500, label: t("linePreset_500") },
-			{ value: 1000, label: t("linePreset_1000") },
-			{ value: 5000, label: t("linePreset_5000") },
-		],
-		[t],
-	);
 
 	const isPresetValue = lineCountOptions.some(
 		(option) => option.value === value,
@@ -58,6 +50,7 @@ export function LineCountFilter({
 	const handleInputChange = (input: string) => {
 		setInputValue(input);
 
+		// Extract numbers from input and convert
 		const numValue = Number.parseInt(input.replace(/[^0-9]/g, ""), 10);
 		if (!Number.isNaN(numValue)) {
 			pendingValueRef.current = numValue;
@@ -66,12 +59,10 @@ export function LineCountFilter({
 	};
 
 	const handleSelect = (selectedValue: string) => {
-		const preset = lineCountOptions
-			.map((o) => o.value)
-			.find((v) => String(v) === selectedValue);
-		if (preset !== undefined) {
-			if (preset !== value) {
-				onValueChange(preset);
+		const preset = lineCountOptions.find((opt) => opt.label === selectedValue);
+		if (preset) {
+			if (preset.value !== value) {
+				onValueChange(preset.value);
 			}
 			setInputValue("");
 			setOpen(false);
@@ -99,23 +90,19 @@ export function LineCountFilter({
 
 	const displayValue = isPresetValue
 		? lineCountOptions.find((option) => option.value === value)?.label
-		: t("linesCount", { count: value });
+		: `${value} lines`;
 
 	return (
 		<Popover open={open} onOpenChange={setOpen}>
 			<PopoverTrigger asChild>
 				<Button
-					variant="outline"
+					variant="ghost"
 					size="sm"
-					className="h-9 bg-input text-sm placeholder-gray-400 w-full sm:w-auto"
+					title={title}
+					className="h-8 shrink-0 gap-1 px-2 text-xs font-normal text-muted-foreground hover:text-foreground"
 				>
-					{resolvedTitle}
-					<Separator orientation="vertical" className="mx-2 h-4" />
-					<div className="space-x-1 flex">
-						<Badge variant="blank" className="rounded-sm px-1 font-normal">
-							{displayValue}
-						</Badge>
-					</div>
+					{displayValue}
+					<ChevronDown className="size-3 opacity-60" />
 				</Button>
 			</PopoverTrigger>
 			<PopoverContent className="w-[200px] p-0" align="start">
@@ -123,10 +110,10 @@ export function LineCountFilter({
 					<div className="flex items-center border-b px-3">
 						<Hash className="mr-2 h-4 w-4 shrink-0 opacity-50" />
 						<CommandPrimitive.Input
-							placeholder={t("numberOfLinesPlaceholder")}
+							placeholder="Number of lines"
 							value={inputValue}
 							onValueChange={handleInputChange}
-							className="flex h-9 w-full rounded-md bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
+							className="flex h-9 w-full rounded-md bg-transparent py-3 text-sm outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
 							onKeyDown={(e) => {
 								if (e.key === "Enter") {
 									e.preventDefault();
@@ -140,7 +127,7 @@ export function LineCountFilter({
 										numValue !== value &&
 										numValue !== pendingValueRef.current
 									) {
-										handleSelect(String(numValue));
+										handleSelect(inputValue);
 									}
 								}
 							}}
@@ -153,8 +140,8 @@ export function LineCountFilter({
 								return (
 									<CommandPrimitive.Item
 										key={option.value}
-										onSelect={() => handleSelect(String(option.value))}
-										className="relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 aria-selected:bg-accent aria-selected:text-accent-foreground"
+										onSelect={() => handleSelect(option.label)}
+										className="relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-hidden data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 aria-selected:bg-accent aria-selected:text-accent-foreground"
 									>
 										<div
 											className={cn(

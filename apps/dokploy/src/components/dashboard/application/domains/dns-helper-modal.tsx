@@ -1,9 +1,8 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Copy, HelpCircle, Server } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { useMemo } from "react";
 import { toast } from "sonner";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { Button } from "@/components/ui/button";
+import { AlertBlock } from "~/components/shared/alert-block";
+import { Button } from "~/components/ui/button";
 import {
 	Dialog,
 	DialogContent,
@@ -11,7 +10,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
+} from "~/components/ui/dialog";
 
 interface Props {
 	domain: {
@@ -23,61 +22,65 @@ interface Props {
 }
 
 export const DnsHelperModal = ({ domain, serverIp }: Props) => {
-	const t = useTranslations("applicationDomains");
-
-	const visitUrl = useMemo(
-		() =>
-			`${domain.https ? "https" : "http"}://${domain.host}${domain.path || "/"}`,
-		[domain.https, domain.host, domain.path],
-	);
-
 	const copyToClipboard = (text: string) => {
 		navigator.clipboard.writeText(text);
-		toast.success(t("dnsHelper.copiedToast"));
+		toast.success("Copied to clipboard!");
 	};
-
-	const subdomain = domain.host.split(".")[0] ?? domain.host;
-	const valueDisplay = serverIp || t("dnsHelper.serverIpPlaceholder");
 
 	return (
 		<Dialog>
-			<DialogTrigger>
-				<Button variant="ghost" size="icon" className="group">
-					<HelpCircle className="size-4" />
+			<DialogTrigger asChild>
+				<Button
+					variant="ghost"
+					size="icon-sm"
+					className="text-muted-foreground"
+					aria-label="DNS setup guide"
+				>
+					<HelpCircle className="size-3.5" />
 				</Button>
 			</DialogTrigger>
 			<DialogContent className="sm:max-w-2xl">
 				<DialogHeader>
 					<DialogTitle className="flex items-center gap-2">
 						<Server className="size-5" />
-						{t("dnsHelper.title")}
+						<DeployBoxText text={"DNS Configuration Guide"} />
 					</DialogTitle>
 					<DialogDescription>
-						{t("dnsHelper.description", { host: domain.host })}
+						Follow these steps to configure your DNS records for {domain.host}
 					</DialogDescription>
 				</DialogHeader>
 
 				<div className="flex flex-col gap-4">
-					<AlertBlock type="info">{t("dnsHelper.intro")}</AlertBlock>
+					<AlertBlock type="info">
+						<DeployBoxText
+							text={
+								"To make your domain accessible, you need to configure your DNS records with your domain provider (e.g., Cloudflare, GoDaddy, NameCheap)."
+							}
+						/>
+					</AlertBlock>
 
 					<div className="flex flex-col gap-6">
 						<div className="rounded-lg border p-4">
-							<h3 className="font-medium mb-2">{t("dnsHelper.step1Title")}</h3>
+							<h3 className="font-medium mb-2">
+								<DeployBoxText text={"1. Add A Record"} />
+							</h3>
 							<div className="flex flex-col gap-3">
 								<p className="text-sm text-muted-foreground">
-									{t("dnsHelper.step1Body")}
+									<DeployBoxText
+										text={
+											"Create an A record that points your domain to the server's IP address:"
+										}
+									/>
 								</p>
 								<div className="flex flex-col gap-2">
 									<div className="flex items-center justify-between gap-2 bg-muted p-3 rounded-md">
 										<div>
-											<p className="text-sm font-medium">
-												{t("dnsHelper.typeA")}
+											<p className="text-sm font-medium">Type: A</p>
+											<p className="text-sm">
+												Name: @ or {domain.host.split(".")[0]}
 											</p>
 											<p className="text-sm">
-												{t("dnsHelper.nameLabel", { subdomain })}
-											</p>
-											<p className="text-sm">
-												{t("dnsHelper.valueLabel", { ip: valueDisplay })}
+												Value: {serverIp || "Your server IP"}
 											</p>
 										</div>
 										<Button
@@ -94,15 +97,30 @@ export const DnsHelperModal = ({ domain, serverIp }: Props) => {
 						</div>
 
 						<div className="rounded-lg border p-4">
-							<h3 className="font-medium mb-2">{t("dnsHelper.step2Title")}</h3>
+							<h3 className="font-medium mb-2">
+								<DeployBoxText text={"2. Verify Configuration"} />
+							</h3>
 							<div className="flex flex-col gap-3">
 								<p className="text-sm text-muted-foreground">
-									{t("dnsHelper.step2Intro")}
+									<DeployBoxText text={"After configuring your DNS records:"} />
 								</p>
 								<ul className="list-disc list-inside space-y-1 text-sm">
-									<li>{t("dnsHelper.step2Wait")}</li>
-									<li>{t("dnsHelper.step2Visit", { url: visitUrl })}</li>
-									<li>{t("dnsHelper.step2Lookup")}</li>
+									<li>
+										<DeployBoxText
+											text={"Wait for DNS propagation (usually 15-30 minutes)"}
+										/>
+									</li>
+									<li>
+										Test your domain by visiting:{" "}
+										{domain.https ? "https://" : "http://"}
+										{domain.host}
+										{domain.path || "/"}
+									</li>
+									<li>
+										<DeployBoxText
+											text={"Use a DNS lookup tool to verify your records"}
+										/>
+									</li>
 								</ul>
 							</div>
 						</div>

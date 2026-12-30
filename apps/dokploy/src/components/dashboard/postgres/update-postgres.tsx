@@ -1,21 +1,20 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
-import { PenBoxIcon } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { PenBox } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { Button } from "@/components/ui/button";
+import { AlertBlock } from "~/components/shared/alert-block";
+import { Button } from "~/components/ui/button";
 import {
 	Dialog,
 	DialogContent,
-	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
+} from "~/components/ui/dialog";
 import {
 	Form,
 	FormControl,
@@ -23,22 +22,25 @@ import {
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { api } from "@/utils/api";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
+import { Textarea } from "~/components/ui/textarea";
+import { api } from "~/utils/api";
 
-type UpdatePostgres = {
-	name: string;
-	description?: string;
-};
+const updatePostgresSchema = z.object({
+	name: z.string().min(1, {
+		message: "Name is required",
+	}),
+	description: z.string().optional(),
+});
+
+type UpdatePostgres = z.infer<typeof updatePostgresSchema>;
 
 interface Props {
 	postgresId: string;
 }
 
 export const UpdatePostgres = ({ postgresId }: Props) => {
-	const t = useTranslations("postgresDashboard.update");
 	const [isOpen, setIsOpen] = useState(false);
 	const utils = api.useUtils();
 	const { mutateAsync, error, isError, isPending } =
@@ -50,16 +52,6 @@ export const UpdatePostgres = ({ postgresId }: Props) => {
 		{
 			enabled: !!postgresId,
 		},
-	);
-	const updatePostgresSchema = useMemo(
-		() =>
-			z.object({
-				name: z.string().min(1, {
-					message: t("nameRequired"),
-				}),
-				description: z.string().optional(),
-			}),
-		[t],
 	);
 	const form = useForm<UpdatePostgres>({
 		defaultValues: {
@@ -84,14 +76,14 @@ export const UpdatePostgres = ({ postgresId }: Props) => {
 			description: formData.description || "",
 		})
 			.then(() => {
-				toast.success(t("toastSuccess"));
+				toast.success("Postgres updated successfully");
 				utils.postgres.one.invalidate({
 					postgresId: postgresId,
 				});
 				setIsOpen(false);
 			})
 			.catch(() => {
-				toast.error(t("toastError"));
+				toast.error("Error updating Postgres");
 			})
 			.finally(() => {});
 	};
@@ -101,16 +93,16 @@ export const UpdatePostgres = ({ postgresId }: Props) => {
 			<DialogTrigger asChild>
 				<Button
 					variant="ghost"
-					size="icon"
-					className="group hover:bg-blue-500/10 "
+					size="icon-sm"
+					className="size-8 text-muted-foreground"
+					aria-label="Edit database"
 				>
-					<PenBoxIcon className="size-3.5  text-primary group-hover:text-blue-500" />
+					<PenBox className="size-3.5" />
 				</Button>
 			</DialogTrigger>
 			<DialogContent className="sm:max-w-lg">
 				<DialogHeader>
-					<DialogTitle>{t("title")}</DialogTitle>
-					<DialogDescription>{t("description")}</DialogDescription>
+					<DialogTitle>Edit database</DialogTitle>
 				</DialogHeader>
 				{isError && <AlertBlock type="error">{error?.message}</AlertBlock>}
 
@@ -127,9 +119,9 @@ export const UpdatePostgres = ({ postgresId }: Props) => {
 									name="name"
 									render={({ field }) => (
 										<FormItem>
-											<FormLabel>{t("nameLabel")}</FormLabel>
+											<FormLabel>Name</FormLabel>
 											<FormControl>
-												<Input placeholder={t("namePlaceholder")} {...field} />
+												<Input placeholder="Name" {...field} />
 											</FormControl>
 
 											<FormMessage />
@@ -141,10 +133,12 @@ export const UpdatePostgres = ({ postgresId }: Props) => {
 									name="description"
 									render={({ field }) => (
 										<FormItem>
-											<FormLabel>{t("descriptionLabel")}</FormLabel>
+											<FormLabel>
+												<DeployBoxText text={"Description"} />
+											</FormLabel>
 											<FormControl>
 												<Textarea
-													placeholder={t("descriptionPlaceholder")}
+													placeholder="Optional"
 													className="resize-none"
 													{...field}
 												/>
@@ -156,11 +150,18 @@ export const UpdatePostgres = ({ postgresId }: Props) => {
 								/>
 								<DialogFooter>
 									<Button
+										type="button"
+										variant="secondary"
+										onClick={() => setIsOpen(false)}
+									>
+										<DeployBoxText text={"Cancel"} />
+									</Button>
+									<Button
 										isLoading={isPending}
 										form="hook-form-update-postgres"
 										type="submit"
 									>
-										{t("updateButton")}
+										<DeployBoxText text={"Save"} />
 									</Button>
 								</DialogFooter>
 							</form>

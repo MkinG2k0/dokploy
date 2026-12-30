@@ -1,298 +1,386 @@
-import { formatDate } from 'date-fns'
+import { L as DeployBoxText } from "~/i18n/provider";
+import { formatDate } from "date-fns";
 import {
 	ExternalLinkIcon,
 	GitBranch,
 	ImportIcon,
-	Loader2,
+	Plus,
 	Trash2,
-} from 'lucide-react'
-import Link from 'next/link'
-import { useTranslations } from 'next-intl'
-import { toast } from 'sonner'
+} from "lucide-react";
+import { type ComponentType, useState } from "react";
+import { toast } from "sonner";
 import {
+	AzureDevopsIcon,
 	BitbucketIcon,
 	GiteaIcon,
 	GithubIcon,
 	GitlabIcon,
-} from '@/components/icons/data-tools-icons'
-import { DialogAction } from '@/components/shared/dialog-action'
-import { Badge } from '@/components/ui/badge'
-import { Button, buttonVariants } from '@/components/ui/button'
+} from "~/components/icons/data-tools-icons";
+import { DialogAction } from "~/components/shared/dialog-action";
 import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from '@/components/ui/card'
-import { api } from '@/utils/api'
-import { useUrl } from '@/utils/hooks/use-url'
-import { AddBitbucketProvider } from './bitbucket/add-bitbucket-provider'
-import { EditBitbucketProvider } from './bitbucket/edit-bitbucket-provider'
-import { AddGiteaProvider } from './gitea/add-gitea-provider'
-import { EditGiteaProvider } from './gitea/edit-gitea-provider'
-import { AddGithubProvider } from './github/add-github-provider'
-import { EditGithubProvider } from './github/edit-github-provider'
-import { AddGitlabProvider } from './gitlab/add-gitlab-provider'
-import { EditGitlabProvider } from './gitlab/edit-gitlab-provider'
+	EmptyState,
+	ListLoader,
+	ListToolbar,
+	Row,
+	RowList,
+	StatusPill,
+} from "~/components/shared/list-states";
+import { Button, buttonVariants } from "~/components/ui/button";
+import {
+	Dialog,
+	DialogContent,
+	DialogHeader,
+	DialogTitle,
+	DialogTrigger,
+} from "~/components/ui/dialog";
+import { Switch } from "~/components/ui/switch";
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "~/components/ui/tooltip";
+import { cn } from "~/lib/utils";
+import { api } from "~/utils/api";
+import { DEFAULT_GITHUB_URL } from "~/utils/github-utils";
+import {
+	AzureDevopsProviderForm,
+	EditAzureDevopsProvider,
+} from "./azure-devops/handle-azure-devops-provider";
+import { AddBitbucketProviderForm } from "./bitbucket/add-bitbucket-provider";
+import { EditBitbucketProvider } from "./bitbucket/edit-bitbucket-provider";
+import { AddGiteaProviderForm } from "./gitea/add-gitea-provider";
+import { EditGiteaProvider } from "./gitea/edit-gitea-provider";
+import { AddGithubProviderForm } from "./github/add-github-provider";
+import { EditGithubProvider } from "./github/edit-github-provider";
+import { AddGitlabProviderForm } from "./gitlab/add-gitlab-provider";
+import { EditGitlabProvider } from "./gitlab/edit-gitlab-provider";
+import { ManageRepositoryExclusions } from "./manage-repository-exclusions";
+
+const PROVIDERS = [
+	{
+		value: "github",
+		label: "GitHub",
+		icon: GithubIcon,
+		Form: AddGithubProviderForm,
+	},
+	{
+		value: "gitlab",
+		label: "GitLab",
+		icon: GitlabIcon,
+		Form: AddGitlabProviderForm,
+	},
+	{
+		value: "bitbucket",
+		label: "Bitbucket",
+		icon: BitbucketIcon,
+		Form: AddBitbucketProviderForm,
+	},
+	{
+		value: "gitea",
+		label: "Gitea",
+		icon: GiteaIcon,
+		Form: AddGiteaProviderForm,
+	},
+	{
+		value: "azure-devops",
+		label: "Azure DevOps",
+		icon: AzureDevopsIcon,
+		Form: AzureDevopsProviderForm,
+	},
+] as const satisfies readonly {
+	value: string;
+	label: string;
+	icon: ComponentType<{ className?: string }>;
+	Form: ComponentType<{ onClose: () => void }>;
+}[];
+
+const AddGitProvider = () => {
+	const [isOpen, setIsOpen] = useState(false);
+	const [selected, setSelected] = useState("github");
+	const provider = PROVIDERS.find((p) => p.value === selected) ?? PROVIDERS[0];
+
+	return (
+		<Dialog open={isOpen} onOpenChange={setIsOpen}>
+			<DialogTrigger asChild>
+				<Button size="sm">
+					<Plus className="size-3.5" />
+					Add provider
+				</Button>
+			</DialogTrigger>
+			<DialogContent className="sm:max-w-xl">
+				<DialogHeader>
+					<DialogTitle>Add Git provider</DialogTitle>
+				</DialogHeader>
+				<div className="grid grid-cols-3 gap-0.5 rounded-lg border border-border p-0.5 sm:grid-cols-5">
+					{PROVIDERS.map((p) => (
+						<button
+							key={p.value}
+							type="button"
+							onClick={() => setSelected(p.value)}
+							className={cn(
+								"flex flex-col items-center gap-1.5 rounded-md px-2 py-2.5 text-xs transition-colors",
+								selected === p.value
+									? "bg-foreground/10 font-medium text-foreground ring-1 ring-muted-foreground/30"
+									: "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
+							)}
+						>
+							<p.icon className="size-5" />
+							{p.label}
+						</button>
+					))}
+				</div>
+				{isOpen && (
+					<provider.Form
+						key={provider.value}
+						onClose={() => setIsOpen(false)}
+					/>
+				)}
+			</DialogContent>
+		</Dialog>
+	);
+};
 
 export const ShowGitProviders = () => {
-	const t = useTranslations('settingsGitProviders')
-	const {data, isPending, refetch} = api.gitProvider.getAll.useQuery()
-	const {mutateAsync, isPending: isRemoving} =
-		api.gitProvider.remove.useMutation()
-	const url = useUrl()
+	const { data, isPending, refetch } = api.gitProvider.getAll.useQuery();
+	const { mutateAsync, isPending: isRemoving } =
+		api.gitProvider.remove.useMutation();
+	const { mutateAsync: toggleShare, isPending: isToggling } =
+		api.gitProvider.toggleShare.useMutation();
+	const { data: currentMember } = api.user.get.useQuery();
+	const { data: permissions } = api.user.getPermissions.useQuery();
+	const { data: haveValidLicense } =
+		api.licenseKey.haveValidLicenseKey.useQuery();
+	const isOrgAdmin =
+		currentMember?.role === "owner" || currentMember?.role === "admin";
+	const canCreate = !!permissions?.gitProviders.create;
 
-	const getGitlabUrl = (
-		clientId: string,
-		gitlabId: string,
-		gitlabUrl: string,
-	) => {
-		const redirectUri = `${url}/api/providers/gitlab/callback?gitlabId=${gitlabId}`
-		const scope = 'api read_user read_repository'
-		const authUrl = `${gitlabUrl}/oauth/authorize?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scopes=${encodeURIComponent(scope)}`
-		return authUrl
+	if (isPending) return <ListLoader />;
+
+	if (!data?.length) {
+		return (
+			<EmptyState
+				icon={GitBranch}
+				title="No Git providers yet"
+				description="Connect GitHub, GitLab, Bitbucket, Gitea or Azure DevOps to deploy from a repository."
+				action={canCreate && <AddGitProvider />}
+			/>
+		);
 	}
 
 	return (
-		<div className="flex flex-1 flex-col w-full">
-			<Card className="flex flex-1 flex-col bg-sidebar p-2.5 rounded-xl max-w-5xl mx-auto w-full">
-				<div className="flex flex-1 flex-col rounded-xl bg-background shadow-md ">
-					<CardHeader className="">
-						<CardTitle className="text-xl flex flex-row gap-2">
-							<GitBranch className="size-6 text-muted-foreground self-center"/>
-							{t('title')}
-						</CardTitle>
-						<CardDescription>{t('description')}</CardDescription>
-					</CardHeader>
-					<CardContent className="space-y-2 py-8 border-t">
-						{isPending ? (
-							<div className="flex flex-row gap-2 items-center justify-center text-sm text-muted-foreground min-h-[25vh]">
-								<span>{t('loading')}</span>
-								<Loader2 className="animate-spin size-4"/>
-							</div>
-						) : (
-							<>
-								{data?.length === 0 ? (
-									<div className="flex flex-col items-center gap-3 min-h-[25vh] justify-center">
-										<GitBranch className="size-8 self-center text-muted-foreground"/>
-										<span className="text-base text-muted-foreground text-center">
-                      {t('emptyState')}
-                    </span>
-										<div>
-											<div className="flex items-center bg-sidebar p-1 w-full rounded-lg">
-												<div className="flex flex-wrap items-center gap-4 p-3.5 rounded-lg bg-background border w-full [&>button]:grow">
-													<AddGithubProvider/>
-													<AddGitlabProvider/>
-													<AddBitbucketProvider/>
-													<AddGiteaProvider/>
-												</div>
-											</div>
-										</div>
-									</div>
-								) : (
-									<div className="flex flex-col gap-4 min-h-[25vh]">
-										<div className="flex flex-col gap-2 rounded-lg ">
-                      <span className="text-base font-medium">
-                        {t('availableProviders')}
-                      </span>
-											<div className="flex items-center bg-sidebar p-1 w-full rounded-lg">
-												<div className="flex flex-wrap items-center gap-4 p-3.5 rounded-lg bg-background border w-full [&>button]:grow">
-													<AddGithubProvider/>
-													<AddGitlabProvider/>
-													<AddBitbucketProvider/>
-													<AddGiteaProvider/>
-												</div>
-											</div>
-										</div>
+		<div className="flex flex-col gap-4">
+			<ListToolbar count={data.length} noun="provider">
+				{canCreate && <AddGitProvider />}
+			</ListToolbar>
+			<RowList>
+				{data.map((gitProvider) => {
+					const type = gitProvider.providerType;
+					const provider = PROVIDERS.find((p) => p.value === type);
+					const Icon = provider?.icon ?? GitBranch;
+					const canManage = gitProvider.isOwner || isOrgAdmin;
+					const githubReady =
+						type === "github" && gitProvider.github?.isConfigured;
+					const gitlabReady =
+						type === "gitlab" && gitProvider.gitlab?.isConfigured;
+					const needsAction =
+						(type === "github" && !githubReady) ||
+						(type === "gitlab" && !gitlabReady);
+					const customGithubUrl =
+						type === "github" &&
+						gitProvider.github?.githubUrl &&
+						gitProvider.github.githubUrl !== DEFAULT_GITHUB_URL
+							? gitProvider.github.githubUrl
+							: null;
 
-										<div className="flex flex-col gap-4 rounded-lg ">
-											{data?.map((gitProvider, _index) => {
-												const isGithub = gitProvider.providerType === 'github'
-												const isGitlab = gitProvider.providerType === 'gitlab'
-												const isBitbucket =
-													gitProvider.providerType === 'bitbucket'
-												const isGitea = gitProvider.providerType === 'gitea'
-
-												const haveGithubRequirements =
-													isGithub &&
-													gitProvider.github?.githubPrivateKey &&
-													gitProvider.github?.githubAppId &&
-													gitProvider.github?.githubInstallationId
-
-												const haveGitlabRequirements =
-													isGitlab &&
-													gitProvider.gitlab?.accessToken &&
-													gitProvider.gitlab?.refreshToken
-
-												return (
-													<div
-														key={gitProvider.gitProviderId}
-														className="flex items-center justify-between bg-sidebar p-1 w-full rounded-lg"
-													>
-														<div className="flex items-center justify-between p-3.5 rounded-lg bg-background border w-full">
-															<div className="flex flex-col items-center justify-between">
-																<div className="flex gap-2 flex-row items-center">
-																	{isGithub && (
-																		<GithubIcon className="size-5"/>
-																	)}
-																	{isGitlab && (
-																		<GitlabIcon className="size-5"/>
-																	)}
-																	{isBitbucket && (
-																		<BitbucketIcon className="size-5"/>
-																	)}
-																	{isGitea && <GiteaIcon className="size-5"/>}
-																	<div className="flex flex-col gap-1">
-                                    <span className="text-sm font-medium">
-                                      {gitProvider.name}
-                                    </span>
-																		<span className="text-xs text-muted-foreground">
-                                      {formatDate(
-																				gitProvider.createdAt,
-																				'yyyy-MM-dd hh:mm:ss a',
-																			)}
-                                    </span>
-																	</div>
-																</div>
-															</div>
-
-															<div className="flex flex-row gap-1 items-center">
-																{isBitbucket &&
-																gitProvider.bitbucket?.appPassword &&
-																!gitProvider.bitbucket?.apiToken ? (
-																	<Badge variant="yellow">
-																		{t('deprecated')}
-																	</Badge>
-																) : null}
-
-																{!haveGithubRequirements && isGithub && (
-																	<div className="flex flex-row gap-1 items-center">
-																		<Badge
-																			variant="outline"
-																			className="text-xs"
-																		>
-																			{t('actionRequired')}
-																		</Badge>
-																		<Link
-																			href={`${gitProvider?.github?.githubAppName}/installations/new?state=gh_setup:${gitProvider?.github?.githubId}`}
-																			className={buttonVariants({
-																				size: 'icon',
-																				variant: 'ghost',
-																			})}
-																		>
-																			<ImportIcon className="size-4 text-primary"/>
-																		</Link>
-																	</div>
-																)}
-																{haveGithubRequirements && isGithub && (
-																	<div className="flex flex-col gap-1">
-																		<Link
-																			href={`${gitProvider?.github?.githubAppName}`}
-																			target="_blank"
-																			className={buttonVariants({
-																				size: 'icon',
-																				variant: 'ghost',
-																			})}
-																		>
-																			<ExternalLinkIcon className="size-4 text-primary"/>
-																		</Link>
-																	</div>
-																)}
-																{!haveGitlabRequirements && isGitlab && (
-																	<div className="flex flex-row gap-1 items-center">
-																		<Badge
-																			variant="outline"
-																			className="text-xs"
-																		>
-																			{t('actionRequired')}
-																		</Badge>
-																		<Link
-																			href={getGitlabUrl(
-																				gitProvider.gitlab?.applicationId || '',
-																				gitProvider.gitlab?.gitlabId || '',
-																				gitProvider.gitlab?.gitlabUrl,
-																			)}
-																			target="_blank"
-																			className={buttonVariants({
-																				size: 'icon',
-																				variant: 'ghost',
-																			})}
-																		>
-																			<ImportIcon className="size-4 text-primary"/>
-																		</Link>
-																	</div>
-																)}
-
-																{isGithub && haveGithubRequirements && (
-																	<EditGithubProvider
-																		githubId={gitProvider.github?.githubId}
-																	/>
-																)}
-
-																{isGitlab && (
-																	<EditGitlabProvider
-																		gitlabId={gitProvider.gitlab?.gitlabId}
-																	/>
-																)}
-
-																{isBitbucket && (
-																	<EditBitbucketProvider
-																		bitbucketId={
-																			gitProvider.bitbucket?.bitbucketId
-																		}
-																	/>
-																)}
-
-																{isGitea && (
-																	<EditGiteaProvider
-																		giteaId={gitProvider.gitea?.giteaId}
-																	/>
-																)}
-
-																<DialogAction
-																	title={t('deleteTitle')}
-																	description={t('deleteDescription')}
-																	type="destructive"
-																	onClick={async () => {
-																		await mutateAsync({
-																			gitProviderId: gitProvider.gitProviderId,
-																		})
-																			.then(() => {
-																				toast.success(t('deletedSuccess'))
-																				refetch()
-																			})
-																			.catch(() => {
-																				toast.error(t('deleteError'))
-																			})
-																	}}
-																>
-																	<Button
-																		variant="ghost"
-																		size="icon"
-																		className="group hover:bg-red-500/10"
-																		isLoading={isRemoving}
-																	>
-																		<Trash2 className="size-4 text-primary group-hover:text-red-500"/>
-																	</Button>
-																</DialogAction>
-															</div>
-														</div>
-													</div>
-												)
-											})}
-										</div>
-
-										<div className="flex flex-row gap-2 flex-wrap w-full justify-end mr-4">
-											{/* <AddCertificate /> */}
-										</div>
-									</div>
-								)}
-							</>
-						)}
-					</CardContent>
-				</div>
-			</Card>
+					return (
+						<Row
+							key={gitProvider.gitProviderId}
+							title={
+								<>
+									<Icon className="size-4 shrink-0" />
+									<span className="truncate">{gitProvider.name}</span>
+								</>
+							}
+							meta={[
+								provider?.label ?? type,
+								formatDate(gitProvider.createdAt, "MMM d, yyyy"),
+								customGithubUrl,
+								!gitProvider.isOwner && "Shared with you",
+							]
+								.filter(Boolean)
+								.join(" · ")}
+							status={
+								<span className="flex shrink-0 items-center gap-3">
+									{needsAction && (
+										<StatusPill tone="warning">Action required</StatusPill>
+									)}
+									{type === "bitbucket" &&
+										gitProvider.bitbucket?.isDeprecated && (
+											<StatusPill tone="warning">
+												<DeployBoxText text={"Deprecated"} />
+											</StatusPill>
+										)}
+									{gitProvider.isOwner && (
+										<Tooltip>
+											<TooltipTrigger asChild>
+												<span className="flex items-center gap-2 text-xs text-muted-foreground">
+													Shared
+													<Switch
+														aria-label="Share with organization"
+														disabled={isToggling}
+														checked={gitProvider.sharedWithOrganization}
+														onCheckedChange={async (checked) => {
+															await toggleShare({
+																gitProviderId: gitProvider.gitProviderId,
+																sharedWithOrganization: checked,
+															})
+																.then(() => {
+																	toast.success(
+																		checked
+																			? "Provider shared with organization"
+																			: "Provider unshared",
+																	);
+																	refetch();
+																})
+																.catch(() => {
+																	toast.error("Error updating sharing");
+																});
+														}}
+													/>
+												</span>
+											</TooltipTrigger>
+											<TooltipContent>
+												Let everyone in the organization use it
+											</TooltipContent>
+										</Tooltip>
+									)}
+								</span>
+							}
+							actions={
+								<>
+									<span className="flex size-9 items-center justify-center">
+										{type === "github" && !githubReady && (
+											<a
+												href={`${gitProvider.github?.githubAppName}/installations/new?state=gh_setup:${gitProvider.github?.githubId}`}
+												aria-label="Install GitHub App"
+												className={cn(
+													buttonVariants({ variant: "ghost", size: "icon-sm" }),
+													"text-muted-foreground",
+												)}
+											>
+												<ImportIcon className="size-3.5" />
+											</a>
+										)}
+										{githubReady && (
+											<a
+												href={`${gitProvider.github?.githubAppName}`}
+												target="_blank"
+												rel="noopener"
+												aria-label="Open GitHub App"
+												className={cn(
+													buttonVariants({ variant: "ghost", size: "icon-sm" }),
+													"text-muted-foreground",
+												)}
+											>
+												<ExternalLinkIcon className="size-3.5" />
+											</a>
+										)}
+										{type === "gitlab" && !gitlabReady && (
+											<a
+												href={`/api/providers/gitlab/authorize?gitlabId=${gitProvider.gitlab?.gitlabId}`}
+												target="_blank"
+												rel="noopener"
+												aria-label="Authorize GitLab"
+												className={cn(
+													buttonVariants({ variant: "ghost", size: "icon-sm" }),
+													"text-muted-foreground",
+												)}
+											>
+												<ImportIcon className="size-3.5" />
+											</a>
+										)}
+									</span>
+									{canManage && (
+										<>
+											{githubReady && gitProvider.github?.githubId && (
+												<EditGithubProvider
+													githubId={gitProvider.github.githubId}
+												/>
+											)}
+											{type === "gitlab" && gitProvider.gitlab?.gitlabId && (
+												<EditGitlabProvider
+													gitlabId={gitProvider.gitlab.gitlabId}
+												/>
+											)}
+											{type === "bitbucket" &&
+												gitProvider.bitbucket?.bitbucketId && (
+													<EditBitbucketProvider
+														bitbucketId={gitProvider.bitbucket.bitbucketId}
+													/>
+												)}
+											{type === "gitea" && gitProvider.gitea?.giteaId && (
+												<EditGiteaProvider
+													giteaId={gitProvider.gitea.giteaId}
+												/>
+											)}
+											{type === "azure-devops" &&
+												gitProvider.azureDevops?.azureDevopsId && (
+													<EditAzureDevopsProvider
+														azureDevopsId={
+															gitProvider.azureDevops.azureDevopsId
+														}
+													/>
+												)}
+											{haveValidLicense &&
+												canCreate &&
+												(githubReady ||
+													gitlabReady ||
+													type === "bitbucket" ||
+													(type === "gitea" &&
+														gitProvider.gitea?.isConfigured)) && (
+													<ManageRepositoryExclusions
+														gitProviderId={gitProvider.gitProviderId}
+													/>
+												)}
+											<DialogAction
+												title="Delete Git provider"
+												description={
+													gitProvider.sharedWithOrganization
+														? "This provider is shared with the organization. Deleting it removes access for all members."
+														: "Are you sure you want to delete this Git provider?"
+												}
+												type="destructive"
+												onClick={async () => {
+													await mutateAsync({
+														gitProviderId: gitProvider.gitProviderId,
+													})
+														.then(() => {
+															toast.success("Git provider deleted");
+															refetch();
+														})
+														.catch(() => {
+															toast.error("Error deleting Git provider");
+														});
+												}}
+											>
+												<Button
+													variant="ghost"
+													size="icon-sm"
+													className="text-muted-foreground hover:text-destructive"
+													aria-label="Delete"
+													isLoading={isRemoving}
+												>
+													<Trash2 className="size-3.5" />
+												</Button>
+											</DialogAction>
+										</>
+									)}
+								</>
+							}
+						/>
+					);
+				})}
+			</RowList>
 		</div>
-	)
-}
+	);
+};

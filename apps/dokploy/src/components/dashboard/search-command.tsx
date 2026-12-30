@@ -1,18 +1,29 @@
-import { BookIcon, CircuitBoard, GlobeIcon } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { useRouter } from "next/router";
+"use client";
+
+import { L as DeployBoxText } from "~/i18n/provider";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
+import {
+	Boxes,
+	Database,
+	FolderIcon,
+	GlobeIcon,
+	RocketIcon,
+	ServerIcon,
+	SettingsIcon,
+} from "lucide-react";
 import React from "react";
+import { SETTINGS_SECTION_META } from "~/components/dashboard/settings/section-meta";
 import {
 	extractServices,
 	type Services,
-} from "@/components/dashboard/settings/users/add-permissions";
+} from "~/components/dashboard/settings/users/add-permissions";
 import {
 	MariadbIcon,
 	MongodbIcon,
 	MysqlIcon,
 	PostgresqlIcon,
 	RedisIcon,
-} from "@/components/icons/data-tools-icons";
+} from "~/components/icons/data-tools-icons";
 import {
 	CommandDialog,
 	CommandEmpty,
@@ -21,25 +32,22 @@ import {
 	CommandItem,
 	CommandList,
 	CommandSeparator,
-} from "@/components/ui/command";
-import { api, type RouterOutputs } from "@/utils/api";
-import { StatusTooltip } from "../shared/status-tooltip";
+} from "~/components/ui/command";
+import { SIGN_IN_REQUIREMENT_PATH } from "~/lib/sign-in-requirement";
+import { cn } from "~/lib/utils";
+import { api } from "~/utils/api";
 
-type ProjectEnvironment =
-	RouterOutputs["project"]["all"][number]["environments"][number];
-
+// Extended Services type to include environmentId and environmentName for search navigation
 type SearchServices = Services & {
 	environmentId: string;
 	environmentName: string;
 };
 
-const extractAllServicesFromProject = (project: {
-	environments?: ProjectEnvironment[];
-}): SearchServices[] => {
+const extractAllServicesFromProject = (project: any): SearchServices[] => {
 	const allServices: SearchServices[] = [];
 
-	project.environments?.forEach((environment) => {
-		// @ts-expect-error project.all environment shape is compatible at runtime with extractServices
+	// Iterate through all environments in the project
+	project.environments?.forEach((environment: any) => {
 		const environmentServices = extractServices(environment);
 		const servicesWithEnvironmentId: SearchServices[] = environmentServices.map(
 			(service) => ({
@@ -55,19 +63,29 @@ const extractAllServicesFromProject = (project: {
 };
 
 export const SearchCommand = () => {
-	const t = useTranslations("searchCommand");
-	const router = useRouter();
+	const navigate = useNavigate();
 	const [open, setOpen] = React.useState(false);
 	const [search, setSearch] = React.useState("");
+	const pathname = useRouterState({ select: (s) => s.location.pathname });
 	const { data: session } = api.user.session.useQuery();
-	const { data } = api.project.all.useQuery(undefined, {
-		enabled: !!session,
+	const enabled = !!session && pathname !== SIGN_IN_REQUIREMENT_PATH;
+	const { data } = api.project.all.useQuery(undefined, { enabled });
+	const { data: permissions } = api.user.getPermissions.useQuery(undefined, {
+		enabled,
 	});
-	const { data: isCloud } = api.settings.isCloud.useQuery();
+	const { data: auth } = api.user.get.useQuery(undefined, { enabled });
+	const { data: isCloud } = api.settings.isCloud.useQuery(undefined, {
+		enabled,
+	});
+	const settingsSections = SETTINGS_SECTION_META.filter(
+		(section) =>
+			!section.isEnabled ||
+			section.isEnabled({ role: auth?.role, isCloud: !!isCloud, permissions }),
+	);
 
 	React.useEffect(() => {
 		const down = (e: KeyboardEvent) => {
-			if (e.key === "j" && (e.metaKey || e.ctrlKey)) {
+			if (e.code === "KeyJ" && (e.metaKey || e.ctrlKey)) {
 				e.preventDefault();
 				setOpen((open) => !open);
 			}
@@ -77,158 +95,199 @@ export const SearchCommand = () => {
 		return () => document.removeEventListener("keydown", down);
 	}, []);
 
+	React.useEffect(() => {
+		if (!open) setSearch("");
+	}, [open]);
+
+	const go = (fn: () => void) => {
+		fn();
+		setOpen(false);
+	};
+
 	return (
-		<div>
-			<CommandDialog open={open} onOpenChange={setOpen}>
-				<CommandInput
-					placeholder={t("inputPlaceholder")}
-					value={search}
-					onValueChange={setSearch}
-				/>
-				<CommandList>
-					<CommandEmpty>{t("empty")}</CommandEmpty>
-					<CommandGroup heading={t("headingProjects")}>
-						<CommandList>
-							{data?.map((project) => {
-								const defaultEnvironment =
-									project.environments.find(
-										(environment) => environment.isDefault,
-									) || project?.environments?.[0];
-
-								if (!defaultEnvironment) return null;
-
-								return (
-									<CommandItem
-										key={project.projectId}
-										onSelect={() => {
-											router.push(
-												`/dashboard/project/${project.projectId}/environment/${defaultEnvironment.environmentId}`,
-											);
-											setOpen(false);
-										}}
-									>
-										<BookIcon className="size-4 text-muted-foreground mr-2" />
-										{project.name} / {defaultEnvironment.name}
-									</CommandItem>
-								);
-							})}
-						</CommandList>
+		<CommandDialog open={open} onOpenChange={setOpen}>
+			<CommandInput
+				placeholder="Search services, projects or pages"
+				value={search}
+				onValueChange={setSearch}
+			/>
+			<CommandList className="max-h-[420px]">
+				<CommandEmpty>Nothing found.</CommandEmpty>
+				{search.trim() && (
+					<CommandGroup heading="Settings">
+						{settingsSections.map((section) => (
+							<CommandItem
+								key={section.key}
+								value={`${section.label} settings ${section.group}`}
+								onSelect={() =>
+									go(() =>
+										navigate({
+											to: "/settings/$section",
+											params: { section: section.key },
+										}),
+									)
+								}
+							>
+								<section.icon className="size-4 shrink-0 text-muted-foreground" />
+								{section.label}
+								<span className="text-xs text-muted-foreground">
+									{section.group}
+								</span>
+							</CommandItem>
+						))}
 					</CommandGroup>
-					<CommandSeparator />
-					<CommandGroup heading={t("headingServices")}>
-						<CommandList>
-							{data?.map((project) => {
-								const applications: SearchServices[] =
-									extractAllServicesFromProject(project);
-								return applications.map((application) => (
-									<CommandItem
-										key={application.id}
-										onSelect={() => {
-											router.push(
-												`/dashboard/project/${project.projectId}/environment/${application.environmentId}/services/${application.type}/${application.id}`,
-											);
-											setOpen(false);
-										}}
-									>
-										{application.type === "postgres" && (
-											<PostgresqlIcon className="h-6 w-6 mr-2" />
-										)}
-										{application.type === "redis" && (
-											<RedisIcon className="h-6 w-6 mr-2" />
-										)}
-										{application.type === "mariadb" && (
-											<MariadbIcon className="h-6 w-6 mr-2" />
-										)}
-										{application.type === "mongo" && (
-											<MongodbIcon className="h-6 w-6 mr-2" />
-										)}
-										{application.type === "mysql" && (
-											<MysqlIcon className="h-6 w-6 mr-2" />
-										)}
-										{application.type === "application" && (
-											<GlobeIcon className="h-6 w-6 mr-2" />
-										)}
-										{application.type === "compose" && (
-											<CircuitBoard className="h-6 w-6 mr-2" />
-										)}
-										<span className="flex-grow">
-											{project.name} / {application.environmentName} /{" "}
-											{application.name}{" "}
-											<span className="hidden">{application.id}</span>
-										</span>
-										<div>
-											<StatusTooltip status={application.status} />
-										</div>
-									</CommandItem>
-								));
-							})}
-						</CommandList>
-					</CommandGroup>
-					<CommandSeparator />
-					<CommandGroup heading={t("headingApplicationNav")} hidden={true}>
+				)}
+				<CommandGroup heading="Services">
+					{data?.map((project) =>
+						extractAllServicesFromProject(project).map((service) => {
+							const Icon = SERVICE_ICON[service.type] ?? GlobeIcon;
+							return (
+								<CommandItem
+									key={service.id}
+									value={`${service.name} ${project.name} ${service.environmentName} ${service.id}`}
+									onSelect={() =>
+										go(() =>
+											navigate({
+												to: "/project/$projectId",
+												params: { projectId: project.projectId },
+												search: {
+													environmentId: service.environmentId,
+													service: service.id,
+												},
+											}),
+										)
+									}
+								>
+									<Icon className="size-4 shrink-0 text-muted-foreground" />
+									<span className="max-w-[65%] shrink-0 truncate">
+										{service.name}
+									</span>
+									<span className="min-w-0 truncate text-xs text-muted-foreground">
+										{project.name} / {service.environmentName}
+									</span>
+									{service.status && (
+										<span
+											className={cn(
+												"ml-auto size-1.5 shrink-0 rounded-full",
+												STATUS_DOT[service.status] ?? "bg-muted-foreground/70",
+											)}
+										/>
+									)}
+								</CommandItem>
+							);
+						}),
+					)}
+				</CommandGroup>
+				<CommandSeparator />
+				<CommandGroup heading="Projects">
+					{data?.map((project) => {
+						const environment =
+							project.environments.find((env) => env.isDefault) ||
+							project.environments[0];
+						if (!environment) return null;
+						return (
+							<CommandItem
+								key={project.projectId}
+								value={`project ${project.name}`}
+								onSelect={() =>
+									go(() =>
+										navigate({
+											to: "/project/$projectId",
+											params: { projectId: project.projectId },
+											search: { environmentId: environment.environmentId },
+										}),
+									)
+								}
+							>
+								<FolderIcon className="size-4 shrink-0 text-muted-foreground" />
+								<span className="truncate">{project.name}</span>
+								<span className="text-xs text-muted-foreground">
+									{environment.name}
+								</span>
+							</CommandItem>
+						);
+					})}
+				</CommandGroup>
+				<CommandSeparator />
+				<CommandGroup heading="Go to">
+					<CommandItem onSelect={() => go(() => navigate({ to: "/projects" }))}>
+						<FolderIcon className="size-4 shrink-0 text-muted-foreground" />
+						<DeployBoxText text={"Projects"} />
+					</CommandItem>
+					{(permissions?.service.read ||
+						permissions?.domain.read ||
+						permissions?.deployment.read ||
+						permissions?.backup.read ||
+						permissions?.volumeBackup.read) && (
 						<CommandItem
-							onSelect={() => {
-								router.push("/dashboard/projects");
-								setOpen(false);
-							}}
+							onSelect={() => go(() => navigate({ to: "/services" }))}
 						>
-							{t("navProjects")}
+							<Boxes className="size-4 shrink-0 text-muted-foreground" />
+							<DeployBoxText text={"Services"} />
 						</CommandItem>
+					)}
+					{permissions?.deployment.read && (
 						<CommandItem
-							onSelect={() => {
-								router.push("/dashboard/deployments");
-								setOpen(false);
-							}}
+							onSelect={() =>
+								go(() =>
+									navigate({
+										to: "/services",
+										search: { view: "deployments" },
+									}),
+								)
+							}
 						>
-							{t("navDeployments")}
+							<RocketIcon className="size-4 shrink-0 text-muted-foreground" />
+							<DeployBoxText text={"Deployments"} />
 						</CommandItem>
-						{!isCloud && (
-							<>
-								<CommandItem
-									onSelect={() => {
-										router.push("/dashboard/monitoring");
-										setOpen(false);
-									}}
-								>
-									{t("navMonitoring")}
-								</CommandItem>
-								<CommandItem
-									onSelect={() => {
-										router.push("/dashboard/traefik");
-										setOpen(false);
-									}}
-								>
-									{t("navTraefik")}
-								</CommandItem>
-								<CommandItem
-									onSelect={() => {
-										router.push("/dashboard/docker");
-										setOpen(false);
-									}}
-								>
-									{t("navDocker")}
-								</CommandItem>
-								<CommandItem
-									onSelect={() => {
-										router.push("/dashboard/requests");
-										setOpen(false);
-									}}
-								>
-									{t("navRequests")}
-								</CommandItem>
-							</>
-						)}
+					)}
+					{(permissions?.docker.read ||
+						permissions?.traefikFiles.read ||
+						permissions?.server.read ||
+						permissions?.sandbox.read) && (
 						<CommandItem
-							onSelect={() => {
-								router.push("/dashboard/settings/server");
-								setOpen(false);
-							}}
+							onSelect={() => go(() => navigate({ to: "/infrastructure" }))}
 						>
-							{t("navSettings")}
+							<ServerIcon className="size-4 shrink-0 text-muted-foreground" />
+							<DeployBoxText text={"Infrastructure"} />
 						</CommandItem>
-					</CommandGroup>
-				</CommandList>
-			</CommandDialog>
-		</div>
+					)}
+					<CommandItem
+						onSelect={() =>
+							go(() =>
+								navigate({
+									to: "/settings/$section",
+									params: { section: "profile" },
+								}),
+							)
+						}
+					>
+						<SettingsIcon className="size-4 shrink-0 text-muted-foreground" />
+						<DeployBoxText text={"Settings"} />
+					</CommandItem>
+				</CommandGroup>
+			</CommandList>
+		</CommandDialog>
 	);
+};
+
+const SERVICE_ICON: Record<
+	string,
+	React.ComponentType<{ className?: string }>
+> = {
+	application: GlobeIcon,
+	compose: Boxes,
+	postgres: PostgresqlIcon,
+	redis: RedisIcon,
+	mariadb: MariadbIcon,
+	mongo: MongodbIcon,
+	mysql: MysqlIcon,
+	libsql: Database,
+};
+
+const STATUS_DOT: Record<string, string> = {
+	done: "bg-green-600 dark:bg-green-500",
+	running: "bg-yellow-600 dark:bg-yellow-500",
+	error: "bg-destructive",
+	idle: "bg-muted-foreground/70",
 };

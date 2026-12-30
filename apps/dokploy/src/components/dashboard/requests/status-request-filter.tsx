@@ -1,9 +1,7 @@
-"use client";
-
+import { L as DeployBoxText } from "~/i18n/provider";
 import { CheckIcon, PlusCircle } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "~/components/ui/badge";
+import { Button } from "~/components/ui/button";
 import {
 	Command,
 	CommandEmpty,
@@ -12,14 +10,14 @@ import {
 	CommandItem,
 	CommandList,
 	CommandSeparator,
-} from "@/components/ui/command";
+} from "~/components/ui/command";
 import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
-} from "@/components/ui/popover";
-import { Separator } from "@/components/ui/separator";
-import { cn } from "@/lib/utils";
+} from "~/components/ui/popover";
+import { Separator } from "~/components/ui/separator";
+import { cn } from "~/lib/utils";
 
 interface DataTableFacetedFilterProps {
 	value?: string[];
@@ -38,7 +36,6 @@ export function DataTableFacetedFilter({
 	title,
 	options,
 }: DataTableFacetedFilterProps) {
-	const t = useTranslations("requests");
 	const selectedValues = new Set(value as string[]);
 
 	return (
@@ -62,7 +59,7 @@ export function DataTableFacetedFilter({
 										variant="secondary"
 										className="rounded-sm px-1 font-normal"
 									>
-										{t("selectedCount", { count: selectedValues.size })}
+										{selectedValues.size} selected
 									</Badge>
 								) : (
 									options
@@ -86,7 +83,9 @@ export function DataTableFacetedFilter({
 				<Command>
 					<CommandInput placeholder={title} />
 					<CommandList>
-						<CommandEmpty>{t("commandEmpty")}</CommandEmpty>
+						<CommandEmpty>
+							<DeployBoxText text={"No results found."} />
+						</CommandEmpty>
 						<CommandGroup>
 							{options.map((option) => {
 								const isSelected = selectedValues.has(option.value);
@@ -129,7 +128,7 @@ export function DataTableFacetedFilter({
 										onSelect={() => setValue?.([])}
 										className="justify-center text-center"
 									>
-										{t("clearFilters")}
+										<DeployBoxText text={"Clear filters"} />
 									</CommandItem>
 								</CommandGroup>
 							</>

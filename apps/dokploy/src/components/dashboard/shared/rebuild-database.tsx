@@ -1,5 +1,5 @@
-import { AlertTriangle, DatabaseIcon } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { L as DeployBoxText } from "~/i18n/provider";
+import { Hammer } from "lucide-react";
 import { toast } from "sonner";
 import {
 	AlertDialog,
@@ -11,25 +11,25 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 	AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { api } from "@/utils/api";
+} from "~/components/ui/alert-dialog";
+import { Button } from "~/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
+import { api } from "~/utils/api";
 
 interface Props {
 	id: string;
-	type: "postgres" | "mysql" | "mariadb" | "mongo" | "redis";
+	type: "libsql" | "mariadb" | "mongo" | "mysql" | "postgres" | "redis";
 }
 
 export const RebuildDatabase = ({ id, type }: Props) => {
-	const t = useTranslations("rebuildDatabase");
 	const utils = api.useUtils();
 
 	const mutationMap = {
-		postgres: () => api.postgres.rebuild.useMutation(),
-		mysql: () => api.mysql.rebuild.useMutation(),
+		libsql: () => api.libsql.rebuild.useMutation(),
 		mariadb: () => api.mariadb.rebuild.useMutation(),
 		mongo: () => api.mongo.rebuild.useMutation(),
+		mysql: () => api.mysql.rebuild.useMutation(),
+		postgres: () => api.postgres.rebuild.useMutation(),
 		redis: () => api.redis.rebuild.useMutation(),
 	};
 
@@ -38,75 +38,67 @@ export const RebuildDatabase = ({ id, type }: Props) => {
 	const handleRebuild = async () => {
 		try {
 			await mutateAsync({
-				postgresId: type === "postgres" ? id : "",
-				mysqlId: type === "mysql" ? id : "",
+				libsqlId: type === "libsql" ? id : "",
 				mariadbId: type === "mariadb" ? id : "",
 				mongoId: type === "mongo" ? id : "",
+				mysqlId: type === "mysql" ? id : "",
+				postgresId: type === "postgres" ? id : "",
 				redisId: type === "redis" ? id : "",
 			});
-			toast.success(t("toastSuccess"));
+			toast.success("Database rebuilt successfully");
 			await utils.invalidate();
 		} catch (error) {
-			toast.error(t("toastError"), {
-				description: error instanceof Error ? error.message : t("unknownError"),
+			toast.error("Error rebuilding database", {
+				description: error instanceof Error ? error.message : "Unknown error",
 			});
 		}
 	};
 
 	return (
-		<Card className="bg-background border-destructive/50">
+		<Card>
 			<CardHeader>
-				<CardTitle className="text-xl flex items-center gap-2">
-					<AlertTriangle className="h-5 w-5 text-destructive" />
-					{t("dangerZone")}
+				<CardTitle>
+					<DeployBoxText text={"Danger zone"} />
 				</CardTitle>
 			</CardHeader>
 			<CardContent>
-				<div className="flex flex-col gap-4">
-					<div className="flex flex-col gap-2">
-						<h3 className="text-base font-semibold">{t("title")}</h3>
-						<p className="text-sm text-muted-foreground">{t("description")}</p>
+				<div className="flex items-center justify-between gap-4 rounded-lg border border-destructive/25 px-4 py-3">
+					<div className="flex min-w-0 flex-col gap-0.5">
+						<span className="text-sm font-medium">Rebuild database</span>
+						<span className="text-xs text-muted-foreground">
+							Deletes all data and volumes and starts from a clean state.
+						</span>
 					</div>
 					<AlertDialog>
 						<AlertDialogTrigger asChild>
 							<Button
-								isLoading={isPending}
+								size="sm"
 								variant="outline"
-								className="w-full border-destructive/50 hover:bg-destructive/10 hover:text-destructive text-destructive"
+								isLoading={isPending}
+								className="shrink-0 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
 							>
-								<DatabaseIcon className="mr-2 h-4 w-4" />
-								{t("button")}
+								<Hammer />
+								Rebuild
 							</Button>
 						</AlertDialogTrigger>
 						<AlertDialogContent>
 							<AlertDialogHeader>
-								<AlertDialogTitle className="flex items-center gap-2">
-									<AlertTriangle className="h-5 w-5 text-destructive" />
-									{t("confirmTitle")}
-								</AlertDialogTitle>
-								<AlertDialogDescription className="space-y-2">
-									<p>{t("confirmIntro")}</p>
-									<ul className="list-disc list-inside space-y-1">
-										<li>{t("bulletStop")}</li>
-										<li>{t("bulletDelete")}</li>
-										<li>{t("bulletReset")}</li>
-										<li>{t("bulletRestart")}</li>
-									</ul>
-									<p className="font-medium text-destructive mt-4">
-										{t("cannotUndo")}
-									</p>
+								<AlertDialogTitle>Rebuild database?</AlertDialogTitle>
+								<AlertDialogDescription>
+									Stops the service, deletes all its data and volumes and starts
+									it again from a clean state. This cannot be undone.
 								</AlertDialogDescription>
 							</AlertDialogHeader>
 							<AlertDialogFooter>
-								<AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+								<AlertDialogCancel>
+									<DeployBoxText text={"Cancel"} />
+								</AlertDialogCancel>
 								<AlertDialogAction
 									onClick={handleRebuild}
-									className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-									asChild
+									disabled={isPending}
+									variant="destructive"
 								>
-									<Button isLoading={isPending} type="submit">
-										{t("confirm")}
-									</Button>
+									Rebuild
 								</AlertDialogAction>
 							</AlertDialogFooter>
 						</AlertDialogContent>

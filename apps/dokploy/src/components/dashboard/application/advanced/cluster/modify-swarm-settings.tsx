@@ -1,27 +1,17 @@
-import { Settings } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { Button } from "@/components/ui/button";
+import { ChevronRight } from "lucide-react";
+import { useState } from "react";
 import {
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
-	DialogTrigger,
-} from "@/components/ui/dialog";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipProvider,
-	TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
+} from "~/components/ui/dialog";
 import {
 	EndpointSpecForm,
 	HealthCheckForm,
 	LabelsForm,
+	LogDriverForm,
 	ModeForm,
 	NetworkForm,
 	PlacementForm,
@@ -31,117 +21,167 @@ import {
 	UpdateConfigForm,
 } from "./swarm-forms";
 
-const MENU_CONFIG = [
-	{ id: "health-check", nsKey: "healthCheck" },
-	{ id: "restart-policy", nsKey: "restartPolicy" },
-	{ id: "placement", nsKey: "placement" },
-	{ id: "update-config", nsKey: "updateConfig" },
-	{ id: "rollback-config", nsKey: "rollbackConfig" },
-	{ id: "mode", nsKey: "mode" },
-	{ id: "network", nsKey: "network" },
-	{ id: "labels", nsKey: "labels" },
-	{ id: "stop-grace-period", nsKey: "stopGracePeriod" },
-	{ id: "endpoint-spec", nsKey: "endpointSpec" },
-] as const;
+const menuItems = [
+	{
+		id: "health-check",
+		field: "healthCheckSwarm",
+		label: "Health check",
+		description: "Command, interval, timeout, start period and retries.",
+	},
+	{
+		id: "restart-policy",
+		field: "restartPolicySwarm",
+		label: "Restart policy",
+		description: "When and how often containers restart.",
+	},
+	{
+		id: "placement",
+		field: "placementSwarm",
+		label: "Placement",
+		description: "Constraints and preferences for the nodes tasks run on.",
+	},
+	{
+		id: "update-config",
+		field: "updateConfigSwarm",
+		label: "Update config",
+		description: "Parallelism, delay, failure action and order of updates.",
+	},
+	{
+		id: "rollback-config",
+		field: "rollbackConfigSwarm",
+		label: "Rollback config",
+		description: "How a failed update rolls back.",
+	},
+	{
+		id: "mode",
+		field: "modeSwarm",
+		label: "Mode",
+		description: "Replicated with a number of tasks, or global.",
+	},
+	{
+		id: "network",
+		field: "networkSwarm",
+		label: "Network",
+		description: "Extra networks and aliases.",
+	},
+	{
+		id: "labels",
+		field: "labelsSwarm",
+		label: "Labels",
+		description: "Key-value metadata on the service.",
+	},
+	{
+		id: "stop-grace-period",
+		field: "stopGracePeriodSwarm",
+		label: "Stop grace period",
+		description: "Time to shut down before the container is killed.",
+	},
+	{
+		id: "endpoint-spec",
+		field: "endpointSpecSwarm",
+		label: "Endpoint spec",
+		description: "Virtual IP or DNS round-robin discovery.",
+	},
+	{
+		id: "log-driver",
+		field: "logDriverSwarm",
+		label: "Log driver",
+		description: "Logging driver and rotation options.",
+	},
+];
 
 interface Props {
 	id: string;
-	type: "postgres" | "mariadb" | "mongo" | "mysql" | "redis" | "application";
+	type:
+		| "application"
+		| "libsql"
+		| "mariadb"
+		| "mongo"
+		| "mysql"
+		| "postgres"
+		| "redis";
+	values?: Record<string, unknown>;
 }
 
-export const AddSwarmSettings = ({ id, type }: Props) => {
-	const t = useTranslations("applicationAdvancedSwarmForms");
-	const [activeMenu, setActiveMenu] = useState<string>("health-check");
+export const AddSwarmSettings = ({ id, type, values }: Props) => {
+	const [activeMenu, setActiveMenu] = useState<string>();
 	const [open, setOpen] = useState(false);
-
-	const menuItems = useMemo(
-		() =>
-			MENU_CONFIG.map(({ id: menuId, nsKey }) => ({
-				id: menuId,
-				label: t(`menu.${nsKey}.label`),
-				description: t(`menu.${nsKey}.description`),
-				docDescription: t(`menu.${nsKey}.doc`),
-			})),
-		[t],
-	);
+	const active = menuItems.find((item) => item.id === activeMenu);
 
 	return (
-		<Dialog open={open} onOpenChange={setOpen}>
-			<DialogTrigger asChild>
-				<Button variant="secondary" className="cursor-pointer w-fit">
-					<Settings className="size-4 text-muted-foreground" />
-					{t("modify.button")}
-				</Button>
-			</DialogTrigger>
-			<DialogContent className="sm:max-w-6xl max-h-[85vh]">
-				<DialogHeader>
-					<DialogTitle>{t("modify.title")}</DialogTitle>
-					<DialogDescription>{t("modify.description")}</DialogDescription>
-				</DialogHeader>
-				<div>
-					<AlertBlock type="info">{t("modify.alert")}</AlertBlock>
-				</div>
+		<>
+			<div className="overflow-hidden rounded-lg border border-border">
+				{menuItems.map((item) => {
+					const value = values?.[item.field];
+					const isSet =
+						value !== null &&
+						value !== undefined &&
+						!(Array.isArray(value) && value.length === 0);
+					return (
+						<button
+							key={item.id}
+							type="button"
+							onClick={() => {
+								setActiveMenu(item.id);
+								setOpen(true);
+							}}
+							className="flex w-full items-center gap-3 border-b border-border px-4 py-2.5 text-left last:border-b-0 hover:bg-foreground/5"
+						>
+							<div className="flex min-w-0 flex-1 flex-col gap-0.5">
+								<span className="text-sm">{item.label}</span>
+								<span className="truncate text-xs text-muted-foreground">
+									{item.description}
+								</span>
+							</div>
+							<span
+								className={
+									isSet
+										? "text-xs text-foreground"
+										: "text-xs text-muted-foreground/70"
+								}
+							>
+								{isSet ? "Custom" : "Default"}
+							</span>
+							<ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
+						</button>
+					);
+				})}
+			</div>
 
-				<div className="flex gap-4 h-[60vh] py-4">
-					<div className="w-64 flex-shrink-0 border-r pr-4 overflow-y-auto">
-						<nav className="space-y-1">
-							<TooltipProvider>
-								{menuItems.map((item) => (
-									<Tooltip key={item.id}>
-										<TooltipTrigger asChild>
-											<button
-												type="button"
-												onClick={() => setActiveMenu(item.id)}
-												className={cn(
-													"w-full text-left px-3 py-2 rounded-md text-sm transition-colors",
-													activeMenu === item.id
-														? "bg-primary text-primary-foreground"
-														: "hover:bg-muted",
-												)}
-											>
-												<div className="font-medium">{item.label}</div>
-												<div className="text-xs opacity-80">
-													{item.description}
-												</div>
-											</button>
-										</TooltipTrigger>
-										<TooltipContent side="right" className="max-w-xs">
-											<p className="text-xs">{item.docDescription}</p>
-										</TooltipContent>
-									</Tooltip>
-								))}
-							</TooltipProvider>
-						</nav>
-					</div>
-
-					<div className="flex-1 overflow-y-auto">
-						{activeMenu === "health-check" && (
-							<HealthCheckForm id={id} type={type} />
-						)}
-						{activeMenu === "restart-policy" && (
-							<RestartPolicyForm id={id} type={type} />
-						)}
-						{activeMenu === "placement" && (
-							<PlacementForm id={id} type={type} />
-						)}
-						{activeMenu === "update-config" && (
-							<UpdateConfigForm id={id} type={type} />
-						)}
-						{activeMenu === "rollback-config" && (
-							<RollbackConfigForm id={id} type={type} />
-						)}
-						{activeMenu === "mode" && <ModeForm id={id} type={type} />}
-						{activeMenu === "network" && <NetworkForm id={id} type={type} />}
-						{activeMenu === "labels" && <LabelsForm id={id} type={type} />}
-						{activeMenu === "stop-grace-period" && (
-							<StopGracePeriodForm id={id} type={type} />
-						)}
-						{activeMenu === "endpoint-spec" && (
-							<EndpointSpecForm id={id} type={type} />
-						)}
-					</div>
-				</div>
-			</DialogContent>
-		</Dialog>
+			<Dialog open={open} onOpenChange={setOpen}>
+				<DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
+					<DialogHeader>
+						<DialogTitle>{active?.label}</DialogTitle>
+						<DialogDescription>
+							Changes apply on the next deploy. Placement and similar changes
+							can break logs, monitoring and backups.
+						</DialogDescription>
+					</DialogHeader>
+					{activeMenu === "health-check" && (
+						<HealthCheckForm id={id} type={type} />
+					)}
+					{activeMenu === "restart-policy" && (
+						<RestartPolicyForm id={id} type={type} />
+					)}
+					{activeMenu === "placement" && <PlacementForm id={id} type={type} />}
+					{activeMenu === "update-config" && (
+						<UpdateConfigForm id={id} type={type} />
+					)}
+					{activeMenu === "rollback-config" && (
+						<RollbackConfigForm id={id} type={type} />
+					)}
+					{activeMenu === "mode" && <ModeForm id={id} type={type} />}
+					{activeMenu === "network" && <NetworkForm id={id} type={type} />}
+					{activeMenu === "labels" && <LabelsForm id={id} type={type} />}
+					{activeMenu === "stop-grace-period" && (
+						<StopGracePeriodForm id={id} type={type} />
+					)}
+					{activeMenu === "endpoint-spec" && (
+						<EndpointSpecForm id={id} type={type} />
+					)}
+					{activeMenu === "log-driver" && <LogDriverForm id={id} type={type} />}
+				</DialogContent>
+			</Dialog>
+		</>
 	);
 };

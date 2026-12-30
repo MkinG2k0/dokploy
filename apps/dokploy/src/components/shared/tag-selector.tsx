@@ -1,10 +1,9 @@
 import { Check, ChevronsUpDown, X } from "lucide-react";
-import { useTranslations } from "next-intl";
 import * as React from "react";
-import { HandleTag } from "@/components/dashboard/settings/tags/handle-tag";
-import { TagBadge } from "@/components/shared/tag-badge";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { HandleTag } from "~/components/dashboard/settings/tags/handle-tag";
+import { TagBadge } from "~/components/shared/tag-badge";
+import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import {
 	Command,
 	CommandEmpty,
@@ -12,13 +11,13 @@ import {
 	CommandInput,
 	CommandItem,
 	CommandList,
-} from "@/components/ui/command";
+} from "~/components/ui/command";
 import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
-} from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
+} from "~/components/ui/popover";
+import { cn } from "~/lib/utils";
 
 export interface Tag {
 	id: string;
@@ -39,12 +38,10 @@ export function TagSelector({
 	tags,
 	selectedTags,
 	onTagsChange,
-	placeholder,
+	placeholder = "Select tags...",
 	className,
 	disabled = false,
 }: TagSelectorProps) {
-	const t = useTranslations("tagPicker");
-	const resolvedPlaceholder = placeholder ?? t("selectPlaceholder");
 	const [open, setOpen] = React.useState(false);
 
 	const handleTagToggle = (tagId: string) => {
@@ -77,7 +74,7 @@ export function TagSelector({
 						)}
 						disabled={disabled}
 					>
-						<div className="flex flex-wrap gap-1 flex-1">
+						<div className="flex min-w-0 flex-1 flex-wrap gap-1">
 							{selectedTagObjects.length > 0 ? (
 								selectedTagObjects.map((tag) => (
 									<TagBadge
@@ -86,23 +83,21 @@ export function TagSelector({
 										color={tag.color}
 										className="flex items-center gap-1 pr-1"
 									>
-										<button
-											type="button"
-											onClick={(e) => handleTagRemove(tag.id, e)}
-											className="ml-1 ring-offset-background rounded-full outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-											disabled={disabled}
+										{/* Not a button: it sits inside the trigger button. Keyboard users unselect from the list. */}
+										<span
+											aria-hidden
+											onClick={(e) => {
+												if (!disabled) handleTagRemove(tag.id, e);
+											}}
+											onPointerDown={(e) => e.stopPropagation()}
+											className="ml-1 rounded-full hover:opacity-70"
 										>
-											<X className="h-3 w-3 hover:opacity-70" />
-											<span className="sr-only">
-												{t("removeTagAria", { name: tag.name })}
-											</span>
-										</button>
+											<X className="h-3 w-3" />
+										</span>
 									</TagBadge>
 								))
 							) : (
-								<span className="text-muted-foreground">
-									{resolvedPlaceholder}
-								</span>
+								<span className="text-muted-foreground">{placeholder}</span>
 							)}
 						</div>
 						<ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -111,16 +106,17 @@ export function TagSelector({
 				<PopoverContent className="w-full p-0" align="start">
 					<Command>
 						<CommandInput
-							placeholder={t("searchPlaceholder")}
+							placeholder="Search tags..."
 							className="focus-visible:ring-0"
 						/>
 						<CommandList>
 							<CommandEmpty>
 								<div className="flex flex-col items-center gap-2 py-1">
 									<span className="text-sm text-muted-foreground">
-										{t("noTagsFound")}
+										{tags.length === 0
+											? "No tags created yet."
+											: "No tags found."}
 									</span>
-									<HandleTag />
 								</div>
 							</CommandEmpty>
 							<CommandGroup>
@@ -152,6 +148,15 @@ export function TagSelector({
 									);
 								})}
 							</CommandGroup>
+							<div className="flex items-center justify-center p-2 border-t">
+								<HandleTag
+									onCreated={(tagId) => {
+										if (!selectedTags.includes(tagId)) {
+											onTagsChange([...selectedTags, tagId]);
+										}
+									}}
+								/>
+							</div>
 						</CommandList>
 					</Command>
 				</PopoverContent>

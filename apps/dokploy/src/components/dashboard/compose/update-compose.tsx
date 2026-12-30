@@ -1,21 +1,20 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { PenBoxIcon } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { Button } from "@/components/ui/button";
+import { AlertBlock } from "~/components/shared/alert-block";
+import { Button } from "~/components/ui/button";
 import {
 	Dialog,
 	DialogContent,
-	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
+} from "~/components/ui/dialog";
 import {
 	Form,
 	FormControl,
@@ -23,31 +22,25 @@ import {
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { api } from "@/utils/api";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
+import { Textarea } from "~/components/ui/textarea";
+import { api } from "~/utils/api";
 
-const createUpdateComposeSchema = (
-	t: ReturnType<typeof useTranslations<"composeGeneral">>,
-) =>
-	z.object({
-		name: z.string().min(1, {
-			message: t("editCompose.validation.nameRequired"),
-		}),
-		description: z.string().optional(),
-	});
+const updateComposeSchema = z.object({
+	name: z.string().min(1, {
+		message: "Name is required",
+	}),
+	description: z.string().optional(),
+});
 
-type UpdateComposeForm = z.infer<ReturnType<typeof createUpdateComposeSchema>>;
+type UpdateCompose = z.infer<typeof updateComposeSchema>;
 
 interface Props {
 	composeId: string;
 }
 
 export const UpdateCompose = ({ composeId }: Props) => {
-	const t = useTranslations("composeGeneral");
-	const updateComposeSchema = useMemo(() => createUpdateComposeSchema(t), [t]);
-
 	const [isOpen, setIsOpen] = useState(false);
 	const utils = api.useUtils();
 	const { mutateAsync, error, isError, isPending } =
@@ -60,7 +53,7 @@ export const UpdateCompose = ({ composeId }: Props) => {
 			enabled: !!composeId,
 		},
 	);
-	const form = useForm<UpdateComposeForm>({
+	const form = useForm<UpdateCompose>({
 		defaultValues: {
 			description: data?.description ?? "",
 			name: data?.name ?? "",
@@ -76,22 +69,23 @@ export const UpdateCompose = ({ composeId }: Props) => {
 		}
 	}, [data, form, form.reset]);
 
-	const onSubmit = async (formData: UpdateComposeForm) => {
+	const onSubmit = async (formData: UpdateCompose) => {
 		await mutateAsync({
 			name: formData.name,
 			composeId: composeId,
 			description: formData.description || "",
 		})
 			.then(() => {
-				toast.success(t("editCompose.toastSuccess"));
+				toast.success("Compose updated successfully");
 				utils.compose.one.invalidate({
 					composeId: composeId,
 				});
 				setIsOpen(false);
 			})
 			.catch(() => {
-				toast.error(t("editCompose.toastError"));
-			});
+				toast.error("Error updating the Compose");
+			})
+			.finally(() => {});
 	};
 
 	return (
@@ -99,18 +93,16 @@ export const UpdateCompose = ({ composeId }: Props) => {
 			<DialogTrigger asChild>
 				<Button
 					variant="ghost"
-					size="icon"
-					className="group hover:bg-blue-500/10 "
+					size="icon-sm"
+					className="size-8 text-muted-foreground"
+					aria-label="Edit compose"
 				>
-					<PenBoxIcon className="size-3.5  text-primary group-hover:text-blue-500" />
+					<PenBoxIcon className="size-3.5" />
 				</Button>
 			</DialogTrigger>
 			<DialogContent className="sm:max-w-lg">
 				<DialogHeader>
-					<DialogTitle>{t("editCompose.dialogTitle")}</DialogTitle>
-					<DialogDescription>
-						{t("editCompose.dialogDescription")}
-					</DialogDescription>
+					<DialogTitle>Edit compose</DialogTitle>
 				</DialogHeader>
 				{isError && <AlertBlock type="error">{error?.message}</AlertBlock>}
 
@@ -127,12 +119,9 @@ export const UpdateCompose = ({ composeId }: Props) => {
 									name="name"
 									render={({ field }) => (
 										<FormItem>
-											<FormLabel>{t("editCompose.nameLabel")}</FormLabel>
+											<FormLabel>Name</FormLabel>
 											<FormControl>
-												<Input
-													placeholder={t("editCompose.namePlaceholder")}
-													{...field}
-												/>
+												<Input placeholder="Name" {...field} />
 											</FormControl>
 
 											<FormMessage />
@@ -144,10 +133,12 @@ export const UpdateCompose = ({ composeId }: Props) => {
 									name="description"
 									render={({ field }) => (
 										<FormItem>
-											<FormLabel>{t("editCompose.descriptionLabel")}</FormLabel>
+											<FormLabel>
+												<DeployBoxText text={"Description"} />
+											</FormLabel>
 											<FormControl>
 												<Textarea
-													placeholder={t("editCompose.descriptionPlaceholder")}
+													placeholder="Optional"
 													className="resize-none"
 													{...field}
 												/>
@@ -159,11 +150,18 @@ export const UpdateCompose = ({ composeId }: Props) => {
 								/>
 								<DialogFooter>
 									<Button
+										type="button"
+										variant="secondary"
+										onClick={() => setIsOpen(false)}
+									>
+										<DeployBoxText text={"Cancel"} />
+									</Button>
+									<Button
 										isLoading={isPending}
 										form="hook-form-update-compose"
 										type="submit"
 									>
-										{t("editCompose.submit")}
+										<DeployBoxText text={"Save"} />
 									</Button>
 								</DialogFooter>
 							</form>

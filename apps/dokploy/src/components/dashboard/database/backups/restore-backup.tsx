@@ -1,38 +1,36 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
-import copy from "copy-to-clipboard";
 import debounce from "lodash/debounce";
 import {
+	ArchiveRestore,
 	CheckIcon,
 	ChevronsUpDown,
-	Copy,
-	DatabaseZap,
+	Lock,
 	RefreshCw,
 	RotateCcw,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { useCallback, useMemo, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { DrawerLogs } from "@/components/shared/drawer-logs";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { DrawerLogs } from "~/components/shared/drawer-logs";
+import { Button } from "~/components/ui/button";
 import {
 	Command,
 	CommandEmpty,
 	CommandGroup,
 	CommandInput,
 	CommandItem,
-} from "@/components/ui/command";
+	CommandList,
+} from "~/components/ui/command";
 import {
 	Dialog,
 	DialogContent,
-	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
+} from "~/components/ui/dialog";
 import {
 	Form,
 	FormControl,
@@ -40,29 +38,22 @@ import {
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
 import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
-} from "@/components/ui/popover";
-import { ScrollArea } from "@/components/ui/scroll-area";
+} from "~/components/ui/popover";
 import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@/components/ui/select";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipProvider,
-	TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
-import { api } from "@/utils/api";
+} from "~/components/ui/select";
+import { cn } from "~/lib/utils";
+import { api } from "~/utils/api";
 import type { ServiceType } from "../../application/advanced/show-resources";
 import { type LogLine, parseLogs } from "../../docker/logs/utils";
 
@@ -75,133 +66,133 @@ interface Props {
 	databaseType?: DatabaseType;
 	serverId?: string | null;
 	backupType?: "database" | "compose";
+	defaultDatabase?: string;
+	trigger?: React.ReactNode;
 }
 
-const DEFAULT_BYTE_UNITS = ["Bytes", "KB", "MB", "GB", "TB"] as const;
+const RestoreBackupSchema = z
+	.object({
+		destinationId: z.string().min(1, {
+			message: "Destination is required",
+		}),
+		backupFile: z.string().min(1, {
+			message: "Backup file is required",
+		}),
+		databaseName: z.string().min(1, {
+			message: "Database name is required",
+		}),
+		databaseType: z
+			.enum(["postgres", "mariadb", "mysql", "mongo", "web-server", "libsql"])
+			.optional(),
+		backupType: z.enum(["database", "compose"]).default("database"),
+		metadata: z
+			.object({
+				postgres: z
+					.object({
+						databaseUser: z.string({ error: "Database user is required" }),
+					})
+					.optional(),
+				mariadb: z
+					.object({
+						databaseUser: z.string({ error: "Database user is required" }),
+						databasePassword: z.string({
+							error: "Database password is required",
+						}),
+					})
+					.optional(),
+				mongo: z
+					.object({
+						databaseUser: z.string({ error: "Database user is required" }),
+						databasePassword: z.string({
+							error: "Database password is required",
+						}),
+					})
+					.optional(),
+				mysql: z
+					.object({
+						databaseRootPassword: z.string({
+							error: "Root password is required",
+						}),
+					})
+					.optional(),
+				serviceName: z.string().optional(),
+			})
+			.optional(),
+	})
+	.superRefine((data, ctx) => {
+		if (data.backupType === "compose" && !data.databaseType) {
+			ctx.addIssue({
+				code: z.ZodIssueCode.custom,
+				message: "Database type is required for compose backups",
+				path: ["databaseType"],
+			});
+		}
 
-const createRestoreBackupSchema = (tVal: (key: string) => string) =>
-	z
-		.object({
-			destinationId: z.string().min(1, {
-				message: tVal("destinationRequired"),
-			}),
-			backupFile: z.string().min(1, {
-				message: tVal("backupFileRequired"),
-			}),
-			databaseName: z.string().min(1, {
-				message: tVal("databaseNameRequired"),
-			}),
-			databaseType: z
-				.enum(["postgres", "mariadb", "mysql", "mongo", "web-server"])
-				.optional(),
-			backupType: z.enum(["database", "compose"]).default("database"),
-			metadata: z
-				.object({
-					postgres: z
-						.object({
-							databaseUser: z.string(),
-						})
-						.optional(),
-					mariadb: z
-						.object({
-							databaseUser: z.string(),
-							databasePassword: z.string(),
-						})
-						.optional(),
-					mongo: z
-						.object({
-							databaseUser: z.string(),
-							databasePassword: z.string(),
-						})
-						.optional(),
-					mysql: z
-						.object({
-							databaseRootPassword: z.string(),
-						})
-						.optional(),
-					serviceName: z.string().optional(),
-				})
-				.optional(),
-		})
-		.superRefine((data, ctx) => {
-			if (data.backupType === "compose" && !data.databaseType) {
-				ctx.addIssue({
-					code: z.ZodIssueCode.custom,
-					message: tVal("databaseTypeRequiredCompose"),
-					path: ["databaseType"],
-				});
-			}
+		if (data.backupType === "compose" && !data.metadata?.serviceName) {
+			ctx.addIssue({
+				code: z.ZodIssueCode.custom,
+				message: "Service name is required for compose backups",
+				path: ["metadata", "serviceName"],
+			});
+		}
 
-			if (data.backupType === "compose" && !data.metadata?.serviceName) {
-				ctx.addIssue({
-					code: z.ZodIssueCode.custom,
-					message: tVal("serviceNameRequiredCompose"),
-					path: ["metadata", "serviceName"],
-				});
-			}
-
-			if (data.backupType === "compose" && data.databaseType) {
-				if (data.databaseType === "postgres") {
-					if (!data.metadata?.postgres?.databaseUser) {
-						ctx.addIssue({
-							code: z.ZodIssueCode.custom,
-							message: tVal("postgresUserRequired"),
-							path: ["metadata", "postgres", "databaseUser"],
-						});
-					}
-				} else if (data.databaseType === "mariadb") {
-					if (!data.metadata?.mariadb?.databaseUser) {
-						ctx.addIssue({
-							code: z.ZodIssueCode.custom,
-							message: tVal("mariadbUserRequired"),
-							path: ["metadata", "mariadb", "databaseUser"],
-						});
-					}
-					if (!data.metadata?.mariadb?.databasePassword) {
-						ctx.addIssue({
-							code: z.ZodIssueCode.custom,
-							message: tVal("mariadbPasswordRequired"),
-							path: ["metadata", "mariadb", "databasePassword"],
-						});
-					}
-				} else if (data.databaseType === "mongo") {
-					if (!data.metadata?.mongo?.databaseUser) {
-						ctx.addIssue({
-							code: z.ZodIssueCode.custom,
-							message: tVal("mongoUserRequired"),
-							path: ["metadata", "mongo", "databaseUser"],
-						});
-					}
-					if (!data.metadata?.mongo?.databasePassword) {
-						ctx.addIssue({
-							code: z.ZodIssueCode.custom,
-							message: tVal("mongoPasswordRequired"),
-							path: ["metadata", "mongo", "databasePassword"],
-						});
-					}
-				} else if (data.databaseType === "mysql") {
-					if (!data.metadata?.mysql?.databaseRootPassword) {
-						ctx.addIssue({
-							code: z.ZodIssueCode.custom,
-							message: tVal("mysqlRootPasswordRequired"),
-							path: ["metadata", "mysql", "databaseRootPassword"],
-						});
-					}
+		if (data.backupType === "compose" && data.databaseType) {
+			if (data.databaseType === "postgres") {
+				if (!data.metadata?.postgres?.databaseUser) {
+					ctx.addIssue({
+						code: z.ZodIssueCode.custom,
+						message: "Database user is required for PostgreSQL",
+						path: ["metadata", "postgres", "databaseUser"],
+					});
+				}
+			} else if (data.databaseType === "mariadb") {
+				if (!data.metadata?.mariadb?.databaseUser) {
+					ctx.addIssue({
+						code: z.ZodIssueCode.custom,
+						message: "Database user is required for MariaDB",
+						path: ["metadata", "mariadb", "databaseUser"],
+					});
+				}
+				if (!data.metadata?.mariadb?.databasePassword) {
+					ctx.addIssue({
+						code: z.ZodIssueCode.custom,
+						message: "Database password is required for MariaDB",
+						path: ["metadata", "mariadb", "databasePassword"],
+					});
+				}
+			} else if (data.databaseType === "mongo") {
+				if (!data.metadata?.mongo?.databaseUser) {
+					ctx.addIssue({
+						code: z.ZodIssueCode.custom,
+						message: "Database user is required for MongoDB",
+						path: ["metadata", "mongo", "databaseUser"],
+					});
+				}
+				if (!data.metadata?.mongo?.databasePassword) {
+					ctx.addIssue({
+						code: z.ZodIssueCode.custom,
+						message: "Database password is required for MongoDB",
+						path: ["metadata", "mongo", "databasePassword"],
+					});
+				}
+			} else if (data.databaseType === "mysql") {
+				if (!data.metadata?.mysql?.databaseRootPassword) {
+					ctx.addIssue({
+						code: z.ZodIssueCode.custom,
+						message: "Root password is required for MySQL",
+						path: ["metadata", "mysql", "databaseRootPassword"],
+					});
 				}
 			}
-		});
+		}
+	});
 
-export const formatBytes = (
-	bytes: number,
-	units: readonly string[] = DEFAULT_BYTE_UNITS,
-): string => {
-	if (bytes === 0) return `0 ${units[0]}`;
+export const formatBytes = (bytes: number): string => {
+	if (bytes === 0) return "0 Bytes";
 	const k = 1024;
-	const i = Math.min(
-		Math.floor(Math.log(bytes) / Math.log(k)),
-		units.length - 1,
-	);
-	return `${Number.parseFloat((bytes / k ** i).toFixed(2))} ${units[i]}`;
+	const sizes = ["Bytes", "KB", "MB", "GB", "TB"];
+	const i = Math.floor(Math.log(bytes) / Math.log(k));
+	return `${Number.parseFloat((bytes / k ** i).toFixed(2))} ${sizes[i]}`;
 };
 
 export const RestoreBackup = ({
@@ -209,41 +200,36 @@ export const RestoreBackup = ({
 	databaseType,
 	serverId,
 	backupType = "database",
+	defaultDatabase,
+	trigger,
 }: Props) => {
-	const t = useTranslations("databaseBackups.restore");
-	const tVal = useTranslations("databaseBackups.validation");
-	const restoreSchema = useMemo(() => createRestoreBackupSchema(tVal), [tVal]);
-	const formatSize = useCallback(
-		(bytes: number) =>
-			formatBytes(bytes, [
-				t("unitBytes"),
-				t("unitKb"),
-				t("unitMb"),
-				t("unitGb"),
-				t("unitTb"),
-			]),
-		[t],
-	);
 	const [isOpen, setIsOpen] = useState(false);
+	const [destinationPickerOpen, setDestinationPickerOpen] = useState(false);
+	const [filePickerOpen, setFilePickerOpen] = useState(false);
 	const [search, setSearch] = useState("");
 	const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
 
-	const { data: destinations = [] } = api.destination.all.useQuery();
+	const { data: destinations = [] } = api.destination.backupOptions.useQuery();
 
 	const form = useForm({
 		defaultValues: {
 			destinationId: "",
 			backupFile: "",
-			databaseName: databaseType === "web-server" ? "dokploy" : "",
+			databaseName:
+				databaseType === "web-server"
+					? "dokploy"
+					: databaseType === "libsql"
+						? "iku.db"
+						: (defaultDatabase ?? ""),
 			databaseType:
 				backupType === "compose" ? ("postgres" as DatabaseType) : databaseType,
 			backupType: backupType,
 			metadata: {},
 		},
-		resolver: zodResolver(restoreSchema),
+		resolver: zodResolver(RestoreBackupSchema),
 	});
 
-	const destionationId = form.watch("destinationId");
+	const destinationId = form.watch("destinationId");
 	const currentDatabaseType = form.watch("databaseType");
 	const metadata = form.watch("metadata");
 
@@ -258,18 +244,19 @@ export const RestoreBackup = ({
 
 	const { data: files = [], isPending } = api.backup.listBackupFiles.useQuery(
 		{
-			destinationId: destionationId,
+			destinationId: destinationId,
 			search: debouncedSearchTerm,
 			serverId: serverId ?? "",
 		},
 		{
-			enabled: isOpen && !!destionationId,
+			enabled: isOpen && !!destinationId,
 		},
 	);
 
 	const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 	const [filteredLogs, setFilteredLogs] = useState<LogLine[]>([]);
 	const [isDeploying, setIsDeploying] = useState(false);
+	const ensureVerified = api.sensitiveAction.ensureVerified.useMutation();
 
 	api.backup.restoreBackupWithLogs.useSubscription(
 		{
@@ -294,17 +281,22 @@ export const RestoreBackup = ({
 				const parsedLogs = parseLogs(log);
 				setFilteredLogs((prev) => [...prev, ...parsedLogs]);
 			},
-			onError() {
+			onError(error) {
+				console.error("Restore logs error:", error);
 				setIsDeploying(false);
 			},
 		},
 	);
 
-	const onSubmit = async (
-		data: z.infer<ReturnType<typeof createRestoreBackupSchema>>,
-	) => {
+	const onSubmit = async (data: z.infer<typeof RestoreBackupSchema>) => {
 		if (backupType === "compose" && !data.databaseType) {
-			toast.error(t("toastSelectDatabaseType"));
+			toast.error("Please select a database type");
+			return;
+		}
+		try {
+			await ensureVerified.mutateAsync();
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : "Restore cancelled");
 			return;
 		}
 		setIsDeploying(true);
@@ -330,39 +322,42 @@ export const RestoreBackup = ({
 	return (
 		<Dialog open={isOpen} onOpenChange={setIsOpen}>
 			<DialogTrigger asChild>
-				<Button variant="outline">
-					<RotateCcw className="mr-2 size-4" />
-					{t("trigger")}
-				</Button>
+				{trigger ?? (
+					<Button variant="outline" size="sm">
+						<RotateCcw className="size-3.5" />
+						<DeployBoxText text={"Restore"} />
+					</Button>
+				)}
 			</DialogTrigger>
-			<DialogContent className="sm:max-w-lg">
+			<DialogContent className="sm:max-w-xl">
 				<DialogHeader>
-					<DialogTitle className="flex items-center">
-						<RotateCcw className="mr-2 size-4" />
-						{t("title")}
-					</DialogTitle>
-					<DialogDescription>{t("description")}</DialogDescription>
+					<DialogTitle>Restore backup</DialogTitle>
 				</DialogHeader>
 
 				<Form {...form}>
 					<form
 						id="hook-form-restore-backup"
 						onSubmit={form.handleSubmit(onSubmit)}
-						className="grid w-full gap-4"
+						className="grid w-full min-w-0 grid-cols-1 gap-4"
 					>
 						<FormField
 							control={form.control}
 							name="destinationId"
 							render={({ field }) => (
 								<FormItem className="">
-									<FormLabel>{t("destination")}</FormLabel>
-									<Popover>
+									<FormLabel>
+										<DeployBoxText text={"Destination"} />
+									</FormLabel>
+									<Popover
+										open={destinationPickerOpen}
+										onOpenChange={setDestinationPickerOpen}
+									>
 										<PopoverTrigger asChild>
 											<FormControl>
 												<Button
 													variant="outline"
 													className={cn(
-														"w-full justify-between !bg-input",
+														"w-full justify-between",
 														!field.value && "text-muted-foreground",
 													)}
 												>
@@ -370,7 +365,7 @@ export const RestoreBackup = ({
 														? destinations.find(
 																(d) => d.destinationId === field.value,
 															)?.name
-														: t("selectDestination")}
+														: "Select a destination"}
 													<ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
 												</Button>
 											</FormControl>
@@ -378,11 +373,11 @@ export const RestoreBackup = ({
 										<PopoverContent className="p-0" align="start">
 											<Command>
 												<CommandInput
-													placeholder={t("searchDestinationsPlaceholder")}
+													placeholder="Search destinations..."
 													className="h-9"
 												/>
-												<CommandEmpty>{t("noDestinationsFound")}</CommandEmpty>
-												<ScrollArea className="h-64">
+												<CommandEmpty>No destinations found.</CommandEmpty>
+												<CommandList className="max-h-64">
 													<CommandGroup>
 														{destinations.map((destination) => (
 															<CommandItem
@@ -393,6 +388,7 @@ export const RestoreBackup = ({
 																		"destinationId",
 																		destination.destinationId,
 																	);
+																	setDestinationPickerOpen(false);
 																}}
 															>
 																{destination.name}
@@ -407,7 +403,7 @@ export const RestoreBackup = ({
 															</CommandItem>
 														))}
 													</CommandGroup>
-												</ScrollArea>
+												</CommandList>
 											</Command>
 										</PopoverContent>
 									</Popover>
@@ -421,63 +417,54 @@ export const RestoreBackup = ({
 							name="backupFile"
 							render={({ field }) => (
 								<FormItem className="">
-									<FormLabel className="flex items-center justify-between">
-										{t("searchBackupFiles")}
-										{field.value && (
-											<Badge variant="outline" className="truncate">
-												{field.value}
-												<Copy
-													className="ml-2 size-4 cursor-pointer"
-													onClick={(e) => {
-														e.stopPropagation();
-														e.preventDefault();
-														copy(field.value);
-														toast.success(t("backupFileCopied"));
-													}}
-												/>
-											</Badge>
-										)}
-									</FormLabel>
-									<Popover modal>
+									<FormLabel>Backup file</FormLabel>
+									<Popover
+										modal
+										open={filePickerOpen}
+										onOpenChange={setFilePickerOpen}
+									>
 										<PopoverTrigger asChild>
 											<FormControl>
 												<Button
 													variant="outline"
 													className={cn(
-														"w-full justify-between !bg-input",
+														"w-full justify-between",
 														!field.value && "text-muted-foreground",
 													)}
 												>
-													<span className="truncate text-left flex-1 w-52">
-														{field.value || t("searchSelectBackupPlaceholder")}
+													<span className="min-w-0 flex-1 truncate text-left">
+														{field.value || "Search a backup file"}
 													</span>
 													<ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
 												</Button>
 											</FormControl>
 										</PopoverTrigger>
-										<PopoverContent className="p-0" align="start">
+										<PopoverContent
+											className="w-[var(--radix-popover-trigger-width)] p-0"
+											align="start"
+										>
 											<Command>
 												<CommandInput
-													placeholder={t("searchBackupFilesPlaceholder")}
+													placeholder="Search backup files..."
 													value={search}
 													onValueChange={handleSearchChange}
 													className="h-9"
 												/>
 												{isPending ? (
-													<div className="py-6 text-center text-sm">
-														{t("loadingBackupFiles")}
+													<div className="py-6 text-center text-sm text-muted-foreground">
+														<DeployBoxText text={"Loading…"} />
 													</div>
 												) : files.length === 0 && search ? (
 													<div className="py-6 text-center text-sm text-muted-foreground">
-														{t("noBackupFilesForQuery", { query: search })}
+														No files match "{search}"
 													</div>
 												) : files.length === 0 ? (
 													<div className="py-6 text-center text-sm text-muted-foreground">
-														{t("noBackupFilesAvailable")}
+														No backups in this destination
 													</div>
 												) : (
-													<ScrollArea className="h-64">
-														<CommandGroup className="w-96">
+													<CommandList className="max-h-64">
+														<CommandGroup className="w-full">
 															{files?.map((file) => (
 																<CommandItem
 																	value={file.Path}
@@ -490,43 +477,38 @@ export const RestoreBackup = ({
 																		} else {
 																			setSearch(file.Path);
 																			setDebouncedSearchTerm(file.Path);
+																			setFilePickerOpen(false);
 																		}
 																	}}
 																>
-																	<div className="flex w-full flex-col gap-1">
-																		<div className="flex w-full justify-between">
-																			<span className="font-medium">
+																	<div className="flex w-full flex-col gap-0.5">
+																		<div className="flex w-full items-start justify-between gap-2">
+																			<span className="min-w-0 flex-1 break-all">
+																				{file.Path.endsWith(".bin") && (
+																					<Lock className="mr-1.5 inline size-3.5 text-muted-foreground" />
+																				)}
 																				{file.Path}
 																			</span>
 
 																			<CheckIcon
 																				className={cn(
-																					"ml-auto h-4 w-4",
+																					"mt-0.5 h-4 w-4 shrink-0",
 																					file.Path === field.value
 																						? "opacity-100"
 																						: "opacity-0",
 																				)}
 																			/>
 																		</div>
-																		<div className="flex items-center gap-4 text-xs text-muted-foreground">
-																			<span>
-																				{t("sizeLabel")}:{" "}
-																				{formatSize(file.Size)}
-																			</span>
-																			{file.IsDir && (
-																				<span className="text-blue-500">
-																					{t("directory")}
-																				</span>
-																			)}
-																			{file.Hashes?.MD5 && (
-																				<span>MD5: {file.Hashes.MD5}</span>
-																			)}
-																		</div>
+																		<span className="text-xs text-muted-foreground">
+																			{file.IsDir
+																				? "Folder"
+																				: formatBytes(file.Size)}
+																		</span>
 																	</div>
 																</CommandItem>
 															))}
 														</CommandGroup>
-													</ScrollArea>
+													</CommandList>
 												)}
 											</Command>
 										</PopoverContent>
@@ -540,12 +522,15 @@ export const RestoreBackup = ({
 							name="databaseName"
 							render={({ field }) => (
 								<FormItem>
-									<FormLabel>{t("databaseName")}</FormLabel>
+									<FormLabel>Database name</FormLabel>
 									<FormControl>
 										<Input
-											placeholder={t("databaseNamePlaceholder")}
+											placeholder="postgres"
 											{...field}
-											disabled={databaseType === "web-server"}
+											disabled={
+												databaseType === "web-server" ||
+												databaseType === "libsql"
+											}
 										/>
 									</FormControl>
 									<FormMessage />
@@ -554,24 +539,25 @@ export const RestoreBackup = ({
 						/>
 
 						{backupType === "compose" && (
-							<>
+							<div className="grid gap-4 sm:grid-cols-2">
 								<FormField
 									control={form.control}
 									name="databaseType"
 									render={({ field }) => (
 										<FormItem>
-											<FormLabel>{t("databaseType")}</FormLabel>
+											<FormLabel>Database type</FormLabel>
 											<Select
 												value={field.value}
 												onValueChange={(value: DatabaseType) => {
 													field.onChange(value);
-													form.setValue("metadata", {});
+													form.setValue("metadata", {
+														serviceName:
+															form.getValues("metadata.serviceName") ?? "",
+													});
 												}}
 											>
 												<SelectTrigger>
-													<SelectValue
-														placeholder={t("selectDatabaseTypePlaceholder")}
-													/>
+													<SelectValue placeholder="Select database type" />
 												</SelectTrigger>
 												<SelectContent>
 													<SelectItem value="postgres">PostgreSQL</SelectItem>
@@ -590,17 +576,17 @@ export const RestoreBackup = ({
 									name="metadata.serviceName"
 									render={({ field }) => (
 										<FormItem className="w-full">
-											<FormLabel>{t("serviceName")}</FormLabel>
+											<FormLabel>
+												<DeployBoxText text={"Service"} />
+											</FormLabel>
 											<div className="flex gap-2">
 												<Select
 													onValueChange={field.onChange}
-													value={field.value || undefined}
+													value={field.value ?? ""}
 												>
 													<FormControl>
 														<SelectTrigger>
-															<SelectValue
-																placeholder={t("selectServiceNamePlaceholder")}
-															/>
+															<SelectValue placeholder="Select a service" />
 														</SelectTrigger>
 													</FormControl>
 
@@ -615,65 +601,28 @@ export const RestoreBackup = ({
 														))}
 														{(!services || services.length === 0) && (
 															<SelectItem value="none" disabled>
-																{t("emptyServices")}
+																<DeployBoxText text={"Empty"} />
 															</SelectItem>
 														)}
 													</SelectContent>
 												</Select>
-												<TooltipProvider delayDuration={0}>
-													<Tooltip>
-														<TooltipTrigger asChild>
-															<Button
-																variant="secondary"
-																type="button"
-																isLoading={isLoadingServices}
-																onClick={() => {
-																	if (cacheType === "fetch") {
-																		refetchServices();
-																	} else {
-																		setCacheType("fetch");
-																	}
-																}}
-															>
-																<RefreshCw className="size-4 text-muted-foreground" />
-															</Button>
-														</TooltipTrigger>
-														<TooltipContent
-															side="left"
-															sideOffset={5}
-															className="max-w-[10rem]"
-														>
-															<p>{t("tooltipFetch")}</p>
-														</TooltipContent>
-													</Tooltip>
-												</TooltipProvider>
-												<TooltipProvider delayDuration={0}>
-													<Tooltip>
-														<TooltipTrigger asChild>
-															<Button
-																variant="secondary"
-																type="button"
-																isLoading={isLoadingServices}
-																onClick={() => {
-																	if (cacheType === "cache") {
-																		refetchServices();
-																	} else {
-																		setCacheType("cache");
-																	}
-																}}
-															>
-																<DatabaseZap className="size-4 text-muted-foreground" />
-															</Button>
-														</TooltipTrigger>
-														<TooltipContent
-															side="left"
-															sideOffset={5}
-															className="max-w-[10rem]"
-														>
-															<p>{t("tooltipCache")}</p>
-														</TooltipContent>
-													</Tooltip>
-												</TooltipProvider>
+												<Button
+													variant="outline"
+													size="icon"
+													type="button"
+													className="shrink-0"
+													title="Clone the repository and reload services"
+													isLoading={isLoadingServices}
+													onClick={() => {
+														if (cacheType === "fetch") {
+															refetchServices();
+														} else {
+															setCacheType("fetch");
+														}
+													}}
+												>
+													<RefreshCw className="size-4 text-muted-foreground" />
+												</Button>
 											</div>
 
 											<FormMessage />
@@ -687,11 +636,14 @@ export const RestoreBackup = ({
 										name="metadata.postgres.databaseUser"
 										render={({ field }) => (
 											<FormItem>
-												<FormLabel>{t("databaseUser")}</FormLabel>
+												<FormLabel>
+													<DeployBoxText text={"User"} />
+												</FormLabel>
 												<FormControl>
 													<Input
-														placeholder={t("databaseUserPlaceholder")}
+														placeholder="postgres"
 														{...field}
+														value={field.value ?? ""}
 													/>
 												</FormControl>
 												<FormMessage />
@@ -707,11 +659,14 @@ export const RestoreBackup = ({
 											name="metadata.mariadb.databaseUser"
 											render={({ field }) => (
 												<FormItem>
-													<FormLabel>{t("databaseUser")}</FormLabel>
+													<FormLabel>
+														<DeployBoxText text={"User"} />
+													</FormLabel>
 													<FormControl>
 														<Input
-															placeholder={t("databaseUserPlaceholder")}
+															placeholder="postgres"
 															{...field}
+															value={field.value ?? ""}
 														/>
 													</FormControl>
 													<FormMessage />
@@ -723,12 +678,15 @@ export const RestoreBackup = ({
 											name="metadata.mariadb.databasePassword"
 											render={({ field }) => (
 												<FormItem>
-													<FormLabel>{t("databasePassword")}</FormLabel>
+													<FormLabel>
+														<DeployBoxText text={"Password"} />
+													</FormLabel>
 													<FormControl>
 														<Input
 															type="password"
-															placeholder={t("databasePasswordPlaceholder")}
+															placeholder="************"
 															{...field}
+															value={field.value ?? ""}
 														/>
 													</FormControl>
 													<FormMessage />
@@ -745,11 +703,14 @@ export const RestoreBackup = ({
 											name="metadata.mongo.databaseUser"
 											render={({ field }) => (
 												<FormItem>
-													<FormLabel>{t("databaseUser")}</FormLabel>
+													<FormLabel>
+														<DeployBoxText text={"User"} />
+													</FormLabel>
 													<FormControl>
 														<Input
-															placeholder={t("databaseUserPlaceholder")}
+															placeholder="postgres"
 															{...field}
+															value={field.value ?? ""}
 														/>
 													</FormControl>
 													<FormMessage />
@@ -761,12 +722,15 @@ export const RestoreBackup = ({
 											name="metadata.mongo.databasePassword"
 											render={({ field }) => (
 												<FormItem>
-													<FormLabel>{t("databasePassword")}</FormLabel>
+													<FormLabel>
+														<DeployBoxText text={"Password"} />
+													</FormLabel>
 													<FormControl>
 														<Input
 															type="password"
-															placeholder={t("databasePasswordPlaceholder")}
+															placeholder="************"
 															{...field}
+															value={field.value ?? ""}
 														/>
 													</FormControl>
 													<FormMessage />
@@ -782,12 +746,15 @@ export const RestoreBackup = ({
 										name="metadata.mysql.databaseRootPassword"
 										render={({ field }) => (
 											<FormItem>
-												<FormLabel>{t("rootPassword")}</FormLabel>
+												<FormLabel>
+													<DeployBoxText text={"Root password"} />
+												</FormLabel>
 												<FormControl>
 													<Input
 														type="password"
-														placeholder={t("rootPasswordPlaceholder")}
+														placeholder="************"
 														{...field}
+														value={field.value ?? ""}
 													/>
 												</FormControl>
 												<FormMessage />
@@ -795,32 +762,37 @@ export const RestoreBackup = ({
 										)}
 									/>
 								)}
-							</>
+							</div>
 						)}
 
 						<DialogFooter>
 							<Button
+								variant="secondary"
+								type="button"
+								onClick={() => setIsOpen(false)}
+							>
+								<DeployBoxText text={"Cancel"} />
+							</Button>
+							<Button
 								isLoading={isDeploying}
 								form="hook-form-restore-backup"
 								type="submit"
-								// disabled={
-								// 	!form.watch("backupFile") ||
-								// 	(backupType === "compose" && !form.watch("databaseType"))
-								// }
+								disabled={!form.watch("backupFile")}
 							>
-								{t("restore")}
+								<ArchiveRestore />
+								<DeployBoxText text={"Restore"} />
 							</Button>
 						</DialogFooter>
 					</form>
 				</Form>
 
 				<DrawerLogs
+					title="Restore logs"
 					isOpen={isDrawerOpen}
 					onClose={() => {
 						setIsDrawerOpen(false);
 						setFilteredLogs([]);
 						setIsDeploying(false);
-						// refetch();
 					}}
 					filteredLogs={filteredLogs}
 				/>

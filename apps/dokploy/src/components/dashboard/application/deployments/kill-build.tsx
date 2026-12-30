@@ -1,5 +1,4 @@
-import { Scissors } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { L as DeployBoxText } from "~/i18n/provider";
 import { toast } from "sonner";
 import {
 	AlertDialog,
@@ -11,18 +10,16 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 	AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { api } from "@/utils/api";
+} from "~/components/ui/alert-dialog";
+import { api } from "~/utils/api";
 
 interface Props {
 	id: string;
 	type: "application" | "compose";
+	children: React.ReactNode;
 }
 
-export const KillBuild = ({ id, type }: Props) => {
-	const t = useTranslations("applicationDeployments");
-	const tCommon = useTranslations("common");
+export const KillBuild = ({ id, type, children }: Props) => {
 	const { mutateAsync, isPending } =
 		type === "application"
 			? api.application.killBuild.useMutation()
@@ -30,21 +27,20 @@ export const KillBuild = ({ id, type }: Props) => {
 
 	return (
 		<AlertDialog>
-			<AlertDialogTrigger asChild>
-				<Button variant="outline" className="w-fit" isLoading={isPending}>
-					{t("killBuild.trigger")}
-					<Scissors className="size-4" />
-				</Button>
-			</AlertDialogTrigger>
+			<AlertDialogTrigger asChild>{children}</AlertDialogTrigger>
 			<AlertDialogContent>
 				<AlertDialogHeader>
-					<AlertDialogTitle>{t("killBuild.title")}</AlertDialogTitle>
+					<AlertDialogTitle>
+						<DeployBoxText text={"Are you sure to kill the build?"} />
+					</AlertDialogTitle>
 					<AlertDialogDescription>
-						{t("killBuild.description")}
+						<DeployBoxText text={"This will kill the build process"} />
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				<AlertDialogFooter>
-					<AlertDialogCancel>{tCommon("cancel")}</AlertDialogCancel>
+					<AlertDialogCancel>
+						<DeployBoxText text={"Cancel"} />
+					</AlertDialogCancel>
 					<AlertDialogAction
 						onClick={async () => {
 							await mutateAsync({
@@ -52,14 +48,14 @@ export const KillBuild = ({ id, type }: Props) => {
 								composeId: id || "",
 							})
 								.then(() => {
-									toast.success(t("killBuild.success"));
+									toast.success("Build killed successfully");
 								})
 								.catch((err) => {
 									toast.error(err.message);
 								});
 						}}
 					>
-						{tCommon("confirm")}
+						<DeployBoxText text={"Confirm"} />
 					</AlertDialogAction>
 				</AlertDialogFooter>
 			</AlertDialogContent>

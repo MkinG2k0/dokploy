@@ -1,42 +1,31 @@
+import { L as DeployBoxText } from "~/i18n/provider";
+import { Link } from "@tanstack/react-router";
 import {
 	ClipboardList,
-	Database,
 	DatabaseBackup,
 	Play,
+	Plus,
 	Trash2,
 } from "lucide-react";
-import Link from "next/link";
-import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
+import { DialogAction } from "~/components/shared/dialog-action";
 import {
-	MariadbIcon,
-	MongodbIcon,
-	MysqlIcon,
-	PostgresqlIcon,
-} from "@/components/icons/data-tools-icons";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { DialogAction } from "@/components/shared/dialog-action";
-import { Button } from "@/components/ui/button";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipProvider,
-	TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
-import { api } from "@/utils/api";
+	EmptyState,
+	ListLoader,
+	Row,
+	RowList,
+	StatusPill,
+} from "~/components/shared/list-states";
+import { Button } from "~/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
+import { api } from "~/utils/api";
 import type { ServiceType } from "../../application/advanced/show-resources";
 import { ShowDeploymentsModal } from "../../application/deployments/show-deployments-modal";
+import { BackupLog } from "./backup-log";
 import { HandleBackup } from "./handle-backup";
 import { RestoreBackup } from "./restore-backup";
+import { ShowBackupFiles } from "./show-backup-files";
 
 interface Props {
 	id: string;
@@ -48,28 +37,30 @@ export const ShowBackups = ({
 	databaseType,
 	backupType = "database",
 }: Props) => {
-	const t = useTranslations("databaseBackups.show");
 	const [activeManualBackup, setActiveManualBackup] = useState<
 		string | undefined
 	>();
 	const queryMap =
 		backupType === "database"
 			? {
-					postgres: () =>
-						api.postgres.one.useQuery({ postgresId: id }, { enabled: !!id }),
-					mysql: () =>
-						api.mysql.one.useQuery({ mysqlId: id }, { enabled: !!id }),
 					mariadb: () =>
 						api.mariadb.one.useQuery({ mariadbId: id }, { enabled: !!id }),
 					mongo: () =>
 						api.mongo.one.useQuery({ mongoId: id }, { enabled: !!id }),
+					mysql: () =>
+						api.mysql.one.useQuery({ mysqlId: id }, { enabled: !!id }),
+					postgres: () =>
+						api.postgres.one.useQuery({ postgresId: id }, { enabled: !!id }),
+					libsql: () =>
+						api.libsql.one.useQuery({ libsqlId: id }, { enabled: !!id }),
 					"web-server": () => api.user.getBackups.useQuery(),
 				}
 			: {
 					compose: () =>
 						api.compose.one.useQuery({ composeId: id }, { enabled: !!id }),
 				};
-	const { data } = api.destination.all.useQuery();
+	const { data: permissions } = api.user.getPermissions.useQuery();
+	const { data } = api.destination.backupOptions.useQuery();
 	const key = backupType === "database" ? databaseType : "compose";
 	const query = queryMap[key as keyof typeof queryMap];
 	const { data: postgres, refetch } = query
@@ -79,10 +70,11 @@ export const ShowBackups = ({
 	const mutationMap =
 		backupType === "database"
 			? {
-					postgres: api.backup.manualBackupPostgres.useMutation(),
-					mysql: api.backup.manualBackupMySql.useMutation(),
 					mariadb: api.backup.manualBackupMariadb.useMutation(),
 					mongo: api.backup.manualBackupMongo.useMutation(),
+					mysql: api.backup.manualBackupMySql.useMutation(),
+					postgres: api.backup.manualBackupPostgres.useMutation(),
+					libsql: api.backup.manualBackupLibsql.useMutation(),
 					"web-server": api.backup.manualBackupWebServer.useMutation(),
 				}
 			: {
@@ -98,278 +90,190 @@ export const ShowBackups = ({
 	const { mutateAsync: deleteBackup, isPending: isRemoving } =
 		api.backup.remove.useMutation();
 
-	return (
-		<Card className="bg-background">
-			<CardHeader className="flex flex-row justify-between gap-4  flex-wrap">
-				<div className="flex flex-col gap-0.5">
-					<CardTitle className="text-xl flex flex-row gap-2">
-						<Database className="size-6 text-muted-foreground" />
-						{t("title")}
-					</CardTitle>
-					<CardDescription>{t("description")}</CardDescription>
-				</div>
-
-				{postgres && postgres?.backups?.length > 0 && (
-					<div className="flex flex-col lg:flex-row gap-4 w-full lg:w-auto">
-						{databaseType !== "web-server" && (
-							<HandleBackup
-								id={id}
-								databaseType={databaseType}
-								backupType={backupType}
-								refetch={refetch}
-							/>
-						)}
-						<RestoreBackup
-							id={id}
-							databaseType={databaseType}
-							backupType={backupType}
-							serverId={"serverId" in postgres ? postgres.serverId : undefined}
-						/>
-					</div>
+	const serverId =
+		postgres && "serverId" in postgres ? postgres.serverId : undefined;
+	const actions = (
+		<div className="flex items-center gap-2">
+			{permissions?.backup.restore && (
+				<RestoreBackup
+					id={id}
+					databaseType={databaseType}
+					backupType={backupType}
+					serverId={serverId}
+					defaultDatabase={
+						postgres && "databaseName" in postgres
+							? postgres.databaseName
+							: undefined
+					}
+				/>
+			)}
+			{(databaseType !== "web-server" || !postgres?.backups?.length) &&
+				permissions?.backup.create && (
+					<HandleBackup
+						id={id}
+						databaseType={databaseType}
+						defaultDatabase={
+							postgres && "databaseName" in postgres
+								? postgres.databaseName
+								: undefined
+						}
+						backupType={backupType}
+						refetch={refetch}
+					/>
 				)}
+		</div>
+	);
+
+	return (
+		<Card>
+			<CardHeader className="flex flex-row items-center justify-between gap-4">
+				<CardTitle>
+					<DeployBoxText text={"Backups"} />
+				</CardTitle>
+				{!!postgres?.backups?.length && actions}
 			</CardHeader>
-			<CardContent className="flex flex-col gap-4">
+			<CardContent>
+				{postgres && (
+					<BackupLog type="backup" serverId={serverId || undefined} />
+				)}
 				{data?.length === 0 ? (
-					<div className="flex flex-col items-center gap-3 min-h-[35vh] justify-center">
-						<DatabaseBackup className="size-8 text-muted-foreground" />
-						<span className="text-base text-muted-foreground text-center">
-							{t("noProviderBefore")}{" "}
+					<div className="flex items-center justify-between gap-3">
+						<p className="text-sm text-muted-foreground">
+							Backups need an S3 destination.
+						</p>
+						<Button asChild size="sm" variant="outline">
 							<Link
-								href="/dashboard/settings/destinations"
-								className="text-foreground"
+								to="/settings/$section"
+								params={{ section: "destinations" }}
 							>
-								{t("noProviderLink")}
-							</Link>{" "}
-							{t("noProviderAfter")}
-						</span>
+								<Plus />
+								Add destination
+							</Link>
+						</Button>
 					</div>
+				) : !postgres ? (
+					<ListLoader rows={2} />
+				) : !postgres.backups.length ? (
+					<EmptyState
+						icon={DatabaseBackup}
+						title="No backups"
+						description="Back up this database to S3 on a schedule."
+						action={actions}
+					/>
 				) : (
-					<div className="flex flex-col gap-4 w-full">
-						{postgres?.backups.length === 0 ? (
-							<div className="flex w-full flex-col items-center justify-center gap-3 pt-10">
-								<DatabaseBackup className="size-8 text-muted-foreground" />
-								<span className="text-base text-muted-foreground">
-									{t("noBackupsConfigured")}
-								</span>
-								<div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
-									<HandleBackup
-										id={id}
-										databaseType={databaseType}
-										backupType={backupType}
-										refetch={refetch}
-									/>
-									<RestoreBackup
-										id={id}
-										databaseType={databaseType}
-										backupType={backupType}
-										serverId={
-											"serverId" in postgres ? postgres.serverId : undefined
-										}
-									/>
-								</div>
-							</div>
-						) : (
-							<div className="flex flex-col pt-2 gap-4">
-								{backupType === "compose" && (
-									<AlertBlock title={t("composeAlertTitle")}>
-										{t("composeAlertBody")}
-									</AlertBlock>
-								)}
-								<div className="flex flex-col gap-6">
-									{postgres?.backups.map((backup) => {
-										const serverId =
-											"serverId" in postgres ? postgres.serverId : undefined;
-
-										return (
-											<div key={backup.backupId}>
-												<div className="flex w-full flex-col md:flex-row md:items-start justify-between gap-4 border rounded-lg p-4 hover:bg-muted/50 transition-colors">
-													<div className="flex flex-col w-full gap-4">
-														<div className="flex items-center gap-3">
-															{backup.backupType === "compose" && (
-																<div className="flex items-center justify-center size-10 rounded-lg">
-																	{backup.databaseType === "postgres" && (
-																		<PostgresqlIcon className="size-7" />
-																	)}
-																	{backup.databaseType === "mysql" && (
-																		<MysqlIcon className="size-7" />
-																	)}
-																	{backup.databaseType === "mariadb" && (
-																		<MariadbIcon className="size-7" />
-																	)}
-																	{backup.databaseType === "mongo" && (
-																		<MongodbIcon className="size-7" />
-																	)}
-																</div>
-															)}
-															<div className="flex flex-col gap-1">
-																{backup.backupType === "compose" && (
-																	<div className="flex items-center gap-2">
-																		<h3 className="font-medium">
-																			{backup.serviceName}
-																		</h3>
-																		<span className="px-1.5 py-0.5 rounded-full bg-muted text-xs font-medium capitalize">
-																			{backup.databaseType}
-																		</span>
-																	</div>
-																)}
-																<div className="flex items-center gap-2">
-																	<div
-																		className={cn(
-																			"size-1.5 rounded-full",
-																			backup.enabled
-																				? "bg-green-500"
-																				: "bg-red-500",
-																		)}
-																	/>
-																	<span className="text-xs text-muted-foreground">
-																		{backup.enabled
-																			? t("active")
-																			: t("inactive")}
-																	</span>
-																</div>
-															</div>
-														</div>
-
-														<div className="flex flex-wrap gap-x-8 gap-y-2">
-															<div className="min-w-[200px]">
-																<span className="text-sm font-medium text-muted-foreground">
-																	{t("destination")}
-																</span>
-																<p className="font-medium text-sm mt-0.5">
-																	{backup.destination.name}
-																</p>
-															</div>
-
-															<div className="min-w-[150px]">
-																<span className="text-sm font-medium text-muted-foreground">
-																	{t("database")}
-																</span>
-																<p className="font-medium text-sm mt-0.5">
-																	{backup.database}
-																</p>
-															</div>
-
-															<div className="min-w-[120px]">
-																<span className="text-sm font-medium text-muted-foreground">
-																	{t("schedule")}
-																</span>
-																<p className="font-medium text-sm mt-0.5">
-																	{backup.schedule}
-																</p>
-															</div>
-
-															<div className="min-w-[150px]">
-																<span className="text-sm font-medium text-muted-foreground">
-																	{t("prefixStorage")}
-																</span>
-																<p className="font-medium text-sm mt-0.5">
-																	{backup.prefix}
-																</p>
-															</div>
-
-															<div className="min-w-[100px]">
-																<span className="text-sm font-medium text-muted-foreground">
-																	{t("keepLatest")}
-																</span>
-																<p className="font-medium text-sm mt-0.5">
-																	{backup.keepLatestCount || t("keepLatestAll")}
-																</p>
-															</div>
-														</div>
-													</div>
-
-													<div className="flex flex-row md:flex-col gap-1.5">
-														<ShowDeploymentsModal
-															id={backup.backupId}
-															type="backup"
-															serverId={serverId || undefined}
-														>
-															<Button
-																variant="ghost"
-																size="icon"
-																className="size-8"
-															>
-																<ClipboardList className="size-4  transition-colors " />
-															</Button>
-														</ShowDeploymentsModal>
-														<TooltipProvider delayDuration={0}>
-															<Tooltip>
-																<TooltipTrigger asChild>
-																	<Button
-																		type="button"
-																		variant="ghost"
-																		size="icon"
-																		className="size-8"
-																		isLoading={
-																			isManualBackup &&
-																			activeManualBackup === backup.backupId
-																		}
-																		onClick={async () => {
-																			setActiveManualBackup(backup.backupId);
-																			await manualBackup({
-																				backupId: backup.backupId as string,
-																			})
-																				.then(async () => {
-																					toast.success(
-																						t("manualBackupSuccess"),
-																					);
-																				})
-																				.catch(() => {
-																					toast.error(t("manualBackupError"));
-																				});
-																			setActiveManualBackup(undefined);
-																		}}
-																	>
-																		<Play className="size-4 " />
-																	</Button>
-																</TooltipTrigger>
-																<TooltipContent>
-																	{t("manualBackupTooltip")}
-																</TooltipContent>
-															</Tooltip>
-														</TooltipProvider>
-
-														<HandleBackup
-															backupType={backup.backupType}
-															backupId={backup.backupId}
-															databaseType={backup.databaseType}
-															refetch={refetch}
-														/>
-														<DialogAction
-															title={t("deleteBackupTitle")}
-															description={t("deleteBackupDescription")}
-															type="destructive"
-															onClick={async () => {
-																await deleteBackup({
-																	backupId: backup.backupId,
-																})
-																	.then(() => {
-																		refetch();
-																		toast.success(t("deleteSuccess"));
-																	})
-																	.catch(() => {
-																		toast.error(t("deleteError"));
-																	});
-															}}
-														>
-															<Button
-																variant="ghost"
-																size="icon"
-																className="group hover:bg-red-500/10 size-8"
-																isLoading={isRemoving}
-															>
-																<Trash2 className="size-4 text-primary group-hover:text-red-500" />
-															</Button>
-														</DialogAction>
-													</div>
-												</div>
-											</div>
-										);
-									})}
-								</div>
-							</div>
-						)}
-					</div>
+					<RowList>
+						{postgres.backups.map((backup) => {
+							const meta = [
+								backup.backupType === "compose" ? backup.databaseType : null,
+								backup.backupType === "compose" ? backup.database : null,
+								backup.schedule,
+								backup.destination.name,
+								backup.keepLatestCount
+									? `keep ${backup.keepLatestCount}`
+									: null,
+							].filter(Boolean);
+							return (
+								<Row
+									key={backup.backupId}
+									dimmed={!backup.enabled}
+									title={
+										<span className="truncate">
+											{backup.backupType === "compose"
+												? backup.serviceName
+												: backup.customName || backup.database}
+										</span>
+									}
+									meta={<span className="font-mono">{meta.join(" · ")}</span>}
+									status={
+										!backup.enabled && (
+											<StatusPill>
+												<DeployBoxText text={"Paused"} />
+											</StatusPill>
+										)
+									}
+									actions={
+										<>
+											<ShowDeploymentsModal
+												id={backup.backupId}
+												type="backup"
+												serverId={serverId || undefined}
+											>
+												<Button
+													variant="ghost"
+													size="icon-sm"
+													className="text-muted-foreground"
+													aria-label="Runs"
+												>
+													<ClipboardList className="size-3.5" />
+												</Button>
+											</ShowDeploymentsModal>
+											{permissions?.backup.create && (
+												<Button
+													variant="ghost"
+													size="icon-sm"
+													className="text-muted-foreground"
+													aria-label="Run now"
+													isLoading={
+														isManualBackup &&
+														activeManualBackup === backup.backupId
+													}
+													onClick={async () => {
+														setActiveManualBackup(backup.backupId);
+														await manualBackup({ backupId: backup.backupId })
+															.then(() => {
+																toast.success("Backup completed");
+															})
+															.catch(() => {
+																toast.error("Error creating the backup");
+															});
+														setActiveManualBackup(undefined);
+													}}
+												>
+													<Play className="size-3.5" />
+												</Button>
+											)}
+											<ShowBackupFiles backupId={backup.backupId} />
+											{permissions?.backup.update && (
+												<HandleBackup
+													backupType={backup.backupType}
+													backupId={backup.backupId}
+													databaseType={backup.databaseType}
+													refetch={refetch}
+												/>
+											)}
+											{permissions?.backup.delete && (
+												<DialogAction
+													title="Delete backup"
+													description="The schedule is removed. Files already in S3 are kept."
+													type="destructive"
+													onClick={async () => {
+														await deleteBackup({ backupId: backup.backupId })
+															.then(() => {
+																refetch();
+																toast.success("Backup deleted");
+															})
+															.catch(() => {
+																toast.error("Error deleting backup");
+															});
+													}}
+												>
+													<Button
+														variant="ghost"
+														size="icon-sm"
+														className="text-muted-foreground hover:text-destructive"
+														aria-label="Delete"
+														isLoading={isRemoving}
+													>
+														<Trash2 className="size-3.5" />
+													</Button>
+												</DialogAction>
+											)}
+										</>
+									}
+								/>
+							);
+						})}
+					</RowList>
 				)}
 			</CardContent>
 		</Card>

@@ -1,17 +1,18 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { AlertCircle, GitBranch, Unlink } from "lucide-react";
-import { useTranslations } from "next-intl";
 import {
+	AzureDevopsIcon,
 	BitbucketIcon,
 	GiteaIcon,
 	GithubIcon,
 	GitIcon,
 	GitlabIcon,
-} from "@/components/icons/data-tools-icons";
-import { DialogAction } from "@/components/shared/dialog-action";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { RouterOutputs } from "@/utils/api";
+} from "~/components/icons/data-tools-icons";
+import { DialogAction } from "~/components/shared/dialog-action";
+import { Alert, AlertDescription } from "~/components/ui/alert";
+import { Button } from "~/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
+import type { RouterOutputs } from "~/utils/api";
 
 interface Props {
 	service:
@@ -21,7 +22,6 @@ interface Props {
 }
 
 export const UnauthorizedGitProvider = ({ service, onDisconnect }: Props) => {
-	const t = useTranslations("applicationGeneralProvider");
 	const getProviderIcon = (sourceType: string) => {
 		switch (sourceType) {
 			case "github":
@@ -32,6 +32,8 @@ export const UnauthorizedGitProvider = ({ service, onDisconnect }: Props) => {
 				return <BitbucketIcon className="size-5 text-muted-foreground" />;
 			case "gitea":
 				return <GiteaIcon className="size-5 text-muted-foreground" />;
+			case "azure-devops":
+				return <AzureDevopsIcon className="size-5" />;
 			case "git":
 				return <GitIcon className="size-5 text-muted-foreground" />;
 			default:
@@ -65,6 +67,12 @@ export const UnauthorizedGitProvider = ({ service, onDisconnect }: Props) => {
 					branch: service.giteaBranch,
 					owner: service.giteaOwner,
 				};
+			case "azure-devops":
+				return {
+					repo: service.azureDevopsRepository,
+					branch: service.azureDevopsBranch,
+					owner: service.azureDevopsProject,
+				};
 			case "git":
 				return {
 					repo: service.customGitUrl,
@@ -83,7 +91,10 @@ export const UnauthorizedGitProvider = ({ service, onDisconnect }: Props) => {
 			<Alert>
 				<AlertCircle className="h-4 w-4" />
 				<AlertDescription>
-					{t("unauthorized.alert", { sourceType: service.sourceType })}
+					This application is connected to a {service.sourceType} repository
+					through a git provider that you don't have access to. You can see
+					basic repository information below, but cannot modify the
+					configuration.
 				</AlertDescription>
 			</Alert>
 
@@ -92,9 +103,7 @@ export const UnauthorizedGitProvider = ({ service, onDisconnect }: Props) => {
 					<CardTitle className="flex items-center gap-2">
 						{getProviderIcon(service.sourceType)}
 						<span className="capitalize text-sm font-medium">
-							{t("unauthorized.repositoryTitle", {
-								sourceType: service.sourceType,
-							})}
+							{service.sourceType} <DeployBoxText text={"Repository"} />
 						</span>
 					</CardTitle>
 				</CardHeader>
@@ -102,7 +111,7 @@ export const UnauthorizedGitProvider = ({ service, onDisconnect }: Props) => {
 					{owner && (
 						<div>
 							<span className="text-sm font-medium text-muted-foreground">
-								{t("unauthorized.owner")}
+								Owner:
 							</span>
 							<p className="text-sm">{owner}</p>
 						</div>
@@ -110,7 +119,7 @@ export const UnauthorizedGitProvider = ({ service, onDisconnect }: Props) => {
 					{repo && (
 						<div>
 							<span className="text-sm font-medium text-muted-foreground">
-								{t("unauthorized.repository")}
+								Repository:
 							</span>
 							<p className="text-sm">{repo}</p>
 						</div>
@@ -118,7 +127,7 @@ export const UnauthorizedGitProvider = ({ service, onDisconnect }: Props) => {
 					{branch && (
 						<div>
 							<span className="text-sm font-medium text-muted-foreground">
-								{t("unauthorized.branch")}
+								Branch:
 							</span>
 							<p className="text-sm">{branch}</p>
 						</div>
@@ -126,8 +135,8 @@ export const UnauthorizedGitProvider = ({ service, onDisconnect }: Props) => {
 
 					<div className="pt-4 border-t">
 						<DialogAction
-							title={t("unauthorized.disconnectDialogTitle")}
-							description={t("unauthorized.disconnectDialogDescription")}
+							title="Disconnect Repository"
+							description="Are you sure you want to disconnect this repository?"
 							type="default"
 							onClick={async () => {
 								onDisconnect();
@@ -135,11 +144,15 @@ export const UnauthorizedGitProvider = ({ service, onDisconnect }: Props) => {
 						>
 							<Button variant="secondary" className="w-full">
 								<Unlink className="size-4 mr-2" />
-								{t("unauthorized.disconnectButton")}
+								Disconnect Repository
 							</Button>
 						</DialogAction>
 						<p className="text-xs text-muted-foreground mt-2">
-							{t("unauthorized.disconnectHint")}
+							<DeployBoxText
+								text={
+									"Disconnecting will allow you to configure a new repository with your own git providers."
+								}
+							/>
 						</p>
 					</div>
 				</CardContent>

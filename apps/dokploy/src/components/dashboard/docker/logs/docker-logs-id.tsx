@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import copy from "copy-to-clipboard";
 import {
 	Check,
@@ -6,54 +7,80 @@ import {
 	Loader2,
 	Pause,
 	Play,
+	Search,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
-import React, { useEffect, useMemo, useRef } from "react";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { api } from "@/utils/api";
+import React, { useEffect, useRef } from "react";
+import { Button } from "~/components/ui/button";
+import { cn } from "~/lib/utils";
+import { api } from "~/utils/api";
+import { AnalyzeLogs } from "./analyze-logs";
 import { LineCountFilter } from "./line-count-filter";
 import { SinceLogsFilter, type TimeFilter } from "./since-logs-filter";
 import { StatusLogsFilter } from "./status-logs-filter";
-import { TerminalLine } from "./terminal-line";
 import { getLogType, type LogLine, parseLogs } from "./utils";
+import { VirtualLogList } from "./virtual-log-list";
 
 interface Props {
 	containerId: string;
 	serverId?: string | null;
 	runType: "swarm" | "native";
+	serviceId?: string;
+	fill?: boolean;
+	listClassName?: string;
 }
+
+// Sentinel the container-picker views fall back to before a real container
+// is selected/auto-selected — querying logs for it just surfaces Docker's
+// raw "No such container: select-a-container" daemon error.
+const PLACEHOLDER_CONTAINER_ID = "select-a-container";
+
+export const priorities = [
+	{
+		label: "Info",
+		value: "info",
+	},
+	{
+		label: "Success",
+		value: "success",
+	},
+	{
+		label: "Warning",
+		value: "warning",
+	},
+	{
+		label: "Debug",
+		value: "debug",
+	},
+	{
+		label: "Error",
+		value: "error",
+	},
+];
 
 export const DockerLogsId: React.FC<Props> = ({
 	containerId,
 	serverId,
 	runType,
+	serviceId,
+	fill,
+	listClassName,
 }) => {
-	const t = useTranslations("dockerLogs");
-	const priorities = useMemo(
-		() => [
-			{ label: t("priority_info"), value: "info" },
-			{ label: t("priority_success"), value: "success" },
-			{ label: t("priority_warning"), value: "warning" },
-			{ label: t("priority_debug"), value: "debug" },
-			{ label: t("priority_error"), value: "error" },
-		],
-		[t],
-	);
+	const hasContainer =
+		!!containerId && containerId !== PLACEHOLDER_CONTAINER_ID;
+
+	const { data: permissions } = api.user.getPermissions.useQuery();
 	const { data } = api.docker.getConfig.useQuery(
 		{
 			containerId,
 			serverId: serverId ?? undefined,
 		},
 		{
-			enabled: !!containerId,
+			enabled: hasContainer && !!permissions?.docker.read,
 		},
 	);
 
 	const [rawLogs, setRawLogs] = React.useState("");
 	const [filteredLogs, setFilteredLogs] = React.useState<LogLine[]>([]);
-	const [autoScroll, setAutoScroll] = React.useState(true);
 	const [lines, setLines] = React.useState<number>(100);
 	const [search, setSearch] = React.useState<string>("");
 	const [showTimestamp, setShowTimestamp] = React.useState(true);
@@ -62,33 +89,18 @@ export const DockerLogsId: React.FC<Props> = ({
 	const [isPaused, setIsPaused] = React.useState(false);
 	const [messageBuffer, setMessageBuffer] = React.useState<string[]>([]);
 	const isPausedRef = useRef(false);
-	const scrollRef = useRef<HTMLDivElement>(null);
 	const [isLoading, setIsLoading] = React.useState(false);
 	const [copied, setCopied] = React.useState(false);
-
-	const scrollToBottom = () => {
-		if (autoScroll && scrollRef.current) {
-			scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-		}
-	};
-
-	const handleScroll = () => {
-		if (!scrollRef.current) return;
-
-		const { scrollTop, scrollHeight, clientHeight } = scrollRef.current;
-		const isAtBottom = Math.abs(scrollHeight - scrollTop - clientHeight) < 10;
-		setAutoScroll(isAtBottom);
-	};
 
 	const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
 		setSearch(e.target.value || "");
 	};
 
-	const handleLines = (nextLines: number) => {
+	const handleLines = (lines: number) => {
 		setRawLogs("");
 		setFilteredLogs([]);
 		setMessageBuffer([]);
-		setLines(nextLines);
+		setLines(lines);
 	};
 
 	const handleSince = (value: TimeFilter) => {
@@ -100,6 +112,7 @@ export const DockerLogsId: React.FC<Props> = ({
 
 	const handlePauseResume = () => {
 		if (isPaused) {
+			// Resume: Apply all buffered messages
 			if (messageBuffer.length > 0) {
 				const bufferedContent = messageBuffer.join("");
 				setRawLogs((prev) => {
@@ -119,7 +132,7 @@ export const DockerLogsId: React.FC<Props> = ({
 	};
 
 	useEffect(() => {
-		if (!containerId) return;
+		if (!hasContainer) return;
 
 		let isCurrentConnection = true;
 		let noDataTimeout: NodeJS.Timeout;
@@ -127,6 +140,7 @@ export const DockerLogsId: React.FC<Props> = ({
 		setRawLogs("");
 		setFilteredLogs([]);
 		setMessageBuffer([]);
+		// Reset pause state when container changes
 		setIsPaused(false);
 		isPausedRef.current = false;
 
@@ -143,6 +157,10 @@ export const DockerLogsId: React.FC<Props> = ({
 			params.append("serverId", serverId);
 		}
 
+		if (serviceId) {
+			params.append("serviceId", serviceId);
+		}
+
 		const wsUrl = `${protocol}//${
 			window.location.host
 		}/docker-container-logs?${params.toString()}`;
@@ -154,7 +172,7 @@ export const DockerLogsId: React.FC<Props> = ({
 				if (isCurrentConnection) {
 					setIsLoading(false);
 				}
-			}, 2000);
+			}, 2000); // Wait 2 seconds for data before showing "No logs found"
 		};
 
 		ws.onopen = () => {
@@ -169,8 +187,10 @@ export const DockerLogsId: React.FC<Props> = ({
 			if (!isCurrentConnection) return;
 
 			if (isPausedRef.current) {
+				// When paused, buffer the messages instead of displaying them
 				setMessageBuffer((prev) => [...prev, e.data]);
 			} else {
+				// When not paused, display messages normally
 				setRawLogs((prev) => {
 					const updated = prev + e.data;
 					const splitLines = updated.split("\n");
@@ -185,14 +205,16 @@ export const DockerLogsId: React.FC<Props> = ({
 			if (noDataTimeout) clearTimeout(noDataTimeout);
 		};
 
-		ws.onerror = () => {
+		ws.onerror = (error) => {
 			if (!isCurrentConnection) return;
+			console.error("WebSocket error:", error);
 			setIsLoading(false);
 			if (noDataTimeout) clearTimeout(noDataTimeout);
 		};
 
-		ws.onclose = () => {
+		ws.onclose = (e) => {
 			if (!isCurrentConnection) return;
+			console.log("WebSocket closed:", e.reason);
 			setIsLoading(false);
 			if (noDataTimeout) clearTimeout(noDataTimeout);
 		};
@@ -204,13 +226,13 @@ export const DockerLogsId: React.FC<Props> = ({
 				ws.close();
 			}
 		};
-	}, [containerId, serverId, lines, search, since, runType]);
+	}, [containerId, serverId, serviceId, lines, search, since]);
 
 	const handleDownload = () => {
 		const logContent = filteredLogs
 			.map(
 				({ timestamp, message }: { timestamp: Date | null; message: string }) =>
-					`${timestamp?.toISOString() || t("noTimestamp")} ${message}`,
+					`${timestamp?.toISOString() || "No timestamp"} ${message}`,
 			)
 			.join("\n");
 
@@ -240,7 +262,7 @@ export const DockerLogsId: React.FC<Props> = ({
 					message: string;
 				}) =>
 					showTimestamp
-						? `${timestamp?.toISOString() || t("noTimestamp")} ${message}`
+						? `${timestamp?.toISOString() || "No timestamp"} ${message}`
 						: message,
 			)
 			.join("\n");
@@ -264,6 +286,7 @@ export const DockerLogsId: React.FC<Props> = ({
 		});
 	};
 
+	// Sync isPausedRef with isPaused state
 	useEffect(() => {
 		isPausedRef.current = isPaused;
 	}, [isPaused]);
@@ -280,131 +303,110 @@ export const DockerLogsId: React.FC<Props> = ({
 		setFilteredLogs(filtered);
 	}, [rawLogs, search, lines, since, typeFilter]);
 
-	useEffect(() => {
-		scrollToBottom();
-
-		if (autoScroll && scrollRef.current) {
-			scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-		}
-	}, [filteredLogs, autoScroll]);
-
 	return (
-		<div className="flex flex-col gap-4">
-			<div className="rounded-lg">
-				<div className="space-y-4">
-					<div className="flex flex-wrap justify-between items-start sm:items-center gap-4">
-						<div className="flex flex-wrap gap-4">
-							<LineCountFilter value={lines} onValueChange={handleLines} />
-
-							<SinceLogsFilter
-								value={since}
-								onValueChange={handleSince}
-								showTimestamp={showTimestamp}
-								onTimestampChange={setShowTimestamp}
-							/>
-
-							<StatusLogsFilter
-								value={typeFilter}
-								setValue={setTypeFilter}
-								title={t("logType")}
-								allLabel={t("allTypes")}
-								options={priorities}
-							/>
-
-							<Input
-								type="search"
-								placeholder={t("searchPlaceholder")}
-								value={search}
-								onChange={handleSearch}
-								className="inline-flex h-9 text-sm placeholder-gray-400 w-full sm:w-auto"
-							/>
-						</div>
-
-						<div className="flex gap-2">
-							<Button
-								variant="outline"
-								size="sm"
-								className="h-9"
-								onClick={handlePauseResume}
-								title={isPaused ? t("resumeLogsTitle") : t("pauseLogsTitle")}
-							>
-								{isPaused ? (
-									<Play className="mr-2 h-4 w-4" />
-								) : (
-									<Pause className="mr-2 h-4 w-4" />
-								)}
-								{isPaused ? t("resume") : t("pause")}
-							</Button>
-							<Button
-								variant="outline"
-								size="sm"
-								className="h-9"
-								onClick={handleCopy}
-								disabled={filteredLogs.length === 0}
-								title={t("copyTitle")}
-							>
-								{copied ? (
-									<Check className="mr-2 h-4 w-4" />
-								) : (
-									<Copy className="mr-2 h-4 w-4" />
-								)}
-								{t("copy")}
-							</Button>
-							<Button
-								variant="outline"
-								size="sm"
-								className="h-9 sm:w-auto w-full"
-								onClick={handleDownload}
-								disabled={filteredLogs.length === 0 || !data?.Name}
-							>
-								<DownloadIcon className="mr-2 h-4 w-4" />
-								{t("downloadLogs")}
-							</Button>
-						</div>
-					</div>
-					{isPaused && (
-						<AlertBlock type="warning">
-							<div className="flex items-center gap-2">
-								<Pause className="h-4 w-4" />
-								<span>
-									{t("logsPaused")}
-									{messageBuffer.length > 0 && (
-										<span className="ml-1 font-medium">
-											{t("messagesBuffered", {
-												count: messageBuffer.length,
-											})}
-										</span>
-									)}
-								</span>
-							</div>
-						</AlertBlock>
-					)}
-					<div
-						ref={scrollRef}
-						onScroll={handleScroll}
-						className="h-[720px] overflow-y-auto space-y-0 border p-4 bg-muted/30 dark:bg-muted/20 rounded custom-logs-scrollbar"
-					>
-						{filteredLogs.length > 0 ? (
-							filteredLogs.map((filteredLog: LogLine, index: number) => (
-								<TerminalLine
-									key={`${filteredLog.rawTimestamp ?? ""}-${index}`}
-									log={filteredLog}
-									searchTerm={search}
-									noTimestamp={!showTimestamp}
-								/>
-							))
-						) : isLoading ? (
-							<div className="flex justify-center items-center h-full text-muted-foreground">
-								<Loader2 className="h-6 w-6 animate-spin" />
-							</div>
-						) : (
-							<div className="flex justify-center items-center h-full text-muted-foreground">
-								{t("noLogsFound")}
-							</div>
+		<div className={cn("flex flex-col gap-3", fill && "min-h-0 flex-1")}>
+			<div className="flex flex-wrap items-center gap-1.5">
+				<label className="app-field flex h-8 min-w-36 flex-1 items-center gap-2.5 border px-3">
+					<Search className="size-3.5 shrink-0 text-muted-foreground/70" />
+					<input
+						type="search"
+						placeholder="Filter logs"
+						value={search}
+						onChange={handleSearch}
+						className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground/70 [&::-webkit-search-cancel-button]:hidden"
+					/>
+				</label>
+				<LineCountFilter value={lines} onValueChange={handleLines} />
+				<SinceLogsFilter
+					value={since}
+					onValueChange={handleSince}
+					showTimestamp={showTimestamp}
+					onTimestampChange={setShowTimestamp}
+				/>
+				<StatusLogsFilter
+					value={typeFilter}
+					setValue={setTypeFilter}
+					title="Type"
+					options={priorities}
+				/>
+				<div className="flex items-center gap-0.5">
+					<Button
+						variant="ghost"
+						size="icon-sm"
+						className={cn(
+							"text-muted-foreground",
+							isPaused && "text-yellow-600 dark:text-yellow-500",
 						)}
-					</div>
+						onClick={handlePauseResume}
+						aria-label={isPaused ? "Resume logs" : "Pause logs"}
+						title={isPaused ? "Resume" : "Pause"}
+					>
+						{isPaused ? (
+							<Play className="size-3.5" />
+						) : (
+							<Pause className="size-3.5" />
+						)}
+					</Button>
+					<Button
+						variant="ghost"
+						size="icon-sm"
+						className="text-muted-foreground"
+						onClick={handleCopy}
+						disabled={filteredLogs.length === 0}
+						aria-label="Copy logs"
+						title="Copy"
+					>
+						{copied ? (
+							<Check className="size-3.5" />
+						) : (
+							<Copy className="size-3.5" />
+						)}
+					</Button>
+					<Button
+						variant="ghost"
+						size="icon-sm"
+						className="text-muted-foreground"
+						onClick={handleDownload}
+						disabled={filteredLogs.length === 0}
+						aria-label="Download logs"
+						title="Download"
+					>
+						<DownloadIcon className="size-3.5" />
+					</Button>
+					<AnalyzeLogs logs={filteredLogs} context="runtime" />
 				</div>
 			</div>
+			{isPaused && (
+				<p className="flex items-center gap-2 text-xs text-yellow-600 dark:text-yellow-500">
+					<Pause className="size-3" />
+					<DeployBoxText text={"Paused"} />
+					{messageBuffer.length > 0 &&
+						` · ${messageBuffer.length} new lines buffered`}
+				</p>
+			)}
+			<VirtualLogList
+				logs={filteredLogs}
+				searchTerm={search}
+				noTimestamp={!showTimestamp}
+				className={cn(
+					"bg-card",
+					fill ? "min-h-0 flex-1" : (listClassName ?? "h-[50vh] sm:h-[680px]"),
+				)}
+			>
+				{isLoading ? (
+					<div className="flex h-full items-center justify-center text-muted-foreground">
+						<Loader2 className="size-5 animate-spin" />
+					</div>
+				) : hasContainer ? (
+					<div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+						No logs yet
+					</div>
+				) : (
+					<div className="flex h-full items-center justify-center px-8 text-center text-sm text-muted-foreground">
+						Select a container to view its logs.
+					</div>
+				)}
+			</VirtualLogList>
 		</div>
 	);
 };

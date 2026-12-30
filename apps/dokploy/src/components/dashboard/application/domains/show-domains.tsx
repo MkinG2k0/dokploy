@@ -1,38 +1,31 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import {
-	CheckCircle2,
-	ExternalLink,
+	ArrowUpRight,
 	GlobeIcon,
-	InfoIcon,
 	Loader2,
-	PenBoxIcon,
-	RefreshCw,
-	Server,
+	Pencil,
+	Plus,
 	Trash2,
-	XCircle,
 } from "lucide-react";
-import Link from "next/link";
-import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
-import { DialogAction } from "@/components/shared/dialog-action";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
+import { DialogAction } from "~/components/shared/dialog-action";
+import { EmptyState, ListLoader } from "~/components/shared/list-states";
+import { Button } from "~/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
+import { Switch } from "~/components/ui/switch";
 import {
 	Tooltip,
 	TooltipContent,
 	TooltipProvider,
 	TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { api } from "@/utils/api";
+} from "~/components/ui/tooltip";
+import { cn } from "~/lib/utils";
+import { api, type RouterOutputs } from "~/utils/api";
 import { DnsHelperModal } from "./dns-helper-modal";
 import { AddDomain } from "./handle-domain";
+import { HandleForwardAuth } from "./handle-forward-auth";
+import { COMPOSE_REDEPLOY_TOAST, ComposeRedeployAlert } from "./redeploy-hint";
 
 export type ValidationState = {
 	isLoading: boolean;
@@ -41,6 +34,7 @@ export type ValidationState = {
 	resolvedIp?: string;
 	message?: string;
 	cdnProvider?: string;
+	ipMismatch?: boolean;
 };
 
 export type ValidationStates = Record<string, ValidationState>;
@@ -51,7 +45,6 @@ interface Props {
 }
 
 export const ShowDomains = ({ id, type }: Props) => {
-	const t = useTranslations("applicationDomains");
 	const { data: permissions } = api.user.getPermissions.useQuery();
 	const canCreateDomain = permissions?.domain.create ?? false;
 	const canDeleteDomain = permissions?.domain.delete ?? false;
@@ -77,6 +70,7 @@ export const ShowDomains = ({ id, type }: Props) => {
 		{},
 	);
 	const { data: ip } = api.settings.getIp.useQuery();
+	const utils = api.useUtils();
 
 	const {
 		data,
@@ -104,6 +98,39 @@ export const ShowDomains = ({ id, type }: Props) => {
 		api.domain.validateDomain.useMutation();
 	const { mutateAsync: deleteDomain, isPending: isRemoving } =
 		api.domain.delete.useMutation();
+	const { mutateAsync: toggleEnable, isPending: isToggling } =
+		api.domain.toggleEnable.useMutation();
+
+	const handleToggleEnable = async (domainId: string) => {
+		try {
+			const result = await toggleEnable({ domainId });
+			refetch();
+			toast.success(
+				result.enabled ? "Domain enabled" : "Domain disabled",
+				result.requiresRedeploy
+					? { description: COMPOSE_REDEPLOY_TOAST }
+					: undefined,
+			);
+		} catch {
+			toast.error("Error updating the domain");
+		}
+	};
+
+	const handleDeleteDomain = async (domainId: string) => {
+		try {
+			await deleteDomain({ domainId });
+			refetch();
+			utils.environment.one.invalidate();
+			toast.success(
+				"Domain deleted successfully",
+				type === "compose"
+					? { description: COMPOSE_REDEPLOY_TOAST }
+					: undefined,
+			);
+		} catch {
+			toast.error("Error deleting domain");
+		}
+	};
 
 	const handleValidateDomain = async (host: string) => {
 		setValidationStates((prev) => ({
@@ -114,8 +141,7 @@ export const ShowDomains = ({ id, type }: Props) => {
 		try {
 			const result = await validateDomain({
 				domain: host,
-				serverIp:
-					application?.server?.ipAddress?.toString() || ip?.toString() || "",
+				serverId: application?.serverId ?? undefined,
 			});
 
 			setValidationStates((prev) => ({
@@ -126,6 +152,7 @@ export const ShowDomains = ({ id, type }: Props) => {
 					error: result.error,
 					resolvedIp: result.resolvedIp,
 					cdnProvider: result.cdnProvider,
+					ipMismatch: result.ipMismatch,
 					message: result.error && result.isValid ? result.error : undefined,
 				},
 			}));
@@ -136,283 +163,222 @@ export const ShowDomains = ({ id, type }: Props) => {
 				[host]: {
 					isLoading: false,
 					isValid: false,
-					error: error.message || t("show.validateFailed"),
+					error: error.message || "Failed to validate domain",
 				},
 			}));
 		}
 	};
 
+	const serverIp = application?.server?.ipAddress?.toString() || ip?.toString();
+
+	const addButton = canCreateDomain && (
+		<AddDomain id={id} type={type}>
+			<Button size="sm">
+				<Plus className="size-3.5" /> Add domain
+			</Button>
+		</AddDomain>
+	);
+
 	return (
-		<div className="flex w-full flex-col gap-5 ">
-			<Card className="bg-background">
-				<CardHeader className="flex flex-row items-center flex-wrap gap-4 justify-between">
-					<div className="flex flex-col gap-1">
-						<CardTitle className="text-xl">{t("show.title")}</CardTitle>
-						<CardDescription>{t("show.description")}</CardDescription>
+		<Card>
+			<CardHeader className="flex flex-row items-center justify-between gap-4">
+				<CardTitle>
+					<DeployBoxText text={"Domains"} />
+				</CardTitle>
+				{!!data?.length && addButton}
+			</CardHeader>
+			<CardContent className="flex flex-col gap-3">
+				{type === "compose" && !!data?.length && <ComposeRedeployAlert />}
+				{isLoadingDomains ? (
+					<ListLoader rows={2} />
+				) : !data?.length ? (
+					<EmptyState
+						icon={GlobeIcon}
+						title="No domains yet"
+						description="Add a domain to reach this service from the internet."
+						action={addButton}
+					/>
+				) : (
+					<div className="overflow-hidden rounded-lg border border-border">
+						{data.map((item) => (
+							<DomainRow
+								key={item.domainId}
+								item={item}
+								validation={validationStates[item.host]}
+								onValidate={() => handleValidateDomain(item.host)}
+								actions={
+									<>
+										{!item.host.includes("sslip.io") && (
+											<DnsHelperModal
+												domain={{
+													host: item.host,
+													https: item.https,
+													path: item.path || undefined,
+												}}
+												serverIp={serverIp}
+											/>
+										)}
+										{canCreateDomain && type === "application" && (
+											<HandleForwardAuth
+												domainId={item.domainId}
+												applicationId={id}
+											/>
+										)}
+										{canCreateDomain && (
+											<AddDomain id={id} type={type} domainId={item.domainId}>
+												<Button
+													variant="ghost"
+													size="icon-sm"
+													className="text-muted-foreground"
+													aria-label="Edit domain"
+												>
+													<Pencil className="size-3.5" />
+												</Button>
+											</AddDomain>
+										)}
+										{canDeleteDomain && (
+											<DialogAction
+												title="Delete domain"
+												description={`${item.host} will stop routing to this service.`}
+												type="destructive"
+												onClick={() => handleDeleteDomain(item.domainId)}
+											>
+												<Button
+													variant="ghost"
+													size="icon-sm"
+													className="text-muted-foreground hover:text-destructive"
+													aria-label="Delete domain"
+													isLoading={isRemoving}
+												>
+													<Trash2 className="size-3.5" />
+												</Button>
+											</DialogAction>
+										)}
+										{canCreateDomain && (
+											<Switch
+												checked={item.enabled}
+												onCheckedChange={() =>
+													handleToggleEnable(item.domainId)
+												}
+												disabled={isToggling}
+												aria-label={
+													item.enabled ? "Disable domain" : "Enable domain"
+												}
+												className="ml-1"
+											/>
+										)}
+									</>
+								}
+							/>
+						))}
 					</div>
+				)}
+			</CardContent>
+		</Card>
+	);
+};
 
-					<div className="flex flex-row gap-4 flex-wrap">
-						{canCreateDomain && data && data?.length > 0 && (
-							<AddDomain id={id} type={type}>
-								<Button>
-									<GlobeIcon className="size-4" /> {t("show.addDomain")}
-								</Button>
-							</AddDomain>
-						)}
-					</div>
-				</CardHeader>
-				<CardContent className="flex w-full flex-row gap-4">
-					{isLoadingDomains ? (
-						<div className="flex w-full flex-row gap-4 min-h-[40vh] justify-center items-center">
-							<Loader2 className="size-5 animate-spin text-muted-foreground" />
-							<span className="text-base text-muted-foreground">
-								{t("show.loading")}
-							</span>
-						</div>
-					) : data?.length === 0 ? (
-						<div className="flex w-full flex-col items-center justify-center gap-3 min-h-[40vh]">
-							<GlobeIcon className="size-8 text-muted-foreground" />
-							<span className="text-base text-muted-foreground">
-								{t("show.empty")}
-							</span>
-							{canCreateDomain && (
-								<div className="flex flex-row gap-4 flex-wrap">
-									<AddDomain id={id} type={type}>
-										<Button>
-											<GlobeIcon className="size-4" /> {t("show.addDomain")}
-										</Button>
-									</AddDomain>
-								</div>
-							)}
-						</div>
-					) : (
-						<div className="grid grid-cols-1 gap-4 xl:grid-cols-2 w-full min-h-[40vh] ">
-							{data?.map((item) => {
-								const validationState = validationStates[item.host];
-								return (
-									<Card
-										key={item.domainId}
-										className="relative overflow-hidden w-full border transition-all hover:shadow-md bg-transparent h-fit"
-									>
-										<CardContent className="p-6">
-											<div className="flex flex-col gap-4">
-												{/* Service & Domain Info */}
-												<div className="flex items-center justify-between flex-wrap gap-y-2">
-													{item.serviceName && (
-														<Badge variant="outline" className="w-fit">
-															<Server className="size-3 mr-1" />
-															{item.serviceName}
-														</Badge>
-													)}
-													<div className="flex gap-2 flex-wrap">
-														{!item.host.includes("traefik.me") && (
-															<DnsHelperModal
-																domain={{
-																	host: item.host,
-																	https: item.https,
-																	path: item.path || undefined,
-																}}
-																serverIp={
-																	application?.server?.ipAddress?.toString() ||
-																	ip?.toString()
-																}
-															/>
-														)}
-														{canCreateDomain && (
-															<AddDomain
-																id={id}
-																type={type}
-																domainId={item.domainId}
-															>
-																<Button
-																	variant="ghost"
-																	size="icon"
-																	className="group hover:bg-blue-500/10"
-																>
-																	<PenBoxIcon className="size-3.5 text-primary group-hover:text-blue-500" />
-																</Button>
-															</AddDomain>
-														)}
-														{canDeleteDomain && (
-															<DialogAction
-																title={t("show.deleteTitle")}
-																description={t("show.deleteDescription")}
-																type="destructive"
-																onClick={async () => {
-																	await deleteDomain({
-																		domainId: item.domainId,
-																	})
-																		.then((_data) => {
-																			refetch();
-																			toast.success(t("show.deleteSuccess"));
-																		})
-																		.catch(() => {
-																			toast.error(t("show.deleteError"));
-																		});
-																}}
-															>
-																<Button
-																	variant="ghost"
-																	size="icon"
-																	className="group hover:bg-red-500/10"
-																	isLoading={isRemoving}
-																>
-																	<Trash2 className="size-4 text-primary group-hover:text-red-500" />
-																</Button>
-															</DialogAction>
-														)}
-													</div>
-												</div>
-												<div className="w-full break-all">
-													<Link
-														className="flex items-center gap-2 text-base font-medium hover:underline"
-														target="_blank"
-														href={`${item.https ? "https" : "http"}://${item.host}${item.path}`}
-													>
-														{item.host}
-														<ExternalLink className="size-4 min-w-4" />
-													</Link>
-												</div>
+type Domain =
+	| RouterOutputs["domain"]["byApplicationId"][number]
+	| RouterOutputs["domain"]["byComposeId"][number];
 
-												{/* Domain Details */}
-												<div className="flex flex-wrap gap-3">
-													<TooltipProvider>
-														<Tooltip>
-															<TooltipTrigger asChild>
-																<Badge variant="secondary">
-																	<InfoIcon className="size-3 mr-1" />
-																	{t("show.pathBadge", {
-																		path: item.path || "/",
-																	})}
-																</Badge>
-															</TooltipTrigger>
-															<TooltipContent>
-																<p>{t("show.pathTooltip")}</p>
-															</TooltipContent>
-														</Tooltip>
-													</TooltipProvider>
+const DomainRow = ({
+	item,
+	validation,
+	onValidate,
+	actions,
+}: {
+	item: Domain;
+	validation?: ValidationState;
+	onValidate: () => void;
+	actions: ReactNode;
+}) => {
+	const url = `${item.https ? "https" : "http"}://${item.host}${item.path ?? ""}`;
+	const details = [
+		item.serviceName,
+		item.path && item.path !== "/" ? item.path : null,
+		`:${item.port}`,
+		item.https
+			? `HTTPS${item.certificateType ? ` · ${item.certificateType}` : ""}`
+			: "HTTP",
+		...(item.middlewares ?? []),
+	].filter(Boolean);
 
-													<TooltipProvider>
-														<Tooltip>
-															<TooltipTrigger asChild>
-																<Badge variant="secondary">
-																	<InfoIcon className="size-3 mr-1" />
-																	{t("show.portBadge", {
-																		port: item.port ?? "",
-																	})}
-																</Badge>
-															</TooltipTrigger>
-															<TooltipContent>
-																<p>{t("show.portTooltip")}</p>
-															</TooltipContent>
-														</Tooltip>
-													</TooltipProvider>
-
-													<TooltipProvider>
-														<Tooltip>
-															<TooltipTrigger asChild>
-																<Badge
-																	variant={item.https ? "outline" : "secondary"}
-																>
-																	{item.https ? "HTTPS" : "HTTP"}
-																</Badge>
-															</TooltipTrigger>
-															<TooltipContent>
-																<p>
-																	{item.https
-																		? t("show.httpsTooltip")
-																		: t("show.httpTooltip")}
-																</p>
-															</TooltipContent>
-														</Tooltip>
-													</TooltipProvider>
-
-													{item.certificateType && (
-														<TooltipProvider>
-															<Tooltip>
-																<TooltipTrigger asChild>
-																	<Badge variant="outline">
-																		{t("show.certBadge", {
-																			type: item.certificateType,
-																		})}
-																	</Badge>
-																</TooltipTrigger>
-																<TooltipContent>
-																	<p>{t("show.certTooltip")}</p>
-																</TooltipContent>
-															</Tooltip>
-														</TooltipProvider>
-													)}
-
-													<TooltipProvider>
-														<Tooltip>
-															<TooltipTrigger asChild>
-																<Badge
-																	variant="outline"
-																	className={
-																		validationState?.isValid
-																			? "bg-green-500/10 text-green-500 cursor-pointer"
-																			: validationState?.error
-																				? "bg-red-500/10 text-red-500 cursor-pointer"
-																				: "bg-yellow-500/10 text-yellow-500 cursor-pointer"
-																	}
-																	onClick={() =>
-																		handleValidateDomain(item.host)
-																	}
-																>
-																	{validationState?.isLoading ? (
-																		<>
-																			<Loader2 className="size-3 mr-1 animate-spin" />
-																			{t("show.dnsChecking")}
-																		</>
-																	) : validationState?.isValid ? (
-																		<>
-																			<CheckCircle2 className="size-3 mr-1" />
-																			{validationState.message &&
-																			validationState.cdnProvider
-																				? t("show.dnsBehindCdn", {
-																						provider:
-																							validationState.cdnProvider,
-																					})
-																				: t("show.dnsValid")}
-																		</>
-																	) : validationState?.error ? (
-																		<>
-																			<XCircle className="size-3 mr-1" />
-																			{validationState.error}
-																		</>
-																	) : (
-																		<>
-																			<RefreshCw className="size-3 mr-1" />
-																			{t("show.dnsValidate")}
-																		</>
-																	)}
-																</Badge>
-															</TooltipTrigger>
-															<TooltipContent className="max-w-xs">
-																{validationState?.error ? (
-																	<div className="flex flex-col gap-1">
-																		<p className="font-medium text-red-500">
-																			{t("show.dnsErrorLabel")}
-																		</p>
-																		<p>{validationState.error}</p>
-																	</div>
-																) : (
-																	t("show.dnsTooltipHint")
-																)}
-															</TooltipContent>
-														</Tooltip>
-													</TooltipProvider>
-												</div>
-											</div>
-										</CardContent>
-									</Card>
-								);
-							})}
-						</div>
-					)}
-				</CardContent>
-			</Card>
+	return (
+		<div
+			className={cn(
+				"flex items-center gap-3 border-b border-border px-4 py-3 last:border-b-0",
+				!item.enabled && "opacity-50",
+			)}
+		>
+			<div className="flex min-w-0 flex-1 flex-col gap-0.5">
+				<a
+					href={url}
+					target="_blank"
+					rel="noopener"
+					className="flex min-w-0 items-center gap-1.5 text-sm font-medium hover:underline"
+				>
+					<span className="truncate">{item.host}</span>
+					<ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground" />
+				</a>
+				<span className="truncate text-xs text-muted-foreground">
+					{details.join(" · ")}
+				</span>
+			</div>
+			<DnsStatus validation={validation} onValidate={onValidate} />
+			<div className="flex shrink-0 items-center gap-0.5">{actions}</div>
 		</div>
+	);
+};
+
+const DnsStatus = ({
+	validation,
+	onValidate,
+}: {
+	validation?: ValidationState;
+	onValidate: () => void;
+}) => {
+	const state = validation?.isLoading
+		? { label: "Checking", tone: "text-muted-foreground" }
+		: validation?.ipMismatch
+			? { label: "Wrong IP", tone: "text-yellow-600 dark:text-yellow-500" }
+			: validation?.isValid
+				? {
+						label: validation.cdnProvider
+							? `Via ${validation.cdnProvider}`
+							: "DNS ok",
+						tone: "text-green-600 dark:text-green-500",
+					}
+				: validation?.error
+					? { label: "DNS error", tone: "text-destructive" }
+					: { label: "Check DNS", tone: "text-muted-foreground" };
+
+	return (
+		<TooltipProvider>
+			<Tooltip>
+				<TooltipTrigger asChild>
+					<button
+						type="button"
+						onClick={onValidate}
+						className={cn(
+							"inline-flex h-6 shrink-0 items-center gap-1.5 rounded-md border border-border px-2 text-xs hover:bg-accent",
+							state.tone,
+						)}
+					>
+						{validation?.isLoading ? (
+							<Loader2 className="size-3 animate-spin" />
+						) : (
+							<span className="size-1.5 rounded-full bg-current" />
+						)}
+						{state.label}
+					</button>
+				</TooltipTrigger>
+				{(validation?.error || validation?.message) && (
+					<TooltipContent className="max-w-xs">
+						{validation.message ?? validation.error}
+					</TooltipContent>
+				)}
+			</Tooltip>
+		</TooltipProvider>
 	);
 };

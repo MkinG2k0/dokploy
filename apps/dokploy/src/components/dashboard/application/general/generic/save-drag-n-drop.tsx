@@ -1,11 +1,11 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
-import { TrashIcon } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { FileArchive, TrashIcon } from "lucide-react";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Dropzone } from "@/components/ui/dropzone";
+import { Button } from "~/components/ui/button";
+import { Dropzone } from "~/components/ui/dropzone";
 import {
 	Form,
 	FormControl,
@@ -13,24 +13,23 @@ import {
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { api } from "@/utils/api";
-import { type UploadFile, uploadFileSchema } from "@/utils/schema";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
+import { api } from "~/utils/api";
+import { type UploadFile, uploadFileSchema } from "~/utils/schema";
 
 interface Props {
 	applicationId: string;
 }
 
 export const SaveDragNDrop = ({ applicationId }: Props) => {
-	const t = useTranslations("applicationGeneralForms");
 	const { data, refetch } = api.application.one.useQuery({ applicationId });
 
 	const { mutateAsync, isPending } =
 		api.application.dropDeployment.useMutation();
 
 	const form = useForm({
-		defaultValues: {},
+		defaultValues: { dropBuildPath: "" },
 		resolver: zodResolver(uploadFileSchema),
 	});
 
@@ -54,11 +53,11 @@ export const SaveDragNDrop = ({ applicationId }: Props) => {
 
 		await mutateAsync(formData)
 			.then(async () => {
-				toast.success(t("dragDrop.toastSuccess"));
+				toast.success("Deployment saved");
 				await refetch();
 			})
 			.catch(() => {
-				toast.error(t("dragDrop.toastError"));
+				toast.error("Error saving the deployment");
 			});
 	};
 
@@ -75,12 +74,9 @@ export const SaveDragNDrop = ({ applicationId }: Props) => {
 							name="dropBuildPath"
 							render={({ field }) => (
 								<FormItem className="w-full ">
-									<FormLabel>{t("dragDrop.buildPath")}</FormLabel>
+									<FormLabel>Build path</FormLabel>
 									<FormControl>
-										<Input
-											{...field}
-											placeholder={t("dragDrop.buildPathPlaceholder")}
-										/>
+										<Input {...field} placeholder="/" />
 									</FormControl>
 									<FormMessage />
 								</FormItem>
@@ -91,11 +87,14 @@ export const SaveDragNDrop = ({ applicationId }: Props) => {
 							name="zip"
 							render={({ field }) => (
 								<FormItem className="w-full ">
-									<FormLabel>{t("dragDrop.zipFile")}</FormLabel>
+									<FormLabel>Zip file</FormLabel>
 									<FormControl>
 										<Dropzone
-											{...field}
-											dropMessage={t("dragDrop.dropMessage")}
+											ref={field.ref}
+											name={field.name}
+											onBlur={field.onBlur}
+											dropMessage="Drop a .zip or click to browse"
+											hint="The archive is extracted and built like a repository"
 											accept=".zip"
 											onChange={(e) => {
 												if (e instanceof FileList) {
@@ -108,19 +107,24 @@ export const SaveDragNDrop = ({ applicationId }: Props) => {
 									</FormControl>
 									<FormMessage />
 									{zip instanceof File && (
-										<div className="flex flex-row gap-4 items-center">
-											<span className="text-sm text-muted-foreground">
-												{zip.name} ({zip.size} bytes)
+										<div className="flex items-center gap-3 rounded-lg border border-border px-3 py-2">
+											<FileArchive className="size-4 shrink-0 text-muted-foreground" />
+											<span className="min-w-0 flex-1 truncate text-sm">
+												{zip.name}
+											</span>
+											<span className="text-xs text-muted-foreground tabular-nums">
+												{(zip.size / 1024 / 1024).toFixed(1)}{" "}
+												<DeployBoxText text={"MB"} />
 											</span>
 											<Button
 												type="button"
-												className="w-fit"
 												variant="ghost"
-												onClick={() => {
-													field.onChange(null);
-												}}
+												size="icon-sm"
+												className="text-muted-foreground"
+												aria-label="Remove file"
+												onClick={() => field.onChange(null)}
 											>
-												<TrashIcon className="w-4 h-4 text-muted-foreground" />
+												<TrashIcon className="size-3.5" />
 											</Button>
 										</div>
 									)}
@@ -137,7 +141,7 @@ export const SaveDragNDrop = ({ applicationId }: Props) => {
 						isLoading={isPending}
 						disabled={!zip || isPending}
 					>
-						{t("dragDrop.deploy")}{" "}
+						Deploy
 					</Button>
 				</div>
 			</form>

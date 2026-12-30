@@ -1,26 +1,13 @@
+import { L as DeployBoxText } from "~/i18n/provider";
+import { cronExpressionSchema } from "@dokploy/server/db/validations/cron";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
-import {
-	CheckIcon,
-	ChevronsUpDown,
-	DatabaseZap,
-	Info,
-	PenBoxIcon,
-	PlusCircle,
-	RefreshCw,
-} from "lucide-react";
-import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
-import {
-	type Control,
-	type FieldValues,
-	type Path,
-	useForm,
-} from "react-hook-form";
+import { CheckIcon, ChevronsUpDown, Pencil, Plus } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { CodeEditor } from "@/components/shared/code-editor";
-import { Button } from "@/components/ui/button";
+import { CodeEditor } from "~/components/shared/code-editor";
+import { Button } from "~/components/ui/button";
 import {
 	Command,
 	CommandEmpty,
@@ -28,235 +15,140 @@ import {
 	CommandInput,
 	CommandItem,
 	CommandList,
-} from "@/components/ui/command";
+} from "~/components/ui/command";
 import {
 	Dialog,
 	DialogContent,
-	DialogDescription,
+	DialogFooter,
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
+} from "~/components/ui/dialog";
 import {
 	Form,
 	FormControl,
-	FormDescription,
 	FormField,
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
 import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
-} from "@/components/ui/popover";
-import { ScrollArea } from "@/components/ui/scroll-area";
+} from "~/components/ui/popover";
+import { ScrollArea } from "~/components/ui/scroll-area";
 import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipProvider,
-	TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
-import { api } from "@/utils/api";
+} from "~/components/ui/select";
+import { cn } from "~/lib/utils";
+import { api } from "~/utils/api";
 import type { CacheType } from "../domains/handle-domain";
+import {
+	ComposeServiceField,
+	ScheduleFormField,
+	SwitchRow,
+} from "./schedule-fields";
 import { getTimezoneLabel, TIMEZONES } from "./timezones";
 
-const CRON_PRESET_DEFS = [
-	{ value: "* * * * *", presetKey: "everyMinute" },
-	{ value: "0 * * * *", presetKey: "everyHour" },
-	{ value: "0 0 * * *", presetKey: "everyDayMidnight" },
-	{ value: "0 0 * * 0", presetKey: "everySundayMidnight" },
-	{ value: "0 0 1 * *", presetKey: "monthlyFirstMidnight" },
-	{ value: "*/15 * * * *", presetKey: "every15Minutes" },
-	{ value: "0 0 * * 1-5", presetKey: "weekdayMidnight" },
-	{ value: "custom", presetKey: "custom" },
+const DATABASE_TYPES = [
+	"postgres",
+	"mysql",
+	"mariadb",
+	"mongo",
+	"redis",
+	"libsql",
 ] as const;
 
-type CronPresetKey = (typeof CRON_PRESET_DEFS)[number]["presetKey"];
+const SCHEDULE_TYPES = [
+	"application",
+	"compose",
+	"server",
+	"dokploy-server",
+	...DATABASE_TYPES,
+] as const;
 
-const createScheduleFormSchema = (
-	t: ReturnType<typeof useTranslations<"applicationSchedules">>,
-) =>
-	z
-		.object({
-			name: z.string().min(1, t("forms.validation.nameRequired")),
-			cronExpression: z.string().min(1, t("forms.validation.cronRequired")),
-			shellType: z.enum(["bash", "sh"]),
-			command: z.string(),
-			enabled: z.boolean(),
-			serviceName: z.string(),
-			scheduleType: z.enum([
-				"application",
-				"compose",
-				"server",
-				"dokploy-server",
-			]),
-			script: z.string(),
-			timezone: z.string().optional(),
-		})
-		.superRefine((data, ctx) => {
-			if (data.scheduleType === "compose" && !data.serviceName) {
-				ctx.addIssue({
-					code: z.ZodIssueCode.custom,
-					message: t("forms.validation.serviceNameRequired"),
-					path: ["serviceName"],
-				});
-			}
+export type ScheduleType = (typeof SCHEDULE_TYPES)[number];
 
-			if (
-				(data.scheduleType === "dokploy-server" ||
-					data.scheduleType === "server") &&
-				!data.script
-			) {
-				ctx.addIssue({
-					code: z.ZodIssueCode.custom,
-					message: t("forms.validation.scriptRequired"),
-					path: ["script"],
-				});
-			}
+const isDatabase = (type?: ScheduleType) =>
+	DATABASE_TYPES.some((databaseType) => databaseType === type);
 
-			if (
-				(data.scheduleType === "application" ||
-					data.scheduleType === "compose") &&
-				!data.command
-			) {
-				ctx.addIssue({
-					code: z.ZodIssueCode.custom,
-					message: t("forms.validation.commandRequired"),
-					path: ["command"],
-				});
-			}
-		});
+const runsCommand = (type?: ScheduleType) =>
+	type === "application" || type === "compose" || isDatabase(type);
 
-type ScheduleFormValues = z.infer<ReturnType<typeof createScheduleFormSchema>>;
+const COMMAND_PLACEHOLDERS: Partial<Record<ScheduleType, string>> = {
+	postgres: 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "VACUUM ANALYZE"',
+	mysql: 'mysql -u root -p"$MYSQL_ROOT_PASSWORD" -e "SELECT 1"',
+	mariadb: 'mariadb -u root -p"$MARIADB_ROOT_PASSWORD" -e "SELECT 1"',
+	mongo:
+		'mongosh -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --eval "db.stats()"',
+	redis: 'redis-cli -a "$REDIS_PASSWORD" DBSIZE',
+	libsql: "ls -lh /var/lib/sqld",
+};
+
+const formSchema = z
+	.object({
+		name: z.string().min(1, "Name is required"),
+		cronExpression: cronExpressionSchema,
+		shellType: z.enum(["bash", "sh"]).default("bash"),
+		command: z.string(),
+		enabled: z.boolean().default(true),
+		serviceName: z.string(),
+		scheduleType: z.enum(SCHEDULE_TYPES),
+		script: z.string(),
+		timezone: z.string().optional(),
+	})
+	.superRefine((data, ctx) => {
+		if (data.scheduleType === "compose" && !data.serviceName) {
+			ctx.addIssue({
+				code: z.ZodIssueCode.custom,
+				message: "Service name is required",
+				path: ["serviceName"],
+			});
+		}
+
+		if (
+			(data.scheduleType === "dokploy-server" ||
+				data.scheduleType === "server") &&
+			!data.script
+		) {
+			ctx.addIssue({
+				code: z.ZodIssueCode.custom,
+				message: "Script is required",
+				path: ["script"],
+			});
+		}
+
+		if (runsCommand(data.scheduleType) && !data.command) {
+			ctx.addIssue({
+				code: z.ZodIssueCode.custom,
+				message: "Command is required",
+				path: ["command"],
+			});
+		}
+	});
 
 interface Props {
 	id?: string;
 	scheduleId?: string;
-	scheduleType?: "application" | "compose" | "server" | "dokploy-server";
+	scheduleType?: ScheduleType;
 }
 
-export const ScheduleFormField = <T extends FieldValues>({
-	name,
-	formControl,
-}: {
-	name: Path<T>;
-	formControl: Control<T>;
-}) => {
-	const t = useTranslations("applicationSchedules");
-	const [selectedOption, setSelectedOption] = useState("");
-
-	const presetLabels = useMemo(
-		(): Record<CronPresetKey, string> => ({
-			everyMinute: t("forms.presets.everyMinute"),
-			everyHour: t("forms.presets.everyHour"),
-			everyDayMidnight: t("forms.presets.everyDayMidnight"),
-			everySundayMidnight: t("forms.presets.everySundayMidnight"),
-			monthlyFirstMidnight: t("forms.presets.monthlyFirstMidnight"),
-			every15Minutes: t("forms.presets.every15Minutes"),
-			weekdayMidnight: t("forms.presets.weekdayMidnight"),
-			custom: t("forms.presets.custom"),
-		}),
-		[t],
-	);
-
-	return (
-		<FormField
-			control={formControl}
-			name={name}
-			render={({ field }) => (
-				<FormItem>
-					<FormLabel className="flex items-center gap-2">
-						{t("forms.scheduleLabel")}
-						<TooltipProvider>
-							<Tooltip>
-								<TooltipTrigger asChild>
-									<Info className="w-4 h-4 text-muted-foreground cursor-help" />
-								</TooltipTrigger>
-								<TooltipContent>
-									<p>{t("forms.scheduleTooltipLine1")}</p>
-									<p>{t("forms.scheduleTooltipLine2")}</p>
-								</TooltipContent>
-							</Tooltip>
-						</TooltipProvider>
-					</FormLabel>
-					<div className="flex flex-col gap-2">
-						<Select
-							value={selectedOption}
-							onValueChange={(value) => {
-								setSelectedOption(value);
-								field.onChange(value === "custom" ? "" : value);
-							}}
-						>
-							<FormControl>
-								<SelectTrigger>
-									<SelectValue
-										placeholder={t("forms.selectPresetPlaceholder")}
-									/>
-								</SelectTrigger>
-							</FormControl>
-							<SelectContent>
-								{CRON_PRESET_DEFS.map((expr) => (
-									<SelectItem key={expr.value} value={expr.value}>
-										{presetLabels[expr.presetKey]}
-										{expr.value !== "custom" && ` (${expr.value})`}
-									</SelectItem>
-								))}
-							</SelectContent>
-						</Select>
-						<div className="relative">
-							<FormControl>
-								<Input
-									placeholder={t("forms.customCronPlaceholder")}
-									{...field}
-									onChange={(e) => {
-										const value = e.target.value;
-										const commonExpression = CRON_PRESET_DEFS.find(
-											(expression) => expression.value === value,
-										);
-										if (commonExpression) {
-											setSelectedOption(commonExpression.value);
-										} else {
-											setSelectedOption("custom");
-										}
-										field.onChange(e);
-									}}
-								/>
-							</FormControl>
-						</div>
-					</div>
-					<FormDescription>{t("forms.scheduleDescription")}</FormDescription>
-					<FormMessage />
-				</FormItem>
-			)}
-		/>
-	);
-};
-
 export const HandleSchedules = ({ id, scheduleId, scheduleType }: Props) => {
-	const t = useTranslations("applicationSchedules");
-	const scheduleFormSchema = useMemo(() => createScheduleFormSchema(t), [t]);
-
 	const [isOpen, setIsOpen] = useState(false);
 	const [cacheType, setCacheType] = useState<CacheType>("cache");
 	const utils = api.useUtils();
-	const form = useForm<ScheduleFormValues>({
-		resolver: standardSchemaResolver(scheduleFormSchema),
+	const form = useForm({
+		resolver: standardSchemaResolver(formSchema),
 		defaultValues: {
 			name: "",
 			cronExpression: "",
-			shellType: "bash",
+			shellType: isDatabase(scheduleType) ? "sh" : "bash",
 			command: "",
 			enabled: true,
 			serviceName: "",
@@ -310,7 +202,7 @@ export const HandleSchedules = ({ id, scheduleId, scheduleType }: Props) => {
 		? api.schedule.update.useMutation()
 		: api.schedule.create.useMutation();
 
-	const onSubmit = async (values: ScheduleFormValues) => {
+	const onSubmit = async (values: z.output<typeof formSchema>) => {
 		if (!id && !scheduleId) return;
 
 		await mutateAsync({
@@ -322,6 +214,7 @@ export const HandleSchedules = ({ id, scheduleId, scheduleType }: Props) => {
 			...(scheduleType === "compose" && {
 				composeId: id || "",
 			}),
+			...(isDatabase(scheduleType) && { [`${scheduleType}Id`]: id || "" }),
 			...(scheduleType === "server" && {
 				serverId: id || "",
 			}),
@@ -331,7 +224,7 @@ export const HandleSchedules = ({ id, scheduleId, scheduleType }: Props) => {
 		})
 			.then(() => {
 				toast.success(
-					scheduleId ? t("forms.toastUpdated") : t("forms.toastCreated"),
+					`Schedule ${scheduleId ? "updated" : "created"} successfully`,
 				);
 				utils.schedule.list.invalidate({
 					id,
@@ -339,9 +232,9 @@ export const HandleSchedules = ({ id, scheduleId, scheduleType }: Props) => {
 				});
 				setIsOpen(false);
 			})
-			.catch((error: unknown) => {
+			.catch((error) => {
 				toast.error(
-					error instanceof Error ? error.message : t("forms.toastUnknownError"),
+					error instanceof Error ? error.message : "An unknown error occurred",
 				);
 			});
 	};
@@ -352,15 +245,16 @@ export const HandleSchedules = ({ id, scheduleId, scheduleType }: Props) => {
 				{scheduleId ? (
 					<Button
 						variant="ghost"
-						size="icon"
-						className="group hover:bg-blue-500/10"
+						size="icon-sm"
+						className="text-muted-foreground"
+						aria-label="Edit"
 					>
-						<PenBoxIcon className="size-3.5 text-primary group-hover:text-blue-500" />
+						<Pencil className="size-3.5" />
 					</Button>
 				) : (
-					<Button>
-						<PlusCircle className="w-4 h-4 mr-2" />
-						{t("forms.addSchedule")}
+					<Button size="sm">
+						<Plus className="size-3.5" />
+						Add schedule
 					</Button>
 				)}
 			</DialogTrigger>
@@ -373,124 +267,29 @@ export const HandleSchedules = ({ id, scheduleId, scheduleType }: Props) => {
 			>
 				<DialogHeader>
 					<DialogTitle>
-						{scheduleId
-							? t("forms.dialogTitleEdit")
-							: t("forms.dialogTitleCreate")}
+						{scheduleId ? "Edit schedule" : "New schedule"}
 					</DialogTitle>
-					<DialogDescription>
-						{scheduleId
-							? t("forms.dialogDescriptionEdit")
-							: t("forms.dialogDescriptionCreate")}
-					</DialogDescription>
 				</DialogHeader>
 				<Form {...form}>
-					<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+					<form
+						id="hook-form-schedule"
+						onSubmit={form.handleSubmit(onSubmit)}
+						className="grid gap-5"
+					>
 						{scheduleTypeForm === "compose" && (
-							<div className="flex flex-col w-full gap-4">
-								{errorServices && (
-									<AlertBlock
-										type="warning"
-										className="[overflow-wrap:anywhere]"
-									>
-										{errorServices?.message}
-									</AlertBlock>
-								)}
-								<FormField
-									control={form.control}
-									name="serviceName"
-									render={({ field }) => (
-										<FormItem className="w-full">
-											<FormLabel>{t("forms.serviceName")}</FormLabel>
-											<div className="flex gap-2">
-												<Select
-													onValueChange={field.onChange}
-													defaultValue={field.value || ""}
-												>
-													<FormControl>
-														<SelectTrigger>
-															<SelectValue
-																placeholder={t(
-																	"forms.selectServicePlaceholder",
-																)}
-															/>
-														</SelectTrigger>
-													</FormControl>
-
-													<SelectContent>
-														{services?.map((service, index) => (
-															<SelectItem
-																value={service}
-																key={`${service}-${index}`}
-															>
-																{service}
-															</SelectItem>
-														))}
-														<SelectItem value="none" disabled>
-															{t("forms.serviceEmpty")}
-														</SelectItem>
-													</SelectContent>
-												</Select>
-												<TooltipProvider delayDuration={0}>
-													<Tooltip>
-														<TooltipTrigger asChild>
-															<Button
-																variant="secondary"
-																type="button"
-																isLoading={isLoadingServices}
-																onClick={() => {
-																	if (cacheType === "fetch") {
-																		refetchServices();
-																	} else {
-																		setCacheType("fetch");
-																	}
-																}}
-															>
-																<RefreshCw className="size-4 text-muted-foreground" />
-															</Button>
-														</TooltipTrigger>
-														<TooltipContent
-															side="left"
-															sideOffset={5}
-															className="max-w-[10rem]"
-														>
-															<p>{t("forms.fetchTooltip")}</p>
-														</TooltipContent>
-													</Tooltip>
-												</TooltipProvider>
-												<TooltipProvider delayDuration={0}>
-													<Tooltip>
-														<TooltipTrigger asChild>
-															<Button
-																variant="secondary"
-																type="button"
-																isLoading={isLoadingServices}
-																onClick={() => {
-																	if (cacheType === "cache") {
-																		refetchServices();
-																	} else {
-																		setCacheType("cache");
-																	}
-																}}
-															>
-																<DatabaseZap className="size-4 text-muted-foreground" />
-															</Button>
-														</TooltipTrigger>
-														<TooltipContent
-															side="left"
-															sideOffset={5}
-															className="max-w-[10rem]"
-														>
-															<p>{t("forms.cacheTooltip")}</p>
-														</TooltipContent>
-													</Tooltip>
-												</TooltipProvider>
-											</div>
-
-											<FormMessage />
-										</FormItem>
-									)}
-								/>
-							</div>
+							<ComposeServiceField
+								formControl={form.control}
+								services={services}
+								isLoading={isLoadingServices}
+								error={errorServices}
+								onRefresh={() => {
+									if (cacheType === "fetch") {
+										refetchServices();
+									} else {
+										setCacheType("fetch");
+									}
+								}}
+							/>
 						)}
 
 						<FormField
@@ -498,18 +297,10 @@ export const HandleSchedules = ({ id, scheduleId, scheduleType }: Props) => {
 							name="name"
 							render={({ field }) => (
 								<FormItem>
-									<FormLabel className="flex items-center gap-2">
-										{t("forms.taskName")}
-									</FormLabel>
+									<FormLabel>Name</FormLabel>
 									<FormControl>
-										<Input
-											placeholder={t("forms.taskNamePlaceholder")}
-											{...field}
-										/>
+										<Input placeholder="Nightly cleanup" {...field} />
 									</FormControl>
-									<FormDescription>
-										{t("forms.taskNameDescription")}
-									</FormDescription>
 									<FormMessage />
 								</FormItem>
 							)}
@@ -525,43 +316,30 @@ export const HandleSchedules = ({ id, scheduleId, scheduleType }: Props) => {
 							name="timezone"
 							render={({ field }) => (
 								<FormItem>
-									<FormLabel className="flex items-center gap-2">
-										{t("forms.timezoneLabel")}
-										<TooltipProvider>
-											<Tooltip>
-												<TooltipTrigger asChild>
-													<Info className="w-4 h-4 text-muted-foreground cursor-help" />
-												</TooltipTrigger>
-												<TooltipContent>
-													<p>{t("forms.timezoneTooltip")}</p>
-												</TooltipContent>
-											</Tooltip>
-										</TooltipProvider>
+									<FormLabel>
+										<DeployBoxText text={"Timezone"} />
 									</FormLabel>
 									<Popover>
 										<PopoverTrigger asChild>
 											<FormControl>
 												<Button
 													variant="outline"
-													className={cn(
-														"w-full justify-between !bg-input",
-														!field.value && "text-muted-foreground",
-													)}
+													className="w-full justify-between"
 												>
-													{getTimezoneLabel(field.value, t("forms.utcDefault"))}
-													<ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+													{getTimezoneLabel(field.value)}
+													<ChevronsUpDown className="size-4 shrink-0 opacity-50" />
 												</Button>
 											</FormControl>
 										</PopoverTrigger>
 										<PopoverContent className="w-[400px] p-0" align="start">
 											<Command>
 												<CommandInput
-													placeholder={t("forms.timezoneSearchPlaceholder")}
+													placeholder="Search timezone"
 													className="h-9"
 												/>
 												<CommandList>
 													<CommandEmpty>
-														{t("forms.timezoneEmpty")}
+														<DeployBoxText text={"No timezone found."} />
 													</CommandEmpty>
 													<ScrollArea className="h-72">
 														{Object.entries(TIMEZONES).map(
@@ -571,14 +349,12 @@ export const HandleSchedules = ({ id, scheduleId, scheduleType }: Props) => {
 																		<CommandItem
 																			key={tz.value}
 																			value={`${region} ${tz.label} ${tz.value}`}
-																			onSelect={() => {
-																				field.onChange(tz.value);
-																			}}
+																			onSelect={() => field.onChange(tz.value)}
 																		>
 																			{tz.value}
 																			<CheckIcon
 																				className={cn(
-																					"ml-auto h-4 w-4",
+																					"ml-auto size-4",
 																					field.value === tz.value
 																						? "opacity-100"
 																						: "opacity-0",
@@ -594,70 +370,60 @@ export const HandleSchedules = ({ id, scheduleId, scheduleType }: Props) => {
 											</Command>
 										</PopoverContent>
 									</Popover>
-									<FormDescription>
-										{t("forms.timezoneDescription")}
-									</FormDescription>
 									<FormMessage />
 								</FormItem>
 							)}
 						/>
 
-						{(scheduleTypeForm === "application" ||
-							scheduleTypeForm === "compose") && (
-							<>
-								<FormField
-									control={form.control}
-									name="shellType"
-									render={({ field }) => (
-										<FormItem>
-											<FormLabel className="flex items-center gap-2">
-												{t("forms.shellType")}
-											</FormLabel>
-											<Select
-												onValueChange={field.onChange}
-												defaultValue={field.value}
-											>
+						{runsCommand(scheduleTypeForm) && (
+							<div className="grid gap-2">
+								<FormLabel>
+									<DeployBoxText text={"Command"} />
+								</FormLabel>
+								<div className="flex gap-2">
+									<FormField
+										control={form.control}
+										name="shellType"
+										render={({ field }) => (
+											<FormItem className="w-24 shrink-0">
+												<Select
+													onValueChange={field.onChange}
+													value={field.value}
+												>
+													<FormControl>
+														<SelectTrigger aria-label="Shell">
+															<SelectValue />
+														</SelectTrigger>
+													</FormControl>
+													<SelectContent>
+														<SelectItem value="bash">bash</SelectItem>
+														<SelectItem value="sh">sh</SelectItem>
+													</SelectContent>
+												</Select>
+											</FormItem>
+										)}
+									/>
+									<FormField
+										control={form.control}
+										name="command"
+										render={({ field }) => (
+											<FormItem className="flex-1">
 												<FormControl>
-													<SelectTrigger>
-														<SelectValue
-															placeholder={t("forms.selectShellPlaceholder")}
-														/>
-													</SelectTrigger>
+													<Input
+														placeholder={
+															COMMAND_PLACEHOLDERS[scheduleTypeForm] ??
+															"npm run cleanup"
+														}
+														className="font-mono"
+														{...field}
+													/>
 												</FormControl>
-												<SelectContent>
-													<SelectItem value="bash">Bash</SelectItem>
-													<SelectItem value="sh">Sh</SelectItem>
-												</SelectContent>
-											</Select>
-											<FormDescription>
-												{t("forms.shellDescription")}
-											</FormDescription>
-											<FormMessage />
-										</FormItem>
-									)}
-								/>
-								<FormField
-									control={form.control}
-									name="command"
-									render={({ field }) => (
-										<FormItem>
-											<FormLabel className="flex items-center gap-2">
-												{t("forms.command")}
-											</FormLabel>
-											<FormControl>
-												<Input
-													placeholder={t("forms.commandPlaceholder")}
-													{...field}
-												/>
-											</FormControl>
-											<FormDescription>
-												{t("forms.commandDescription")}
-											</FormDescription>
-											<FormMessage />
-										</FormItem>
-									)}
-								/>
-							</>
+												<FormMessage />
+											</FormItem>
+										)}
+									/>
+								</div>
+							</div>
 						)}
 
 						{(scheduleTypeForm === "dokploy-server" ||
@@ -667,18 +433,18 @@ export const HandleSchedules = ({ id, scheduleId, scheduleType }: Props) => {
 								name="script"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>{t("forms.script")}</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Script"} />
+										</FormLabel>
 										<FormControl>
-											<FormControl>
-												<CodeEditor
-													language="shell"
-													placeholder={`# This is a comment
-echo "Hello, world!"
-`}
-													className="h-96 font-mono"
-													{...field}
-												/>
-											</FormControl>
+											<CodeEditor
+												language="shell"
+												placeholder={
+													'# Runs on the server\necho "Hello, world!"'
+												}
+												className="h-64 font-mono"
+												{...field}
+											/>
 										</FormControl>
 										<FormMessage />
 									</FormItem>
@@ -686,27 +452,31 @@ echo "Hello, world!"
 							/>
 						)}
 
-						<FormField
-							control={form.control}
-							name="enabled"
-							render={({ field }) => (
-								<FormItem>
-									<FormLabel className="flex items-center gap-2">
-										<Switch
-											checked={field.value}
-											onCheckedChange={field.onChange}
-										/>
-										{t("forms.enabledLabel")}
-									</FormLabel>
-								</FormItem>
-							)}
-						/>
-
-						<Button type="submit" isLoading={isPending} className="w-full">
-							{scheduleId ? t("forms.submitUpdate") : t("forms.submitCreate")}
-						</Button>
+						<div className="rounded-lg border border-border">
+							<FormField
+								control={form.control}
+								name="enabled"
+								render={({ field }) => (
+									<SwitchRow
+										title="Enabled"
+										description="Run on the schedule above."
+										checked={field.value ?? false}
+										onCheckedChange={field.onChange}
+									/>
+								)}
+							/>
+						</div>
 					</form>
 				</Form>
+				<DialogFooter>
+					<Button variant="secondary" onClick={() => setIsOpen(false)}>
+						<DeployBoxText text={"Cancel"} />
+					</Button>
+					<Button form="hook-form-schedule" type="submit" isLoading={isPending}>
+						{!scheduleId && <Plus />}
+						{scheduleId ? "Save" : "Create"}
+					</Button>
+				</DialogFooter>
 			</DialogContent>
 		</Dialog>
 	);

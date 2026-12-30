@@ -1,34 +1,39 @@
-import { useTranslations } from "next-intl";
+import { L as DeployBoxText } from "~/i18n/provider";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button } from "~/components/ui/button";
 import {
 	Form,
 	FormControl,
-	FormDescription,
 	FormField,
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
 import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@/components/ui/select";
-import { api } from "@/utils/api";
+} from "~/components/ui/select";
+import { api } from "~/utils/api";
 
 interface ModeFormProps {
 	id: string;
-	type: "postgres" | "mariadb" | "mongo" | "mysql" | "redis" | "application";
+	type:
+		| "postgres"
+		| "mariadb"
+		| "mongo"
+		| "mysql"
+		| "redis"
+		| "application"
+		| "libsql";
 }
 
 export const ModeForm = ({ id, type }: ModeFormProps) => {
-	const t = useTranslations("applicationAdvancedSwarmForms");
 	const [isLoading, setIsLoading] = useState(false);
 
 	const queryMap = {
@@ -41,6 +46,7 @@ export const ModeForm = ({ id, type }: ModeFormProps) => {
 		application: () =>
 			api.application.one.useQuery({ applicationId: id }, { enabled: !!id }),
 		mongo: () => api.mongo.one.useQuery({ mongoId: id }, { enabled: !!id }),
+		libsql: () => api.libsql.one.useQuery({ libsqlId: id }, { enabled: !!id }),
 	};
 	const { data, refetch } = queryMap[type]
 		? queryMap[type]()
@@ -53,6 +59,7 @@ export const ModeForm = ({ id, type }: ModeFormProps) => {
 		mariadb: () => api.mariadb.update.useMutation(),
 		application: () => api.application.update.useMutation(),
 		mongo: () => api.mongo.update.useMutation(),
+		libsql: () => api.libsql.update.useMutation(),
 	};
 
 	const { mutateAsync } = mutationMap[type]
@@ -96,9 +103,10 @@ export const ModeForm = ({ id, type }: ModeFormProps) => {
 					mysqlId: id || "",
 					mariadbId: id || "",
 					mongoId: id || "",
+					libsqlId: id || "",
 					modeSwarm: null,
 				});
-				toast.success(t("mode.toastSuccess"));
+				toast.success("Mode updated");
 				refetch();
 				setIsLoading(false);
 				return;
@@ -123,13 +131,14 @@ export const ModeForm = ({ id, type }: ModeFormProps) => {
 				mysqlId: id || "",
 				mariadbId: id || "",
 				mongoId: id || "",
+				libsqlId: id || "",
 				modeSwarm: modeData,
 			});
 
-			toast.success(t("mode.toastSuccess"));
+			toast.success("Mode updated");
 			refetch();
 		} catch {
-			toast.error(t("mode.toastError"));
+			toast.error("Couldn't update mode");
 		} finally {
 			setIsLoading(false);
 		}
@@ -137,51 +146,62 @@ export const ModeForm = ({ id, type }: ModeFormProps) => {
 
 	return (
 		<Form {...form}>
-			<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-				<FormField
-					control={form.control}
-					name="type"
-					render={({ field }) => (
-						<FormItem>
-							<FormLabel>{t("mode.modeType")}</FormLabel>
-							<FormDescription>{t("mode.modeTypeDesc")}</FormDescription>
-							<Select onValueChange={field.onChange} value={field.value}>
-								<FormControl>
-									<SelectTrigger>
-										<SelectValue placeholder={t("mode.placeholderMode")} />
-									</SelectTrigger>
-								</FormControl>
-								<SelectContent>
-									<SelectItem value="Replicated">Replicated</SelectItem>
-									<SelectItem value="Global">Global</SelectItem>
-								</SelectContent>
-							</Select>
-							<FormMessage />
-						</FormItem>
-					)}
-				/>
-
-				{modeType === "Replicated" && (
+			<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+				<div className="grid gap-4 sm:grid-cols-2">
 					<FormField
 						control={form.control}
-						name="Replicas"
+						name="type"
 						render={({ field }) => (
 							<FormItem>
-								<FormLabel>{t("mode.replicas")}</FormLabel>
-								<FormDescription>{t("mode.replicasDesc")}</FormDescription>
-								<FormControl>
-									<Input type="number" placeholder="1" {...field} />
-								</FormControl>
+								<FormLabel>
+									<DeployBoxText text={"Mode"} />
+								</FormLabel>
+								<Select onValueChange={field.onChange} value={field.value}>
+									<FormControl>
+										<SelectTrigger>
+											<SelectValue placeholder="Docker default" />
+										</SelectTrigger>
+									</FormControl>
+									<SelectContent>
+										<SelectItem value="Replicated">Replicated</SelectItem>
+										<SelectItem value="Global">
+											<DeployBoxText text={"Global"} />
+										</SelectItem>
+									</SelectContent>
+								</Select>
 								<FormMessage />
 							</FormItem>
 						)}
 					/>
-				)}
+
+					{modeType === "Replicated" && (
+						<FormField
+							control={form.control}
+							name="Replicas"
+							render={({ field }) => (
+								<FormItem>
+									<FormLabel>
+										<DeployBoxText text={"Replicas"} />
+									</FormLabel>
+									<FormControl>
+										<Input
+											type="number"
+											placeholder="1"
+											{...field}
+											value={field.value ?? ""}
+										/>
+									</FormControl>
+									<FormMessage />
+								</FormItem>
+							)}
+						/>
+					)}
+				</div>
 
 				<div className="flex justify-end gap-2">
 					<Button
 						type="button"
-						variant="outline"
+						variant="ghost"
 						onClick={() => {
 							form.reset({
 								type: undefined,
@@ -189,10 +209,10 @@ export const ModeForm = ({ id, type }: ModeFormProps) => {
 							});
 						}}
 					>
-						{t("actions.clear")}
+						Clear
 					</Button>
 					<Button type="submit" isLoading={isLoading}>
-						{t("actions.saveMode")}
+						<DeployBoxText text={"Save"} />
 					</Button>
 				</div>
 			</form>

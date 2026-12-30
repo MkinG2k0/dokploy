@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import {
 	type ColumnFiltersState,
 	flexRender,
@@ -9,24 +10,37 @@ import {
 	useReactTable,
 	type VisibilityState,
 } from "@tanstack/react-table";
-import { ChevronDown, Container } from "lucide-react";
-import { useTranslations } from "next-intl";
+import {
+	ChevronDown,
+	ChevronLeft,
+	ChevronRight,
+	Container,
+	RefreshCw,
+} from "lucide-react";
 import * as React from "react";
-import { Button } from "@/components/ui/button";
+import { EmptyState, ListLoader } from "~/components/shared/list-states";
+import { Button } from "~/components/ui/button";
 import {
 	Card,
 	CardContent,
 	CardDescription,
 	CardHeader,
 	CardTitle,
-} from "@/components/ui/card";
+} from "~/components/ui/card";
 import {
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
 	DropdownMenuContent,
 	DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
+} from "~/components/ui/dropdown-menu";
+import { Input } from "~/components/ui/input";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "~/components/ui/select";
 import {
 	Table,
 	TableBody,
@@ -34,9 +48,10 @@ import {
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@/components/ui/table";
-import { api, type RouterOutputs } from "@/utils/api";
-import { useDockerContainerTable } from "./colums";
+} from "~/components/ui/table";
+import { cn } from "~/lib/utils";
+import { api, type RouterOutputs } from "~/utils/api";
+import { columns } from "./columns";
 export type Container = NonNullable<
 	RouterOutputs["docker"]["getContainers"]
 >[0];
@@ -45,12 +60,26 @@ interface Props {
 	serverId?: string;
 }
 
+const CONTAINER_STATES = [
+	"running",
+	"exited",
+	"paused",
+	"restarting",
+	"created",
+	"removing",
+	"dead",
+];
+
 export const ShowContainers = ({ serverId }: Props) => {
-	const t = useTranslations("dockerContainers");
-	const { columns, columnLabels } = useDockerContainerTable();
-	const { data, isPending } = api.docker.getContainers.useQuery({
-		serverId,
-	});
+	const { data, isPending, refetch, isRefetching } =
+		api.docker.getContainers.useQuery(
+			{
+				serverId,
+			},
+			{
+				refetchInterval: 10_000,
+			},
+		);
 
 	const [sorting, setSorting] = React.useState<SortingState>([]);
 	const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
@@ -80,22 +109,26 @@ export const ShowContainers = ({ serverId }: Props) => {
 	});
 
 	return (
-		<div className="flex flex-1 flex-col w-full">
-			<Card className="flex flex-1 flex-col bg-sidebar p-2.5 rounded-xl">
-				<div className="flex flex-1 flex-col rounded-xl bg-background shadow-md ">
+		<div className="w-full">
+			<Card className="h-full bg-sidebar p-1.5 sm:p-2.5 rounded-xl">
+				<div className="rounded-xl bg-background shadow-md ">
 					<CardHeader className="">
 						<CardTitle className="text-xl flex flex-row gap-2">
 							<Container className="size-6 text-muted-foreground self-center" />
-							{t("title")}
+							<DeployBoxText text={"Docker Containers"} />
 						</CardTitle>
-						<CardDescription>{t("description")}</CardDescription>
+						<CardDescription>
+							<DeployBoxText
+								text={"See all the containers of your dokploy server"}
+							/>
+						</CardDescription>
 					</CardHeader>
-					<CardContent className="space-y-2 py-8 border-t">
+					<CardContent className="space-y-2 py-8 border-t px-3 sm:px-6">
 						<div className="gap-4 pb-20 w-full">
 							<div className="flex flex-col gap-4  w-full overflow-auto">
 								<div className="flex items-center gap-2 max-sm:flex-wrap">
 									<Input
-										placeholder={t("filterPlaceholder")}
+										placeholder="Filter by name..."
 										value={
 											(table.getColumn("name")?.getFilterValue() as string) ??
 											""
@@ -107,13 +140,52 @@ export const ShowContainers = ({ serverId }: Props) => {
 										}
 										className="md:max-w-sm"
 									/>
+									<Select
+										value={
+											(table.getColumn("state")?.getFilterValue() as string) ??
+											"all"
+										}
+										onValueChange={(value) =>
+											table
+												.getColumn("state")
+												?.setFilterValue(value === "all" ? undefined : value)
+										}
+									>
+										<SelectTrigger className="w-40 max-sm:w-full capitalize">
+											<SelectValue placeholder="Filter by state" />
+										</SelectTrigger>
+										<SelectContent>
+											<SelectItem value="all">All states</SelectItem>
+											{CONTAINER_STATES.map((state) => (
+												<SelectItem
+													key={state}
+													value={state}
+													className="capitalize"
+												>
+													{state}
+												</SelectItem>
+											))}
+										</SelectContent>
+									</Select>
+									<Button
+										variant="outline"
+										size="icon"
+										className="shrink-0 sm:ml-auto"
+										onClick={() => refetch()}
+										disabled={isRefetching}
+									>
+										<RefreshCw
+											className={`h-4 w-4 ${isRefetching ? "animate-spin" : ""}`}
+										/>
+										<span className="sr-only">
+											<DeployBoxText text={"Refresh"} />
+										</span>
+									</Button>
 									<DropdownMenu>
 										<DropdownMenuTrigger asChild>
-											<Button
-												variant="outline"
-												className="sm:ml-auto max-sm:w-full"
-											>
-												{t("columns")} <ChevronDown className="ml-2 h-4 w-4" />
+											<Button variant="outline" className="max-sm:w-full">
+												<DeployBoxText text={"Columns"} />{" "}
+												<ChevronDown className="ml-2 h-4 w-4" />
 											</Button>
 										</DropdownMenuTrigger>
 										<DropdownMenuContent align="end">
@@ -130,28 +202,26 @@ export const ShowContainers = ({ serverId }: Props) => {
 																column.toggleVisibility(!!value)
 															}
 														>
-															{columnLabels[
-																column.id as keyof typeof columnLabels
-															] ?? column.id}
+															{column.id}
 														</DropdownMenuCheckboxItem>
 													);
 												})}
 										</DropdownMenuContent>
 									</DropdownMenu>
 								</div>
-								<div className="rounded-md border">
+								<div
+									className={cn(
+										!isPending && !!data?.length && "rounded-md border",
+									)}
+								>
 									{isPending ? (
-										<div className="w-full flex-col gap-2 flex items-center justify-center py-24">
-											<span className="text-muted-foreground text-lg font-medium">
-												{t("loading")}
-											</span>
-										</div>
+										<ListLoader />
 									) : data?.length === 0 ? (
-										<div className="flex-col gap-2 flex items-center justify-center py-24">
-											<span className="text-muted-foreground text-lg font-medium">
-												{t("noResults")}
-											</span>
-										</div>
+										<EmptyState
+											icon={Container}
+											title="No containers"
+											description="Containers running on this server show up here."
+										/>
 									) : (
 										<Table>
 											<TableHeader>
@@ -193,17 +263,9 @@ export const ShowContainers = ({ serverId }: Props) => {
 													<TableRow>
 														<TableCell
 															colSpan={columns.length}
-															className="h-24 text-center"
+															className="h-24 text-center text-muted-foreground"
 														>
-															{isPending ? (
-																<div className="w-full flex-col gap-2 flex items-center justify-center py-24">
-																	<span className="text-muted-foreground text-lg font-medium">
-																		{t("loading")}
-																	</span>
-																</div>
-															) : (
-																<>{t("noResults")}</>
-															)}
+															No containers match these filters.
 														</TableCell>
 													</TableRow>
 												)}
@@ -220,7 +282,8 @@ export const ShowContainers = ({ serverId }: Props) => {
 												onClick={() => table.previousPage()}
 												disabled={!table.getCanPreviousPage()}
 											>
-												{t("previous")}
+												<ChevronLeft />
+												<DeployBoxText text={"Previous"} />
 											</Button>
 											<Button
 												variant="outline"
@@ -228,7 +291,8 @@ export const ShowContainers = ({ serverId }: Props) => {
 												onClick={() => table.nextPage()}
 												disabled={!table.getCanNextPage()}
 											>
-												{t("next")}
+												Next
+												<ChevronRight />
 											</Button>
 										</div>
 									</div>

@@ -1,6 +1,4 @@
-"use client";
-
-import { useTranslations } from "next-intl";
+import { L as DeployBoxText } from "~/i18n/provider";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -11,7 +9,7 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 	AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+} from "~/components/ui/alert-dialog";
 
 interface Props {
 	title?: string | React.ReactNode;
@@ -30,26 +28,28 @@ export const DialogAction = ({
 	disabled,
 	type,
 }: Props) => {
-	const t = useTranslations("sharedDialog");
-
 	return (
 		<AlertDialog>
 			<AlertDialogTrigger asChild>{children}</AlertDialogTrigger>
 			<AlertDialogContent>
 				<AlertDialogHeader>
-					<AlertDialogTitle>{title ?? t("defaultTitle")}</AlertDialogTitle>
+					<AlertDialogTitle>
+						{title ?? "Are you absolutely sure?"}
+					</AlertDialogTitle>
 					<AlertDialogDescription>
-						{description ?? t("defaultDescription")}
+						{description ?? "This action cannot be undone."}
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				<AlertDialogFooter>
-					<AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+					<AlertDialogCancel>
+						<DeployBoxText text={"Cancel"} />
+					</AlertDialogCancel>
 					<AlertDialogAction
 						disabled={disabled}
 						onClick={onClick}
-						variant={type ?? "destructive"}
+						variant={type ?? "default"}
 					>
-						{t("confirm")}
+						<DeployBoxText text={"Confirm"} />
 					</AlertDialogAction>
 				</AlertDialogFooter>
 			</AlertDialogContent>

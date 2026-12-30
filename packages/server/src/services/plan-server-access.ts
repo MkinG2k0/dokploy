@@ -67,7 +67,10 @@ export const syncPlanAccessBlockedForOwner = async (
 		if (s.planAccessBlocked !== blocked) {
 			await db
 				.update(server)
-				.set({ planAccessBlocked: blocked })
+				.set({
+					planAccessBlocked: blocked,
+					serverStatus: blocked ? "inactive" : "active",
+				})
 				.where(eq(server.serverId, s.serverId));
 		}
 	}
@@ -76,7 +79,7 @@ export const syncPlanAccessBlockedForOwner = async (
 		if (s.planAccessBlocked !== false) {
 			await db
 				.update(server)
-				.set({ planAccessBlocked: false })
+				.set({ planAccessBlocked: false, serverStatus: "inactive" })
 				.where(eq(server.serverId, s.serverId));
 		}
 	}

@@ -1,6 +1,5 @@
-import dynamic from "next/dynamic";
 import type React from "react";
-import { useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import {
 	Dialog,
 	DialogContent,
@@ -8,14 +7,14 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { api } from "@/utils/api";
+} from "~/components/ui/dialog";
+import { DropdownMenuItem } from "~/components/ui/dropdown-menu";
+import { api } from "~/utils/api";
 import LocalServerConfig from "./local-server-config";
 
-const Terminal = dynamic(() => import("./terminal").then((e) => e.Terminal), {
-	ssr: false,
-});
+const Terminal = lazy(() =>
+	import("./terminal").then((e) => ({ default: e.Terminal })),
+);
 
 const getTerminalKey = () => {
 	return `terminal-${Date.now()}`;
@@ -25,15 +24,23 @@ interface Props {
 	children?: React.ReactNode;
 	serverId: string;
 	asButton?: boolean;
+	defaultOpen?: boolean;
 }
 
 export const TerminalModal = ({
 	children,
 	serverId,
 	asButton = false,
+	defaultOpen = false,
 }: Props) => {
-	const [terminalKey, setTerminalKey] = useState<string>(getTerminalKey());
-	const [isOpen, setIsOpen] = useState(false);
+	const [terminalKey, setTerminalKey] = useState<string>(() =>
+		getTerminalKey(),
+	);
+	const [isOpen, setIsOpen] = useState(defaultOpen);
+
+	useEffect(() => {
+		if (defaultOpen) setIsOpen(true);
+	}, [defaultOpen]);
 	const isLocalServer = serverId === "local";
 
 	const { data } = api.server.one.useQuery(
@@ -54,7 +61,7 @@ export const TerminalModal = ({
 				<DialogTrigger asChild>{children}</DialogTrigger>
 			) : (
 				<DropdownMenuItem
-					className="w-full cursor-pointer space-x-3"
+					className="w-full cursor-pointer"
 					onSelect={(e) => {
 						e.preventDefault();
 						setIsOpen(true);
@@ -77,7 +84,18 @@ export const TerminalModal = ({
 				)}
 
 				<div className="flex flex-col gap-4 h-[552px]">
-					<Terminal id="terminal" key={terminalKey} serverId={serverId} />
+					<Suspense>
+						<Terminal
+							id="terminal"
+							key={terminalKey}
+							serverId={serverId}
+							title={
+								isLocalServer
+									? "Dokploy server — ssh"
+									: `${data?.username ?? "root"}@${data?.ipAddress ?? serverId} — ssh`
+							}
+						/>
+					</Suspense>
 				</div>
 			</DialogContent>
 		</Dialog>

@@ -1,21 +1,21 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
-import { useTranslations } from "next-intl";
+import { Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { Button } from "@/components/ui/button";
+import { Button } from "~/components/ui/button";
 import {
 	Form,
 	FormControl,
-	FormDescription,
 	FormField,
 	FormItem,
-	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { api } from "@/utils/api";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
+import { Label } from "~/components/ui/label";
+import { api } from "~/utils/api";
 
 export const labelsFormSchema = z.object({
 	labels: z
@@ -30,11 +30,17 @@ export const labelsFormSchema = z.object({
 
 interface LabelsFormProps {
 	id: string;
-	type: "postgres" | "mariadb" | "mongo" | "mysql" | "redis" | "application";
+	type:
+		| "postgres"
+		| "mariadb"
+		| "mongo"
+		| "mysql"
+		| "redis"
+		| "application"
+		| "libsql";
 }
 
 export const LabelsForm = ({ id, type }: LabelsFormProps) => {
-	const t = useTranslations("applicationAdvancedSwarmForms");
 	const [isLoading, setIsLoading] = useState(false);
 
 	const queryMap = {
@@ -47,6 +53,7 @@ export const LabelsForm = ({ id, type }: LabelsFormProps) => {
 		application: () =>
 			api.application.one.useQuery({ applicationId: id }, { enabled: !!id }),
 		mongo: () => api.mongo.one.useQuery({ mongoId: id }, { enabled: !!id }),
+		libsql: () => api.libsql.one.useQuery({ libsqlId: id }, { enabled: !!id }),
 	};
 	const { data, refetch } = queryMap[type]
 		? queryMap[type]()
@@ -59,6 +66,7 @@ export const LabelsForm = ({ id, type }: LabelsFormProps) => {
 		mariadb: () => api.mariadb.update.useMutation(),
 		application: () => api.application.update.useMutation(),
 		mongo: () => api.mongo.update.useMutation(),
+		libsql: () => api.libsql.update.useMutation(),
 	};
 
 	const { mutateAsync } = mutationMap[type]
@@ -113,13 +121,16 @@ export const LabelsForm = ({ id, type }: LabelsFormProps) => {
 				mysqlId: id || "",
 				mariadbId: id || "",
 				mongoId: id || "",
+				libsqlId: id || "",
 				labelsSwarm: labelsToSend,
 			});
 
-			toast.success(t("labels.toastSuccess"));
+			toast.success("Labels updated");
 			refetch();
-		} catch {
-			toast.error(t("labels.toastError"));
+		} catch (error) {
+			toast.error("Couldn't update labels", {
+				description: error instanceof Error ? error.message : undefined,
+			});
 		} finally {
 			setIsLoading(false);
 		}
@@ -127,76 +138,76 @@ export const LabelsForm = ({ id, type }: LabelsFormProps) => {
 
 	return (
 		<Form {...form}>
-			<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-				<div>
-					<FormLabel>{t("labels.section")}</FormLabel>
-					<FormDescription>{t("labels.sectionDesc")}</FormDescription>
-					<div className="space-y-2 mt-2">
-						{fields.map((field, index) => (
-							<div key={field.id} className="flex gap-2">
-								<FormField
-									control={form.control}
-									name={`labels.${index}.key`}
-									render={({ field: keyField }) => (
-										<FormItem className="flex-1">
-											<FormControl>
-												<Input
-													{...keyField}
-													placeholder={t("labels.placeholderKey")}
-												/>
-											</FormControl>
-											<FormMessage />
-										</FormItem>
-									)}
-								/>
-								<FormField
-									control={form.control}
-									name={`labels.${index}.value`}
-									render={({ field: valueField }) => (
-										<FormItem className="flex-1">
-											<FormControl>
-												<Input
-													{...valueField}
-													placeholder={t("labels.placeholderValue")}
-												/>
-											</FormControl>
-											<FormMessage />
-										</FormItem>
-									)}
-								/>
-								<Button
-									type="button"
-									variant="destructive"
-									size="sm"
-									onClick={() => remove(index)}
-								>
-									{t("labels.remove")}
-								</Button>
-							</div>
-						))}
+			<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+				<div className="space-y-2">
+					<div className="flex items-center justify-between gap-2">
+						<Label>Labels</Label>
 						<Button
 							type="button"
-							variant="outline"
+							variant="ghost"
 							size="sm"
+							className="text-muted-foreground"
 							onClick={() => append({ key: "", value: "" })}
 						>
-							{t("labels.addLabel")}
+							<Plus />
+							Add label
 						</Button>
 					</div>
+					{fields.length === 0 && (
+						<p className="text-xs text-muted-foreground">No labels.</p>
+					)}
+					{fields.map((field, index) => (
+						<div key={field.id} className="flex items-start gap-2">
+							<FormField
+								control={form.control}
+								name={`labels.${index}.key`}
+								render={({ field }) => (
+									<FormItem className="flex-1">
+										<FormControl>
+											<Input {...field} placeholder="com.example.team" />
+										</FormControl>
+										<FormMessage />
+									</FormItem>
+								)}
+							/>
+							<FormField
+								control={form.control}
+								name={`labels.${index}.value`}
+								render={({ field }) => (
+									<FormItem className="flex-1">
+										<FormControl>
+											<Input {...field} placeholder="backend" />
+										</FormControl>
+										<FormMessage />
+									</FormItem>
+								)}
+							/>
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-sm"
+								className="text-muted-foreground hover:text-destructive"
+								aria-label="Remove label"
+								onClick={() => remove(index)}
+							>
+								<Trash2 className="size-4" />
+							</Button>
+						</div>
+					))}
 				</div>
 
 				<div className="flex justify-end gap-2">
 					<Button
 						type="button"
-						variant="outline"
+						variant="ghost"
 						onClick={() => {
 							form.reset({ labels: [] });
 						}}
 					>
-						{t("actions.clear")}
+						Clear
 					</Button>
 					<Button type="submit" isLoading={isLoading}>
-						{t("actions.saveLabels")}
+						<DeployBoxText text={"Save"} />
 					</Button>
 				</div>
 			</form>

@@ -1,21 +1,22 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
-import { useTranslations } from "next-intl";
+import { Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { Button } from "@/components/ui/button";
+import { Button } from "~/components/ui/button";
 import {
 	Form,
 	FormControl,
-	FormDescription,
 	FormField,
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { api } from "@/utils/api";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
+import { Label } from "~/components/ui/label";
+import { api } from "~/utils/api";
 
 const PreferenceSchema = z.object({
 	SpreadDescriptor: z.string(),
@@ -35,11 +36,17 @@ export const placementFormSchema = z.object({
 
 interface PlacementFormProps {
 	id: string;
-	type: "postgres" | "mariadb" | "mongo" | "mysql" | "redis" | "application";
+	type:
+		| "postgres"
+		| "mariadb"
+		| "mongo"
+		| "mysql"
+		| "redis"
+		| "application"
+		| "libsql";
 }
 
 export const PlacementForm = ({ id, type }: PlacementFormProps) => {
-	const t = useTranslations("applicationAdvancedSwarmForms");
 	const [isLoading, setIsLoading] = useState(false);
 
 	const queryMap = {
@@ -52,6 +59,7 @@ export const PlacementForm = ({ id, type }: PlacementFormProps) => {
 		application: () =>
 			api.application.one.useQuery({ applicationId: id }, { enabled: !!id }),
 		mongo: () => api.mongo.one.useQuery({ mongoId: id }, { enabled: !!id }),
+		libsql: () => api.libsql.one.useQuery({ libsqlId: id }, { enabled: !!id }),
 	};
 	const { data, refetch } = queryMap[type]
 		? queryMap[type]()
@@ -64,6 +72,7 @@ export const PlacementForm = ({ id, type }: PlacementFormProps) => {
 		mariadb: () => api.mariadb.update.useMutation(),
 		application: () => api.application.update.useMutation(),
 		mongo: () => api.mongo.update.useMutation(),
+		libsql: () => api.libsql.update.useMutation(),
 	};
 
 	const { mutateAsync } = mutationMap[type]
@@ -115,6 +124,7 @@ export const PlacementForm = ({ id, type }: PlacementFormProps) => {
 				mysqlId: id || "",
 				mariadbId: id || "",
 				mongoId: id || "",
+				libsqlId: id || "",
 				placementSwarm: hasAnyValue
 					? {
 							...formData,
@@ -125,10 +135,10 @@ export const PlacementForm = ({ id, type }: PlacementFormProps) => {
 					: null,
 			});
 
-			toast.success(t("placement.toastSuccess"));
+			toast.success("Placement updated");
 			refetch();
 		} catch {
-			toast.error(t("placement.toastError"));
+			toast.error("Couldn't update placement");
 		} finally {
 			setIsLoading(false);
 		}
@@ -195,131 +205,142 @@ export const PlacementForm = ({ id, type }: PlacementFormProps) => {
 
 	return (
 		<Form {...form}>
-			<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-				<div>
-					<FormLabel>{t("placement.constraints")}</FormLabel>
-					<FormDescription>{t("placement.constraintsDesc")}</FormDescription>
-					<div className="space-y-2 mt-2">
-						{constraints.map((constraint: string, index: number) => (
-							<div key={index} className="flex gap-2">
-								<Input
-									value={constraint}
-									onChange={(e) => updateConstraint(index, e.target.value)}
-									placeholder={t("placement.placeholderConstraint")}
-								/>
-								<Button
-									type="button"
-									variant="destructive"
-									size="sm"
-									onClick={() => removeConstraint(index)}
-								>
-									{t("placement.remove")}
-								</Button>
-							</div>
-						))}
+			<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+				<div className="space-y-2">
+					<div className="flex items-center justify-between gap-2">
+						<Label>Constraints</Label>
 						<Button
 							type="button"
-							variant="outline"
+							variant="ghost"
 							size="sm"
+							className="text-muted-foreground"
 							onClick={addConstraint}
 						>
-							{t("placement.addConstraint")}
+							<Plus />
+							Add constraint
 						</Button>
 					</div>
+					{constraints.map((constraint: string, index: number) => (
+						<div key={index} className="flex items-center gap-2">
+							<Input
+								value={constraint}
+								onChange={(e) => updateConstraint(index, e.target.value)}
+								placeholder="node.role==manager"
+							/>
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-sm"
+								className="text-muted-foreground hover:text-destructive"
+								aria-label="Remove constraint"
+								onClick={() => removeConstraint(index)}
+							>
+								<Trash2 className="size-4" />
+							</Button>
+						</div>
+					))}
 				</div>
 
-				<div>
-					<FormLabel>{t("placement.preferences")}</FormLabel>
-					<FormDescription>{t("placement.preferencesDesc")}</FormDescription>
-					<div className="space-y-2 mt-2">
-						{preferences.map((pref: any, index: number) => (
-							<div key={index} className="flex gap-2">
-								<Input
-									value={pref.SpreadDescriptor}
-									onChange={(e) => updatePreference(index, e.target.value)}
-									placeholder={t("placement.placeholderPref")}
-								/>
-								<Button
-									type="button"
-									variant="destructive"
-									size="sm"
-									onClick={() => removePreference(index)}
-								>
-									{t("placement.remove")}
-								</Button>
-							</div>
-						))}
+				<div className="space-y-2">
+					<div className="flex items-center justify-between gap-2">
+						<Label>Spread preferences</Label>
 						<Button
 							type="button"
-							variant="outline"
+							variant="ghost"
 							size="sm"
+							className="text-muted-foreground"
 							onClick={addPreference}
 						>
-							{t("placement.addPreference")}
+							<Plus />
+							Add preference
 						</Button>
 					</div>
+					{preferences.map((pref: any, index: number) => (
+						<div key={index} className="flex items-center gap-2">
+							<Input
+								value={pref.SpreadDescriptor}
+								onChange={(e) => updatePreference(index, e.target.value)}
+								placeholder="node.labels.region"
+							/>
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-sm"
+								className="text-muted-foreground hover:text-destructive"
+								aria-label="Remove preference"
+								onClick={() => removePreference(index)}
+							>
+								<Trash2 className="size-4" />
+							</Button>
+						</div>
+					))}
 				</div>
 
 				<FormField
 					control={form.control}
 					name="MaxReplicas"
 					render={({ field }) => (
-						<FormItem>
-							<FormLabel>{t("placement.maxReplicas")}</FormLabel>
-							<FormDescription>
-								{t("placement.maxReplicasDesc")}
-							</FormDescription>
+						<FormItem className="sm:max-w-[calc(50%-0.5rem)]">
+							<FormLabel>Max replicas per node</FormLabel>
 							<FormControl>
-								<Input type="number" placeholder="10" {...field} />
+								<Input
+									type="number"
+									placeholder="2"
+									{...field}
+									value={field.value ?? ""}
+								/>
 							</FormControl>
 							<FormMessage />
 						</FormItem>
 					)}
 				/>
 
-				<div>
-					<FormLabel>{t("placement.platforms")}</FormLabel>
-					<FormDescription>{t("placement.platformsDesc")}</FormDescription>
-					<div className="space-y-2 mt-2">
-						{platforms.map((platform: any, index: number) => (
-							<div key={index} className="flex gap-2">
-								<Input
-									value={platform.Architecture}
-									onChange={(e) =>
-										updatePlatform(index, "Architecture", e.target.value)
-									}
-									placeholder={t("placement.placeholderArch")}
-								/>
-								<Input
-									value={platform.OS}
-									onChange={(e) => updatePlatform(index, "OS", e.target.value)}
-									placeholder={t("placement.placeholderOs")}
-								/>
-								<Button
-									type="button"
-									variant="destructive"
-									size="sm"
-									onClick={() => removePlatform(index)}
-								>
-									{t("placement.remove")}
-								</Button>
-							</div>
-						))}
+				<div className="space-y-2">
+					<div className="flex items-center justify-between gap-2">
+						<Label>Platforms</Label>
 						<Button
 							type="button"
-							variant="outline"
+							variant="ghost"
 							size="sm"
+							className="text-muted-foreground"
 							onClick={addPlatform}
 						>
-							{t("placement.addPlatform")}
+							<Plus />
+							Add platform
 						</Button>
 					</div>
+					{platforms.map((platform: any, index: number) => (
+						<div key={index} className="flex items-center gap-2">
+							<Input
+								value={platform.Architecture}
+								onChange={(e) =>
+									updatePlatform(index, "Architecture", e.target.value)
+								}
+								placeholder="amd64"
+							/>
+							<Input
+								value={platform.OS}
+								onChange={(e) => updatePlatform(index, "OS", e.target.value)}
+								placeholder="linux"
+							/>
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-sm"
+								className="text-muted-foreground hover:text-destructive"
+								aria-label="Remove platform"
+								onClick={() => removePlatform(index)}
+							>
+								<Trash2 className="size-4" />
+							</Button>
+						</div>
+					))}
 				</div>
 
 				<div className="flex justify-end gap-2">
 					<Button
 						type="button"
-						variant="outline"
+						variant="ghost"
 						onClick={() => {
 							form.reset({
 								Constraints: [],
@@ -329,10 +350,10 @@ export const PlacementForm = ({ id, type }: PlacementFormProps) => {
 							});
 						}}
 					>
-						{t("actions.clear")}
+						Clear
 					</Button>
 					<Button type="submit" isLoading={isLoading}>
-						{t("actions.savePlacement")}
+						<DeployBoxText text={"Save"} />
 					</Button>
 				</div>
 			</form>

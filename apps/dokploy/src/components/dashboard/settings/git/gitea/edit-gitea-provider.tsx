@@ -1,33 +1,32 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
-import { PenBoxIcon } from "lucide-react";
-import { useRouter } from "next/router";
-import { useTranslations } from "next-intl";
+import { useNavigate, useSearch } from "@tanstack/react-router";
+import { Pencil, PlugZap, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { Button } from "@/components/ui/button";
+import { Button } from "~/components/ui/button";
 import {
 	Dialog,
 	DialogContent,
-	DialogDescription,
+	DialogFooter,
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
+} from "~/components/ui/dialog";
 import {
 	Form,
 	FormControl,
-	FormDescription,
 	FormField,
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { api } from "@/utils/api";
-import { getGiteaOAuthUrl } from "@/utils/gitea-utils";
-import { useUrl } from "@/utils/hooks/use-url";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
+import { api } from "~/utils/api";
+import { getGiteaOAuthUrl } from "~/utils/gitea-utils";
+import { AdvancedSection, FormError } from "../advanced-section";
 
 const formSchema = z.object({
 	name: z.string().min(1, "Name is required"),
@@ -45,56 +44,51 @@ interface Props {
 }
 
 export const EditGiteaProvider = ({ giteaId }: Props) => {
-	const tToast = useTranslations("settingsExtraToasts");
-	const router = useRouter();
+	const navigate = useNavigate();
+	const { connected, error } = useSearch({ strict: false });
 	const [open, setOpen] = useState(false);
 	const {
 		data: gitea,
 		isLoading,
 		refetch,
 	} = api.gitea.one.useQuery({ giteaId });
-	const { mutateAsync, isPending: isUpdating } = api.gitea.update.useMutation();
+	const {
+		mutateAsync,
+		isPending: isUpdating,
+		error: updateError,
+	} = api.gitea.update.useMutation();
 	const { mutateAsync: testConnection, isPending: isTesting } =
 		api.gitea.testConnection.useMutation();
-	const url = useUrl();
 	const utils = api.useUtils();
 
 	useEffect(() => {
-		const { connected, error } = router.query;
-
-		if (!router.isReady) return;
-
 		if (connected) {
-			toast.success(tToast("giteaConnectedSuccess"), {
-				description: tToast("giteaOAuthAuthorizedDescription"),
+			toast.success("Successfully connected to Gitea", {
+				description: "Your Gitea provider has been authorized.",
 				id: "gitea-connection-success",
 			});
 			refetch();
-			router.replace(
-				{
-					pathname: router.pathname,
-					query: {},
-				},
-				undefined,
-				{ shallow: true },
-			);
+			navigate({
+				to: "/settings/$section",
+				params: { section: "git-providers" },
+				search: {},
+				replace: true,
+			});
 		}
 
 		if (error) {
-			toast.error(tToast("giteaConnectionFailed"), {
+			toast.error("Gitea Connection Failed", {
 				description: decodeURIComponent(error as string),
 				id: "gitea-connection-error",
 			});
-			router.replace(
-				{
-					pathname: router.pathname,
-					query: {},
-				},
-				undefined,
-				{ shallow: true },
-			);
+			navigate({
+				to: "/settings/$section",
+				params: { section: "git-providers" },
+				search: {},
+				replace: true,
+			});
 		}
-	}, [router.query, router.isReady, refetch, router, tToast]);
+	}, [connected, error, navigate, refetch]);
 
 	const form = useForm({
 		resolver: zodResolver(formSchema),
@@ -131,196 +125,185 @@ export const EditGiteaProvider = ({ giteaId }: Props) => {
 		})
 			.then(async () => {
 				await utils.gitProvider.getAll.invalidate();
-				toast.success(tToast("giteaProviderUpdated"));
+				toast.success("Gitea updated");
 				await refetch();
 				setOpen(false);
 			})
 			.catch(() => {
-				toast.error(tToast("giteaProviderUpdateError"));
+				toast.error("Error updating Gitea provider");
 			});
 	};
 
 	const handleTestConnection = async () => {
 		try {
 			const result = await testConnection({ giteaId });
-			toast.success(tToast("giteaVerified"), {
+			toast.success("Gitea Connection Verified", {
 				description: result,
 			});
 		} catch (error: any) {
-			const formValues = form.getValues();
-			const authUrl =
-				error.authorizationUrl ||
-				getGiteaOAuthUrl(
-					giteaId,
-					formValues.clientId,
-					formValues.giteaUrl,
-					typeof url === "string" ? url : (url as any).url || "",
-				);
+			const authUrl = getGiteaOAuthUrl(giteaId);
 
-			toast.error(tToast("giteaNotConnected"), {
-				description: error.message || tToast("giteaNotConnectedDescription"),
-				action:
-					authUrl && authUrl !== "#"
-						? {
-								label: tToast("giteaAuthorizeNow"),
-								onClick: () => window.open(authUrl, "_blank"),
-							}
-						: undefined,
+			toast.error("Gitea Not Connected", {
+				description:
+					error.message || "Please complete the OAuth authorization process.",
+				action: {
+					label: "Authorize Now",
+					onClick: () => window.open(authUrl, "_blank"),
+				},
 			});
 		}
 	};
 
-	if (isLoading) {
-		return (
-			<Button variant="ghost" size="icon" disabled>
-				<PenBoxIcon className="h-4 w-4 text-muted-foreground" />
-			</Button>
-		);
-	}
-
-	// Function to handle dialog open state
-	const handleOpenChange = (newOpen: boolean) => {
-		setOpen(newOpen);
-	};
-
 	return (
-		<Dialog open={open} onOpenChange={handleOpenChange}>
+		<Dialog open={open} onOpenChange={setOpen}>
 			<DialogTrigger asChild>
 				<Button
 					variant="ghost"
-					size="icon"
-					className="group hover:bg-blue-500/10"
+					size="icon-sm"
+					className="text-muted-foreground"
+					aria-label="Edit"
+					disabled={isLoading}
 				>
-					<PenBoxIcon className="size-3.5 text-primary group-hover:text-blue-500" />
+					<Pencil className="size-3.5" />
 				</Button>
 			</DialogTrigger>
-			<DialogContent>
+			<DialogContent className="sm:max-w-xl">
 				<DialogHeader>
-					<DialogTitle>Edit Gitea Provider</DialogTitle>
-					<DialogDescription>
-						Update your Gitea provider details.
-					</DialogDescription>
+					<DialogTitle>Edit Gitea</DialogTitle>
 				</DialogHeader>
 				<Form {...form}>
-					<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-						<FormField
-							control={form.control}
-							name="name"
-							render={({ field }) => (
-								<FormItem>
-									<FormLabel>Name</FormLabel>
-									<FormControl>
-										<Input
-											placeholder="My Gitea"
-											{...field}
-											autoFocus={false}
-										/>
-									</FormControl>
-									<FormMessage />
-								</FormItem>
-							)}
-						/>
-						<FormField
-							control={form.control}
-							name="giteaUrl"
-							render={({ field }) => (
-								<FormItem>
-									<FormLabel>Gitea URL</FormLabel>
-									<FormControl>
-										<Input placeholder="https://gitea.example.com" {...field} />
-									</FormControl>
-									<FormMessage />
-								</FormItem>
-							)}
-						/>
-						<FormField
-							control={form.control}
-							name="giteaInternalUrl"
-							render={({ field }) => (
-								<FormItem>
-									<FormLabel>Internal URL (Optional)</FormLabel>
-									<FormControl>
-										<Input
-											placeholder="http://gitea:3000"
-											{...field}
-											value={field.value ?? ""}
-										/>
-									</FormControl>
-									<FormDescription>
-										Use when Gitea runs on the same instance as Dokploy. Used
-										for OAuth token exchange to reach Gitea via internal network
-										(e.g. Docker service name).
-									</FormDescription>
-									<FormMessage />
-								</FormItem>
-							)}
-						/>
-						<FormField
-							control={form.control}
-							name="clientId"
-							render={({ field }) => (
-								<FormItem>
-									<FormLabel>Client ID</FormLabel>
-									<FormControl>
-										<Input placeholder="Client ID" {...field} />
-									</FormControl>
-									<FormMessage />
-								</FormItem>
-							)}
-						/>
-						<FormField
-							control={form.control}
-							name="clientSecret"
-							render={({ field }) => (
-								<FormItem>
-									<FormLabel>Client Secret</FormLabel>
-									<FormControl>
-										<Input
-											type="password"
-											placeholder="Client Secret"
-											{...field}
-										/>
-									</FormControl>
-									<FormMessage />
-								</FormItem>
-							)}
-						/>
-
-						<div className="flex justify-end gap-2">
-							<Button
-								type="button"
-								variant="outline"
-								onClick={handleTestConnection}
-								isLoading={isTesting}
-							>
-								Test Connection
-							</Button>
-
-							<Button
-								type="button"
-								variant="outline"
-								onClick={() => {
-									const formValues = form.getValues();
-									const authUrl = getGiteaOAuthUrl(
-										giteaId,
-										formValues.clientId,
-										formValues.giteaUrl,
-										typeof url === "string" ? url : (url as any).url || "",
-									);
-									if (authUrl !== "#") {
-										window.open(authUrl, "_blank");
-									}
-								}}
-							>
-								Connect to Gitea
-							</Button>
-
-							<Button type="submit" isLoading={isUpdating}>
-								Save
-							</Button>
+					<form
+						id="hook-form-edit-gitea"
+						onSubmit={form.handleSubmit(onSubmit)}
+						className="grid gap-4"
+					>
+						<div className="grid gap-4 sm:grid-cols-2">
+							<FormField
+								control={form.control}
+								name="name"
+								render={({ field }) => (
+									<FormItem>
+										<FormLabel>Name</FormLabel>
+										<FormControl>
+											<Input placeholder="my-gitea" {...field} />
+										</FormControl>
+										<FormMessage />
+									</FormItem>
+								)}
+							/>
+							<FormField
+								control={form.control}
+								name="giteaUrl"
+								render={({ field }) => (
+									<FormItem>
+										<FormLabel>Gitea URL</FormLabel>
+										<FormControl>
+											<Input
+												placeholder="https://gitea.example.com"
+												{...field}
+											/>
+										</FormControl>
+										<FormMessage />
+									</FormItem>
+								)}
+							/>
+							<FormField
+								control={form.control}
+								name="clientId"
+								render={({ field }) => (
+									<FormItem>
+										<FormLabel>Client ID</FormLabel>
+										<FormControl>
+											<Input placeholder="Client ID" {...field} />
+										</FormControl>
+										<FormMessage />
+									</FormItem>
+								)}
+							/>
+							<FormField
+								control={form.control}
+								name="clientSecret"
+								render={({ field }) => (
+									<FormItem>
+										<FormLabel>Client secret</FormLabel>
+										<FormControl>
+											<Input
+												type="password"
+												placeholder="Client secret"
+												{...field}
+											/>
+										</FormControl>
+										<FormMessage />
+									</FormItem>
+								)}
+							/>
 						</div>
+
+						<AdvancedSection hint="Internal URL">
+							<FormField
+								control={form.control}
+								name="giteaInternalUrl"
+								render={({ field }) => (
+									<FormItem>
+										<FormLabel>Internal URL</FormLabel>
+										<FormControl>
+											<Input
+												placeholder="http://gitea:3000"
+												{...field}
+												value={field.value ?? ""}
+											/>
+										</FormControl>
+										<p className="text-xs text-muted-foreground">
+											When Gitea runs next to Dokploy, used for the OAuth token
+											exchange
+										</p>
+										<FormMessage />
+									</FormItem>
+								)}
+							/>
+						</AdvancedSection>
+
+						<FormError message={updateError?.message} />
 					</form>
 				</Form>
+
+				<DialogFooter className="sm:justify-between">
+					<div className="flex gap-2">
+						<Button
+							type="button"
+							variant="secondary"
+							onClick={handleTestConnection}
+							isLoading={isTesting}
+						>
+							<PlugZap />
+							Test connection
+						</Button>
+						<Button
+							type="button"
+							variant="ghost"
+							onClick={() => window.open(getGiteaOAuthUrl(giteaId), "_blank")}
+						>
+							<ShieldCheck />
+							Authorize
+						</Button>
+					</div>
+					<div className="flex gap-2">
+						<Button
+							variant="secondary"
+							type="button"
+							onClick={() => setOpen(false)}
+						>
+							<DeployBoxText text={"Cancel"} />
+						</Button>
+						<Button
+							type="submit"
+							form="hook-form-edit-gitea"
+							isLoading={isUpdating}
+						>
+							<DeployBoxText text={"Save"} />
+						</Button>
+					</div>
+				</DialogFooter>
 			</DialogContent>
 		</Dialog>
 	);

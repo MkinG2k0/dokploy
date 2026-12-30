@@ -1,22 +1,23 @@
+import { L as DeployBoxText } from "~/i18n/provider";
+import { VALID_BRANCH_REGEX } from "@dokploy/server/utils/git-branch-validation";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { CheckIcon, ChevronsUpDown, HelpCircle, Plus, X } from "lucide-react";
-import Link from "next/link";
-import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { GiteaIcon } from "@/components/icons/data-tools-icons";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { GiteaIcon } from "~/components/icons/data-tools-icons";
+import { AlertBlock } from "~/components/shared/alert-block";
+import { Badge } from "~/components/ui/badge";
+import { Button } from "~/components/ui/button";
 import {
 	Command,
 	CommandEmpty,
 	CommandGroup,
 	CommandInput,
 	CommandItem,
-} from "@/components/ui/command";
+	CommandList,
+} from "~/components/ui/command";
 import {
 	Form,
 	FormControl,
@@ -24,84 +25,57 @@ import {
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
 import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
-} from "@/components/ui/popover";
-import { ScrollArea } from "@/components/ui/scroll-area";
+} from "~/components/ui/popover";
 import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
+} from "~/components/ui/select";
+import { Switch } from "~/components/ui/switch";
 import {
 	Tooltip,
 	TooltipContent,
 	TooltipProvider,
 	TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
-import { api } from "@/utils/api";
+} from "~/components/ui/tooltip";
+import { cn } from "~/lib/utils";
+import { api } from "~/utils/api";
+import type { Repository } from "~/utils/gitea-utils";
 
-interface GiteaRepository {
-	name: string;
-	url: string;
-	id: number;
-	owner: {
-		username: string;
-	};
-}
+const GiteaProviderSchema = z.object({
+	composePath: z.string().min(1),
+	repository: z
+		.object({
+			repo: z.string().min(1, "Repo is required"),
+			owner: z.string().min(1, "Owner is required"),
+		})
+		.required(),
+	branch: z
+		.string()
+		.min(1, "Branch is required")
+		.regex(VALID_BRANCH_REGEX, "Invalid branch name"),
+	giteaId: z.string().min(1, "Gitea Provider is required"),
+	watchPaths: z.array(z.string()).optional(),
+	enableSubmodules: z.boolean().default(false),
+});
 
-interface GiteaBranch {
-	name: string;
-	commit: {
-		id: string;
-	};
-}
-
-const createGiteaComposeProviderSchema = (
-	t: ReturnType<typeof useTranslations<"applicationGeneralForms">>,
-) =>
-	z.object({
-		composePath: z.string().min(1, t("shared.pathRequired")),
-		repository: z
-			.object({
-				repo: z.string().min(1, t("shared.repoRequired")),
-				owner: z.string().min(1, t("shared.ownerRequired")),
-			})
-			.required(),
-		branch: z.string().min(1, t("shared.branchRequired")),
-		giteaId: z.string().min(1, t("gitea.validation.giteaProviderRequired")),
-		watchPaths: z.array(z.string()).default([]),
-		enableSubmodules: z.boolean().optional(),
-	});
-
-type GiteaComposeProvider = z.infer<
-	ReturnType<typeof createGiteaComposeProviderSchema>
->;
+type GiteaProvider = z.infer<typeof GiteaProviderSchema>;
 
 interface Props {
 	composeId: string;
 }
 
 export const SaveGiteaProviderCompose = ({ composeId }: Props) => {
-	const t = useTranslations("applicationGeneralForms");
-	const tCommon = useTranslations("common");
-	const giteaComposeProviderSchema = useMemo(
-		() => createGiteaComposeProviderSchema(t),
-		[t],
-	);
-	const giteaWatchPathInputRef = useRef<HTMLInputElement>(null);
-
 	const { data: giteaProviders } = api.gitea.giteaProviders.useQuery();
 	const { data, refetch } = api.compose.one.useQuery({ composeId });
-
 	const { mutateAsync, isPending: isSavingGiteaProvider } =
 		api.compose.update.useMutation();
 
@@ -114,10 +88,10 @@ export const SaveGiteaProviderCompose = ({ composeId }: Props) => {
 			},
 			giteaId: "",
 			branch: "",
-			watchPaths: [] as string[],
+			watchPaths: [],
 			enableSubmodules: false,
 		},
-		resolver: zodResolver(giteaComposeProviderSchema),
+		resolver: zodResolver(GiteaProviderSchema),
 	});
 
 	const repository = form.watch("repository");
@@ -134,7 +108,7 @@ export const SaveGiteaProviderCompose = ({ composeId }: Props) => {
 		data: repositories,
 		isLoading: isLoadingRepositories,
 		error,
-	} = api.gitea.getGiteaRepositories.useQuery(
+	} = api.gitea.getGiteaRepositories.useQuery<Repository[]>(
 		{
 			giteaId,
 		},
@@ -169,30 +143,29 @@ export const SaveGiteaProviderCompose = ({ composeId }: Props) => {
 				composePath: data.composePath || "./docker-compose.yml",
 				giteaId: data.giteaId || "",
 				watchPaths: data.watchPaths || [],
-				enableSubmodules: data.enableSubmodules || false,
+				enableSubmodules: data.enableSubmodules ?? false,
 			});
 		}
-	}, [form.reset, data?.composeId, form, data]);
+	}, [form.reset, data?.composeId, form]);
 
-	const onSubmit = async (formData: GiteaComposeProvider) => {
+	const onSubmit = async (data: GiteaProvider) => {
 		await mutateAsync({
-			giteaBranch: formData.branch,
-			giteaRepository: formData.repository.repo,
-			giteaOwner: formData.repository.owner,
-			composePath: formData.composePath,
-			giteaId: formData.giteaId,
+			giteaBranch: data.branch,
+			giteaRepository: data.repository.repo,
+			giteaOwner: data.repository.owner,
+			composePath: data.composePath,
+			giteaId: data.giteaId,
 			composeId,
 			sourceType: "gitea",
-			composeStatus: "idle",
-			watchPaths: formData.watchPaths,
-			enableSubmodules: formData.enableSubmodules || false,
-		})
+			watchPaths: data.watchPaths,
+			enableSubmodules: data.enableSubmodules,
+		} as any)
 			.then(async () => {
-				toast.success(t("shared.providerSaved"));
+				toast.success("Service Provider Saved");
 				await refetch();
 			})
 			.catch(() => {
-				toast.error(t("gitea.toastError"));
+				toast.error("Error saving the Gitea provider");
 			});
 	};
 
@@ -204,15 +177,19 @@ export const SaveGiteaProviderCompose = ({ composeId }: Props) => {
 					className="grid w-full gap-4 py-3"
 				>
 					{error && <AlertBlock type="error">{error?.message}</AlertBlock>}
+
 					<div className="grid md:grid-cols-2 gap-4">
 						<FormField
 							control={form.control}
 							name="giteaId"
 							render={({ field }) => (
 								<FormItem className="md:col-span-2 flex flex-col">
-									<FormLabel>{t("gitea.giteaAccount")}</FormLabel>
+									<FormLabel>Gitea Account</FormLabel>
 									<Select
 										onValueChange={(value) => {
+											if (!value) {
+												return;
+											}
 											field.onChange(value);
 											form.setValue("repository", {
 												owner: "",
@@ -220,14 +197,11 @@ export const SaveGiteaProviderCompose = ({ composeId }: Props) => {
 											});
 											form.setValue("branch", "");
 										}}
-										defaultValue={field.value}
 										value={field.value}
 									>
 										<FormControl>
 											<SelectTrigger>
-												<SelectValue
-													placeholder={t("gitea.selectGiteaAccount")}
-												/>
+												<SelectValue placeholder="Select a Gitea Account" />
 											</SelectTrigger>
 										</FormControl>
 										<SelectContent>
@@ -252,175 +226,176 @@ export const SaveGiteaProviderCompose = ({ composeId }: Props) => {
 							render={({ field }) => (
 								<FormItem className="md:col-span-2 flex flex-col">
 									<div className="flex items-center justify-between">
-										<FormLabel>{t("shared.repository")}</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Repository"} />
+										</FormLabel>
 										{field.value.owner && field.value.repo && (
-											<Link
+											<a
 												href={`${giteaUrl}/${field.value.owner}/${field.value.repo}`}
 												target="_blank"
 												rel="noopener noreferrer"
 												className="flex items-center gap-1 text-sm text-muted-foreground hover:text-primary"
 											>
 												<GiteaIcon className="h-4 w-4" />
-												<span>{t("shared.viewRepository")}</span>
-											</Link>
+												<span>View Repository</span>
+											</a>
 										)}
 									</div>
-
 									<Popover>
 										<PopoverTrigger asChild>
 											<FormControl>
 												<Button
 													variant="outline"
 													className={cn(
-														"w-full justify-between !bg-input",
+														"w-full justify-between",
 														!field.value && "text-muted-foreground",
 													)}
 												>
 													{!field.value.owner
-														? t("shared.selectRepository")
+														? "Select repository"
 														: isLoadingRepositories
-															? t("shared.loadingShort")
+															? "Loading...."
 															: (repositories?.find(
-																	(repo: GiteaRepository) =>
-																		repo.name === field.value.repo,
-																)?.name ?? t("shared.selectRepository"))}
-
+																	(repo) =>
+																		repo.name === field.value.repo &&
+																		repo.owner.username === field.value.owner,
+																)?.name ?? field.value.repo)}
 													<ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
 												</Button>
 											</FormControl>
 										</PopoverTrigger>
-										<PopoverContent className="p-0" align="start">
+										<PopoverContent
+											className="w-[var(--radix-popover-trigger-width)] p-0"
+											align="start"
+										>
 											<Command>
 												<CommandInput
-													placeholder={t("shared.searchRepository")}
+													placeholder="Search repository..."
 													className="h-9"
 												/>
 												{!giteaId ? (
 													<span className="py-6 text-center text-sm text-muted-foreground">
-														{t("shared.selectGiteaAccountFirst")}
+														<DeployBoxText
+															text={"Select a Gitea account first"}
+														/>
 													</span>
 												) : isLoadingRepositories ? (
 													<span className="py-6 text-center text-sm">
-														{t("shared.loadingRepos")}
+														<DeployBoxText text={"Loading Repositories...."} />
 													</span>
-												) : null}
-												<CommandEmpty>
-													{t("shared.noRepositoriesFound")}
-												</CommandEmpty>
-												<ScrollArea className="h-96">
+												) : (
+													<CommandEmpty>No repositories found.</CommandEmpty>
+												)}
+												<CommandList className="max-h-96">
 													<CommandGroup>
-														{repositories && repositories.length === 0 && (
-															<CommandEmpty>
-																{t("shared.noRepositoriesFound")}
-															</CommandEmpty>
-														)}
-														{repositories?.map((repo: GiteaRepository) => {
-															return (
-																<CommandItem
-																	value={repo.name}
-																	key={repo.url}
-																	onSelect={() => {
-																		form.setValue("repository", {
-																			owner: repo.owner.username as string,
-																			repo: repo.name,
-																		});
-																		form.setValue("branch", "");
-																	}}
-																>
-																	<span className="flex items-center gap-2">
-																		<span>{repo.name}</span>
-																		<span className="text-muted-foreground text-xs">
-																			{repo.owner.username}
-																		</span>
+														{repositories?.map((repo) => (
+															<CommandItem
+																key={repo.url}
+																value={`${repo.owner.username}/${repo.name}`}
+																onSelect={() => {
+																	form.setValue("repository", {
+																		owner: repo.owner.username,
+																		repo: repo.name,
+																	});
+																	form.setValue("branch", "");
+																}}
+															>
+																<span className="flex min-w-0 items-center gap-2">
+																	<span className="truncate">{repo.name}</span>
+																	<span className="text-muted-foreground text-xs">
+																		{repo.owner.username}
 																	</span>
-																	<CheckIcon
-																		className={cn(
-																			"ml-auto h-4 w-4",
-																			repo.name === field.value.repo
-																				? "opacity-100"
-																				: "opacity-0",
-																		)}
-																	/>
-																</CommandItem>
-															);
-														})}
+																</span>
+																<CheckIcon
+																	className={cn(
+																		"ml-auto h-4 w-4",
+																		repo.name === field.value.repo &&
+																			repo.owner.username === field.value.owner
+																			? "opacity-100"
+																			: "opacity-0",
+																	)}
+																/>
+															</CommandItem>
+														))}
 													</CommandGroup>
-												</ScrollArea>
+												</CommandList>
 											</Command>
 										</PopoverContent>
 									</Popover>
 									{form.formState.errors.repository && (
 										<p className={cn("text-sm font-medium text-destructive")}>
-											{t("shared.repositoryRequired")}
+											<DeployBoxText text={"Repository is required"} />
 										</p>
 									)}
 								</FormItem>
 							)}
 						/>
+
 						<FormField
 							control={form.control}
 							name="branch"
 							render={({ field }) => (
 								<FormItem className="block w-full">
-									<FormLabel>{t("shared.branch")}</FormLabel>
+									<FormLabel>
+										<DeployBoxText text={"Branch"} />
+									</FormLabel>
 									<Popover>
 										<PopoverTrigger asChild>
 											<FormControl>
 												<Button
 													variant="outline"
 													className={cn(
-														" w-full justify-between !bg-input",
+														"w-full justify-between",
 														!field.value && "text-muted-foreground",
 													)}
 												>
 													{status === "pending" && fetchStatus === "fetching"
-														? t("shared.loadingShort")
+														? "Loading...."
 														: field.value
 															? branches?.find(
-																	(branch: GiteaBranch) =>
-																		branch.name === field.value,
+																	(branch) => branch.name === field.value,
 																)?.name
-															: t("shared.selectBranch")}
+															: "Select branch"}
 													<ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
 												</Button>
 											</FormControl>
 										</PopoverTrigger>
-										<PopoverContent className="p-0" align="start">
+										<PopoverContent
+											className="w-[var(--radix-popover-trigger-width)] p-0"
+											align="start"
+										>
 											<Command>
 												<CommandInput
-													placeholder={t("shared.searchBranch")}
+													placeholder="Search branches..."
 													className="h-9"
 												/>
-												{status === "pending" && fetchStatus === "fetching" && (
+												{!repository?.owner ? (
 													<span className="py-6 text-center text-sm text-muted-foreground">
-														{t("shared.loadingBranches")}
+														<DeployBoxText text={"Select a repository"} />
 													</span>
-												)}
-												{!repository?.owner && (
+												) : status === "pending" &&
+													fetchStatus === "fetching" ? (
 													<span className="py-6 text-center text-sm text-muted-foreground">
-														{t("shared.selectRepositoryFirst")}
+														<DeployBoxText text={"Loading Branches...."} />
 													</span>
+												) : (
+													<CommandEmpty>No branch found.</CommandEmpty>
 												)}
-												<ScrollArea className="h-96">
-													<CommandEmpty>
-														{t("shared.noBranchFound")}
-													</CommandEmpty>
-
+												<CommandList className="max-h-96">
 													<CommandGroup>
-														{branches && branches.length === 0 && (
-															<CommandItem>
-																{t("shared.noBranchFound")}
-															</CommandItem>
-														)}
-														{branches?.map((branch: GiteaBranch) => (
+														{branches?.map((branch) => (
 															<CommandItem
+																key={branch.name}
 																value={branch.name}
-																key={branch.commit.id}
-																onSelect={() => {
-																	form.setValue("branch", branch.name);
-																}}
+																onSelect={() =>
+																	form.setValue("branch", branch.name)
+																}
 															>
-																{branch.name}
+																<span className="flex min-w-0 items-center gap-2">
+																	<span className="truncate">
+																		{branch.name}
+																	</span>
+																</span>
 																<CheckIcon
 																	className={cn(
 																		"ml-auto h-4 w-4",
@@ -432,104 +407,114 @@ export const SaveGiteaProviderCompose = ({ composeId }: Props) => {
 															</CommandItem>
 														))}
 													</CommandGroup>
-												</ScrollArea>
+												</CommandList>
 											</Command>
 										</PopoverContent>
-
-										<FormMessage />
 									</Popover>
+									{form.formState.errors.branch && (
+										<p className={cn("text-sm font-medium text-destructive")}>
+											Branch is required
+										</p>
+									)}
 								</FormItem>
 							)}
 						/>
+
 						<FormField
 							control={form.control}
 							name="composePath"
 							render={({ field }) => (
 								<FormItem>
-									<FormLabel>{t("shared.composePath")}</FormLabel>
+									<FormLabel>
+										<DeployBoxText text={"Compose Path"} />
+									</FormLabel>
 									<FormControl>
-										<Input
-											placeholder={t("shared.composePathPlaceholder")}
-											{...field}
-										/>
+										<Input placeholder="docker-compose.yml" {...field} />
 									</FormControl>
-
 									<FormMessage />
 								</FormItem>
 							)}
 						/>
+
 						<FormField
 							control={form.control}
 							name="watchPaths"
 							render={({ field }) => (
 								<FormItem className="md:col-span-2">
 									<div className="flex items-center gap-2">
-										<FormLabel>{t("shared.watchPaths")}</FormLabel>
+										<FormLabel>Watch Paths</FormLabel>
 										<TooltipProvider>
 											<Tooltip>
 												<TooltipTrigger asChild>
 													<HelpCircle className="size-4 text-muted-foreground hover:text-foreground transition-colors cursor-pointer" />
 												</TooltipTrigger>
 												<TooltipContent>
-													<p>{t("shared.watchPathsTooltip")}</p>
+													<p>
+														<DeployBoxText
+															text={
+																"Add paths to watch for changes. When files in these paths change, a new deployment will be triggered."
+															}
+														/>
+													</p>
 												</TooltipContent>
 											</Tooltip>
 										</TooltipProvider>
 									</div>
 									<div className="flex flex-wrap gap-2 mb-2">
-										{field.value?.map((path: string, index: number) => (
-											<Badge
-												key={index}
-												variant="secondary"
-												className="flex items-center gap-1"
-											>
+										{field.value?.map((path, index) => (
+											<Badge key={index} variant="secondary">
 												{path}
-												<X
-													className="size-3 cursor-pointer hover:text-destructive"
+												<button
+													type="button"
+													aria-label="Remove watch path"
+													className="inline-flex items-center focus-visible:ring-2"
 													onClick={() => {
 														const newPaths = [...(field.value || [])];
 														newPaths.splice(index, 1);
-														field.onChange(newPaths);
+														form.setValue("watchPaths", newPaths);
 													}}
-												/>
+												>
+													<X className="ml-1 size-3 cursor-pointer" />
+												</button>
 											</Badge>
 										))}
 									</div>
-									<div className="flex gap-2">
-										<FormControl>
+									<FormControl>
+										<div className="flex gap-2">
 											<Input
-												ref={giteaWatchPathInputRef}
-												placeholder={t("shared.watchPathsPlaceholder")}
+												placeholder="Enter a path to watch (e.g., src/**, dist/*.js)"
 												onKeyDown={(e) => {
 													if (e.key === "Enter") {
 														e.preventDefault();
 														const input = e.currentTarget;
-														const path = input.value.trim();
-														if (path) {
-															field.onChange([...(field.value || []), path]);
+														const value = input.value.trim();
+														if (value) {
+															const newPaths = [...(field.value || []), value];
+															form.setValue("watchPaths", newPaths);
 															input.value = "";
 														}
 													}
 												}}
 											/>
-										</FormControl>
-										<Button
-											type="button"
-											variant="outline"
-											size="icon"
-											onClick={() => {
-												const input = giteaWatchPathInputRef.current;
-												if (!input) return;
-												const path = input.value.trim();
-												if (path) {
-													field.onChange([...(field.value || []), path]);
-													input.value = "";
-												}
-											}}
-										>
-											<Plus className="size-4" />
-										</Button>
-									</div>
+											<Button
+												type="button"
+												variant="outline"
+												size="icon"
+												onClick={() => {
+													const input = document.querySelector(
+														'input[placeholder*="Enter a path"]',
+													) as HTMLInputElement;
+													const path = input.value.trim();
+													if (path) {
+														field.onChange([...(field.value || []), path]);
+														input.value = "";
+													}
+												}}
+											>
+												<Plus className="size-4" />
+											</Button>
+										</div>
+									</FormControl>
 									<FormMessage />
 								</FormItem>
 							)}
@@ -538,27 +523,22 @@ export const SaveGiteaProviderCompose = ({ composeId }: Props) => {
 							control={form.control}
 							name="enableSubmodules"
 							render={({ field }) => (
-								<FormItem className="flex items-center space-x-2">
+								<FormItem className="flex flex-row items-center space-x-2 space-y-0">
 									<FormControl>
 										<Switch
 											checked={field.value}
 											onCheckedChange={field.onChange}
 										/>
 									</FormControl>
-									<FormLabel className="!mt-0">
-										{t("shared.enableSubmodules")}
-									</FormLabel>
+									<FormLabel>Enable Submodules</FormLabel>
 								</FormItem>
 							)}
 						/>
 					</div>
-					<div className="flex w-full justify-end">
-						<Button
-							isLoading={isSavingGiteaProvider}
-							type="submit"
-							className="w-fit"
-						>
-							{tCommon("save")}
+
+					<div className="flex justify-end">
+						<Button type="submit" isLoading={isSavingGiteaProvider}>
+							<DeployBoxText text={"Save"} />
 						</Button>
 					</div>
 				</form>

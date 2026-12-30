@@ -1,5 +1,4 @@
-import { RefreshCcw } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { L as DeployBoxText } from "~/i18n/provider";
 import { toast } from "sonner";
 import {
 	AlertDialog,
@@ -11,16 +10,15 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 	AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import { api } from "@/utils/api";
+} from "~/components/ui/alert-dialog";
+import { api } from "~/utils/api";
 
 interface Props {
 	id: string;
 	type: "application" | "compose";
+	children: React.ReactNode;
 }
-export const RefreshToken = ({ id, type }: Props) => {
-	const t = useTranslations("applicationDeployments");
-	const tCommon = useTranslations("common");
+export const RefreshToken = ({ id, type, children }: Props) => {
 	const { mutateAsync } =
 		type === "application"
 			? api.application.refreshToken.useMutation()
@@ -28,18 +26,24 @@ export const RefreshToken = ({ id, type }: Props) => {
 	const utils = api.useUtils();
 	return (
 		<AlertDialog>
-			<AlertDialogTrigger>
-				<RefreshCcw className="h-4 w-4 cursor-pointer text-muted-foreground" />
-			</AlertDialogTrigger>
+			<AlertDialogTrigger asChild>{children}</AlertDialogTrigger>
 			<AlertDialogContent>
 				<AlertDialogHeader>
-					<AlertDialogTitle>{t("refreshToken.title")}</AlertDialogTitle>
+					<AlertDialogTitle>
+						<DeployBoxText text={"Are you absolutely sure?"} />
+					</AlertDialogTitle>
 					<AlertDialogDescription>
-						{t("refreshToken.description")}
+						<DeployBoxText
+							text={
+								"This action cannot be undone. This will change the refresh token and other tokens will be invalidated."
+							}
+						/>
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				<AlertDialogFooter>
-					<AlertDialogCancel>{tCommon("cancel")}</AlertDialogCancel>
+					<AlertDialogCancel>
+						<DeployBoxText text={"Cancel"} />
+					</AlertDialogCancel>
 					<AlertDialogAction
 						onClick={async () => {
 							await mutateAsync({
@@ -56,14 +60,14 @@ export const RefreshToken = ({ id, type }: Props) => {
 											composeId: id,
 										});
 									}
-									toast.success(t("refreshToken.success"));
+									toast.success("Refresh updated");
 								})
 								.catch(() => {
-									toast.error(t("refreshToken.error"));
+									toast.error("Error updating the refresh token");
 								});
 						}}
 					>
-						{tCommon("confirm")}
+						<DeployBoxText text={"Confirm"} />
 					</AlertDialogAction>
 				</AlertDialogFooter>
 			</AlertDialogContent>

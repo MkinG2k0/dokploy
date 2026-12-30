@@ -1,23 +1,27 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
-import copy from "copy-to-clipboard";
 import debounce from "lodash/debounce";
-import { CheckIcon, ChevronsUpDown, Copy, RotateCcw } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import {
+	ArchiveRestore,
+	CheckIcon,
+	ChevronsUpDown,
+	Lock,
+	RotateCcw,
+} from "lucide-react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { DrawerLogs } from "@/components/shared/drawer-logs";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { DrawerLogs } from "~/components/shared/drawer-logs";
+import { Button } from "~/components/ui/button";
 import {
 	Command,
 	CommandEmpty,
 	CommandGroup,
 	CommandInput,
 	CommandItem,
-} from "@/components/ui/command";
+	CommandList,
+} from "~/components/ui/command";
 import {
 	Dialog,
 	DialogContent,
@@ -26,7 +30,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
+} from "~/components/ui/dialog";
 import {
 	Form,
 	FormControl,
@@ -34,64 +38,59 @@ import {
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
 import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
-} from "@/components/ui/popover";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { cn } from "@/lib/utils";
-import { api } from "@/utils/api";
+} from "~/components/ui/popover";
+import { cn } from "~/lib/utils";
+import { api } from "~/utils/api";
 import { formatBytes } from "../../database/backups/restore-backup";
 import { type LogLine, parseLogs } from "../../docker/logs/utils";
-
-/** Server-sent completion message; do not translate (see plan). */
-const RESTORE_COMPLETED_LOG = "Restore completed successfully!" as const;
 
 interface Props {
 	id: string;
 	type: "application" | "compose";
 	serverId?: string;
+	trigger?: React.ReactNode;
 }
 
-const createRestoreVolumeSchema = (
-	t: ReturnType<typeof useTranslations<"applicationVolumeBackups">>,
-) =>
-	z.object({
-		destinationId: z.string().min(1, {
-			message: t("restore.validation.destinationRequired"),
-		}),
-		backupFile: z.string().min(1, {
-			message: t("restore.validation.backupFileRequired"),
-		}),
-		volumeName: z.string().min(1, {
-			message: t("restore.validation.volumeNameRequired"),
-		}),
-	});
+const RestoreBackupSchema = z.object({
+	destinationId: z.string().min(1, {
+		message: "Destination is required",
+	}),
+	backupFile: z.string().min(1, {
+		message: "Backup file is required",
+	}),
+	volumeName: z.string().min(1, {
+		message: "Volume name is required",
+	}),
+});
 
-type RestoreVolumeFormValues = z.infer<
-	ReturnType<typeof createRestoreVolumeSchema>
->;
-
-export const RestoreVolumeBackups = ({ id, type, serverId }: Props) => {
-	const t = useTranslations("applicationVolumeBackups");
-	const restoreSchema = useMemo(() => createRestoreVolumeSchema(t), [t]);
-
+export const RestoreVolumeBackups = ({
+	id,
+	type,
+	serverId,
+	trigger,
+}: Props) => {
 	const [isOpen, setIsOpen] = useState(false);
+	const [destinationOpen, setDestinationOpen] = useState(false);
+	const [fileOpen, setFileOpen] = useState(false);
 	const [search, setSearch] = useState("");
 	const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
 
-	const { data: destinations = [] } = api.destination.all.useQuery();
+	const { data: destinations = [] } =
+		api.destination.volumeBackupOptions.useQuery();
 
-	const form = useForm<RestoreVolumeFormValues>({
+	const form = useForm({
 		defaultValues: {
 			destinationId: "",
 			backupFile: "",
 			volumeName: "",
 		},
-		resolver: zodResolver(restoreSchema),
+		resolver: zodResolver(RestoreBackupSchema),
 	});
 
 	const destinationId = form.watch("destinationId");
@@ -121,6 +120,7 @@ export const RestoreVolumeBackups = ({ id, type, serverId }: Props) => {
 	const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 	const [filteredLogs, setFilteredLogs] = useState<LogLine[]>([]);
 	const [isDeploying, setIsDeploying] = useState(false);
+	const ensureVerified = api.sensitiveAction.ensureVerified.useMutation();
 
 	api.volumeBackups.restoreVolumeBackupWithLogs.useSubscription(
 		{
@@ -138,61 +138,71 @@ export const RestoreVolumeBackups = ({ id, type, serverId }: Props) => {
 					setIsDrawerOpen(true);
 				}
 
-				if (log === RESTORE_COMPLETED_LOG) {
+				if (log === "Restore completed successfully!") {
 					setIsDeploying(false);
 				}
 				const parsedLogs = parseLogs(log);
 				setFilteredLogs((prev) => [...prev, ...parsedLogs]);
 			},
-			onError() {
+			onError(error) {
+				toast.error(error.message);
 				setIsDeploying(false);
 			},
 		},
 	);
 
 	const onSubmit = async () => {
+		try {
+			await ensureVerified.mutateAsync();
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : "Restore cancelled");
+			return;
+		}
 		setIsDeploying(true);
 	};
 
 	return (
 		<Dialog open={isOpen} onOpenChange={setIsOpen}>
 			<DialogTrigger asChild>
-				<Button variant="outline">
-					<RotateCcw className="mr-2 size-4" />
-					{t("restore.triggerButton")}
-				</Button>
+				{trigger ?? (
+					<Button variant="outline" size="sm">
+						<RotateCcw className="size-3.5" />
+						<DeployBoxText text={"Restore"} />
+					</Button>
+				)}
 			</DialogTrigger>
 			<DialogContent className="sm:max-w-lg">
 				<DialogHeader>
-					<DialogTitle className="flex items-center">
-						<RotateCcw className="mr-2 size-4" />
-						{t("restore.dialogTitle")}
-					</DialogTitle>
+					<DialogTitle>Restore volume backup</DialogTitle>
 					<DialogDescription>
-						{t("restore.dialogDescription")}
+						The volume can't be in use by a running container.
 					</DialogDescription>
-					<AlertBlock>{t("restore.alertBlock")}</AlertBlock>
 				</DialogHeader>
 
 				<Form {...form}>
 					<form
 						id="hook-form-restore-backup"
 						onSubmit={form.handleSubmit(onSubmit)}
-						className="grid w-full gap-4"
+						className="grid w-full min-w-0 grid-cols-1 gap-4"
 					>
 						<FormField
 							control={form.control}
 							name="destinationId"
 							render={({ field }) => (
 								<FormItem className="">
-									<FormLabel>{t("restore.destinationLabel")}</FormLabel>
-									<Popover>
+									<FormLabel>
+										<DeployBoxText text={"Destination"} />
+									</FormLabel>
+									<Popover
+										open={destinationOpen}
+										onOpenChange={setDestinationOpen}
+									>
 										<PopoverTrigger asChild>
 											<FormControl>
 												<Button
 													variant="outline"
 													className={cn(
-														"w-full justify-between !bg-input",
+														"w-full justify-between",
 														!field.value && "text-muted-foreground",
 													)}
 												>
@@ -200,7 +210,7 @@ export const RestoreVolumeBackups = ({ id, type, serverId }: Props) => {
 														? destinations.find(
 																(d) => d.destinationId === field.value,
 															)?.name
-														: t("restore.selectDestinationPlaceholder")}
+														: "Select a destination"}
 													<ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
 												</Button>
 											</FormControl>
@@ -208,31 +218,28 @@ export const RestoreVolumeBackups = ({ id, type, serverId }: Props) => {
 										<PopoverContent className="p-0" align="start">
 											<Command>
 												<CommandInput
-													placeholder={t(
-														"restore.searchDestinationsPlaceholder",
-													)}
+													placeholder="Search destinations..."
 													className="h-9"
 												/>
-												<CommandEmpty>
-													{t("restore.noDestinations")}
-												</CommandEmpty>
-												<ScrollArea className="h-64">
+												<CommandEmpty>No destinations found.</CommandEmpty>
+												<CommandList className="max-h-64">
 													<CommandGroup>
 														{destinations.map((destination) => (
 															<CommandItem
-																value={destination.destinationId}
+																value={destination.name}
 																key={destination.destinationId}
 																onSelect={() => {
 																	form.setValue(
 																		"destinationId",
 																		destination.destinationId,
 																	);
+																	setDestinationOpen(false);
 																}}
 															>
 																{destination.name}
 																<CheckIcon
 																	className={cn(
-																		"ml-auto h-4 w-4",
+																		"mt-0.5 h-4 w-4 shrink-0",
 																		destination.destinationId === field.value
 																			? "opacity-100"
 																			: "opacity-0",
@@ -241,7 +248,7 @@ export const RestoreVolumeBackups = ({ id, type, serverId }: Props) => {
 															</CommandItem>
 														))}
 													</CommandGroup>
-												</ScrollArea>
+												</CommandList>
 											</Command>
 										</PopoverContent>
 									</Popover>
@@ -255,64 +262,50 @@ export const RestoreVolumeBackups = ({ id, type, serverId }: Props) => {
 							name="backupFile"
 							render={({ field }) => (
 								<FormItem className="">
-									<FormLabel className="flex items-center">
-										{t("restore.searchBackupFiles")}
-										{field.value && (
-											<Badge variant="outline" className="truncate w-52">
-												{field.value}
-												<Copy
-													className="ml-2 size-4 cursor-pointer"
-													onClick={(e) => {
-														e.stopPropagation();
-														e.preventDefault();
-														copy(field.value);
-														toast.success(t("restore.toastCopySuccess"));
-													}}
-												/>
-											</Badge>
-										)}
-									</FormLabel>
-									<Popover modal>
+									<FormLabel>Backup file</FormLabel>
+									<Popover modal open={fileOpen} onOpenChange={setFileOpen}>
 										<PopoverTrigger asChild>
 											<FormControl>
 												<Button
 													variant="outline"
 													className={cn(
-														"w-full justify-between !bg-input",
+														"w-full justify-between",
 														!field.value && "text-muted-foreground",
 													)}
 												>
-													<span className="truncate text-left flex-1 w-52">
-														{field.value ||
-															t("restore.selectBackupPlaceholder")}
+													<span className="min-w-0 flex-1 truncate text-left">
+														{field.value || "Search a backup file"}
 													</span>
 													<ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
 												</Button>
 											</FormControl>
 										</PopoverTrigger>
-										<PopoverContent className="p-0" align="start">
+										<PopoverContent
+											className="w-[var(--radix-popover-trigger-width)] p-0"
+											align="start"
+										>
 											<Command>
 												<CommandInput
-													placeholder={t("restore.searchFilesPlaceholder")}
+													placeholder="Search backup files..."
 													value={search}
 													onValueChange={handleSearchChange}
 													className="h-9"
 												/>
 												{isPending ? (
-													<div className="py-6 text-center text-sm">
-														{t("restore.loadingFiles")}
+													<div className="py-6 text-center text-sm text-muted-foreground">
+														<DeployBoxText text={"Loading…"} />
 													</div>
 												) : files.length === 0 && search ? (
 													<div className="py-6 text-center text-sm text-muted-foreground">
-														{t("restore.noFilesForQuery", { query: search })}
+														No files match "{search}"
 													</div>
 												) : files.length === 0 ? (
 													<div className="py-6 text-center text-sm text-muted-foreground">
-														{t("restore.noFilesAvailable")}
+														No backups in this destination
 													</div>
 												) : (
-													<ScrollArea className="h-64">
-														<CommandGroup className="w-96">
+													<CommandList className="max-h-64">
+														<CommandGroup>
 															{files?.map((file) => (
 																<CommandItem
 																	value={file.Path}
@@ -325,12 +318,16 @@ export const RestoreVolumeBackups = ({ id, type, serverId }: Props) => {
 																		} else {
 																			setSearch(file.Path);
 																			setDebouncedSearchTerm(file.Path);
+																			setFileOpen(false);
 																		}
 																	}}
 																>
-																	<div className="flex w-full flex-col gap-1">
-																		<div className="flex w-full justify-between">
-																			<span className="font-medium">
+																	<div className="flex w-full flex-col gap-0.5">
+																		<div className="flex w-full items-start justify-between gap-2">
+																			<span className="min-w-0 flex-1 break-all">
+																				{file.Path.endsWith(".bin") && (
+																					<Lock className="mr-1.5 inline size-3.5 text-muted-foreground" />
+																				)}
 																				{file.Path}
 																			</span>
 
@@ -343,29 +340,16 @@ export const RestoreVolumeBackups = ({ id, type, serverId }: Props) => {
 																				)}
 																			/>
 																		</div>
-																		<div className="flex items-center gap-4 text-xs text-muted-foreground">
-																			<span>
-																				{t("restore.sizeLabel", {
-																					size: formatBytes(file.Size),
-																				})}
-																			</span>
-																			{file.IsDir && (
-																				<span className="text-blue-500">
-																					{t("restore.directory")}
-																				</span>
-																			)}
-																			{file.Hashes?.MD5 && (
-																				<span>
-																					{t("restore.md5Prefix")}{" "}
-																					{file.Hashes.MD5}
-																				</span>
-																			)}
-																		</div>
+																		<span className="text-xs text-muted-foreground">
+																			{file.IsDir
+																				? "Folder"
+																				: formatBytes(file.Size)}
+																		</span>
 																	</div>
 																</CommandItem>
 															))}
 														</CommandGroup>
-													</ScrollArea>
+													</CommandList>
 												)}
 											</Command>
 										</PopoverContent>
@@ -379,13 +363,13 @@ export const RestoreVolumeBackups = ({ id, type, serverId }: Props) => {
 							name="volumeName"
 							render={({ field }) => (
 								<FormItem>
-									<FormLabel>{t("restore.volumeNameLabel")}</FormLabel>
+									<FormLabel>Volume name</FormLabel>
 									<FormControl>
-										<Input
-											placeholder={t("restore.volumeNamePlaceholder")}
-											{...field}
-										/>
+										<Input placeholder="my-app-data" {...field} />
 									</FormControl>
+									<p className="text-xs text-muted-foreground">
+										A volume mounted by this service.
+									</p>
 									<FormMessage />
 								</FormItem>
 							)}
@@ -393,17 +377,27 @@ export const RestoreVolumeBackups = ({ id, type, serverId }: Props) => {
 
 						<DialogFooter>
 							<Button
+								variant="secondary"
+								type="button"
+								onClick={() => setIsOpen(false)}
+							>
+								<DeployBoxText text={"Cancel"} />
+							</Button>
+							<Button
 								isLoading={isDeploying}
 								form="hook-form-restore-backup"
 								type="submit"
+								disabled={!form.watch("backupFile")}
 							>
-								{t("restore.restoreButton")}
+								<ArchiveRestore />
+								<DeployBoxText text={"Restore"} />
 							</Button>
 						</DialogFooter>
 					</form>
 				</Form>
 
 				<DrawerLogs
+					title="Restore logs"
 					isOpen={isDrawerOpen}
 					onClose={() => {
 						setIsDrawerOpen(false);

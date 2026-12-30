@@ -1,48 +1,59 @@
+import { L as DeployBoxText } from "~/i18n/provider";
+import {
+	INVALID_HOSTNAME_MESSAGE,
+	VALID_HOSTNAME_REGEX,
+} from "@dokploy/server/utils/hostname-validation";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { GlobeIcon } from "lucide-react";
-import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { Button } from "@/components/ui/button";
+import { showCertificateConflictsHint } from "~/components/dashboard/settings/servers/actions/fix-certificate-conflicts";
+import { AlertBlock } from "~/components/shared/alert-block";
+import { Button } from "~/components/ui/button";
 import {
 	Card,
 	CardContent,
 	CardDescription,
 	CardHeader,
 	CardTitle,
-} from "@/components/ui/card";
+} from "~/components/ui/card";
 import {
 	Form,
 	FormControl,
-	FormDescription,
 	FormField,
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
 import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
-import { api } from "@/utils/api";
+} from "~/components/ui/select";
+import { Switch } from "~/components/ui/switch";
+import { api } from "~/utils/api";
 
 const addServerDomain = z
 	.object({
-		domain: z.string().trim().toLowerCase(),
-		letsEncryptEmail: z.string(),
+		domain: z
+			.string()
+			.trim()
+			.toLowerCase()
+			// empty clears the server domain and reverts to IP-only access
+			.refine((val) => val === "" || VALID_HOSTNAME_REGEX.test(val), {
+				message: INVALID_HOSTNAME_MESSAGE,
+			}),
+		letsEncryptEmail: z.string().trim(),
 		https: z.boolean().optional(),
 		certificateType: z.enum(["letsencrypt", "none", "custom"]),
 	})
 	.superRefine((data, ctx) => {
-		if (data.https && !data.certificateType) {
+		if (data.domain && data.https && !data.certificateType) {
 			ctx.addIssue({
 				code: z.ZodIssueCode.custom,
 				path: ["certificateType"],
@@ -50,6 +61,7 @@ const addServerDomain = z
 			});
 		}
 		if (
+			data.domain &&
 			data.https &&
 			data.certificateType === "letsencrypt" &&
 			!data.letsEncryptEmail
@@ -66,7 +78,6 @@ const addServerDomain = z
 type AddServerDomain = z.infer<typeof addServerDomain>;
 
 export const WebDomain = () => {
-	const t = useTranslations("settingsWebDomain");
 	const { data, refetch } = api.settings.getWebServerSettings.useQuery();
 	const { mutateAsync, isPending } =
 		api.settings.assignDomainServer.useMutation();
@@ -102,139 +113,160 @@ export const WebDomain = () => {
 			certificateType: data.certificateType,
 			https: data.https,
 		})
-			.then(async () => {
+			.then(async (result) => {
 				await refetch();
-				toast.success(t("assignedSuccess"));
+				toast.success("Domain Assigned");
+				if (typeof result === "object") {
+					showCertificateConflictsHint(result.certificateConflicts);
+				}
 			})
 			.catch(() => {
-				toast.error(t("assignError"));
+				toast.error("Error assigning the domain");
 			});
 	};
 
 	return (
 		<div className="w-full">
-			<Card className="h-full bg-sidebar  p-2.5 rounded-xl  max-w-5xl mx-auto">
+			<Card className="h-full bg-sidebar  p-1.5 sm:p-2.5 rounded-xl  max-w-5xl mx-auto">
 				<div className="rounded-xl bg-background shadow-md ">
 					<CardHeader className="flex flex-row gap-2 flex-wrap justify-between items-center">
 						<div className="flex flex-col gap-1">
 							<CardTitle className="text-xl flex flex-row gap-2">
 								<GlobeIcon className="size-6 text-muted-foreground self-center" />
-								{t("title")}
+								<DeployBoxText text={"Server Domain"} />
 							</CardTitle>
-							<CardDescription>{t("description")}</CardDescription>
+							<CardDescription>
+								<DeployBoxText
+									text={"Add a domain to your server application."}
+								/>
+							</CardDescription>
 						</div>
 					</CardHeader>
-					<CardContent className="space-y-2 py-6 border-t">
+					<CardContent className="px-3 sm:px-6 space-y-2 py-6 border-t">
 						{/* Warning for GitHub webhook URL changes */}
 						{hasChanged && (
 							<AlertBlock type="warning">
 								<div className="space-y-2">
-									<p className="font-medium">{t("urlChangeWarningTitle")}</p>
-									<p>{t("urlChangeWarningDesc")}</p>
+									<p className="font-medium">
+										<DeployBoxText text={"⚠️ Important: URL Change Impact"} />
+									</p>
+									<p>
+										<DeployBoxText
+											text={
+												"If you change the Dokploy Server URL make sure to update your Github Apps to keep the auto-deploy working and preview deployments working."
+											}
+										/>
+									</p>
 								</div>
 							</AlertBlock>
 						)}
 						<Form {...form}>
 							<form
 								onSubmit={form.handleSubmit(onSubmit)}
-								className="grid w-full gap-4 md:grid-cols-2"
+								className="overflow-hidden rounded-xl border border-input bg-card"
 							>
-								<FormField
-									control={form.control}
-									name="domain"
-									render={({ field }) => {
-										return (
-											<FormItem>
-												<FormLabel>{t("domainLabel")}</FormLabel>
-												<FormControl>
-													<Input
-														className="w-full"
-														placeholder={"dokploy.com"}
-														{...field}
-													/>
-												</FormControl>
-												<FormMessage />
-											</FormItem>
-										);
-									}}
-								/>
-
-								<FormField
-									control={form.control}
-									name="letsEncryptEmail"
-									render={({ field }) => {
-										return (
-											<FormItem>
-												<FormLabel>{t("letsEncryptEmailLabel")}</FormLabel>
-												<FormControl>
-													<Input
-														className="w-full"
-														placeholder={"Dp4kz@example.com"}
-														{...field}
-													/>
-												</FormControl>
-												<FormMessage />
-											</FormItem>
-										);
-									}}
-								/>
-								<FormField
-									control={form.control}
-									name="https"
-									render={({ field }) => (
-										<FormItem className="flex flex-row items-center justify-between p-3 mt-4 border rounded-lg shadow-sm w-full col-span-2">
-											<div className="space-y-0.5">
-												<FormLabel>{t("httpsLabel")}</FormLabel>
-												<FormDescription>
-													{t("httpsDescription")}
-												</FormDescription>
-												<FormMessage />
-											</div>
-											<FormControl>
-												<Switch
-													checked={field.value}
-													onCheckedChange={field.onChange}
-												/>
-											</FormControl>
-										</FormItem>
-									)}
-								/>
-								{https && (
+								<div className="grid grid-cols-2 gap-x-4 gap-y-5 p-5">
 									<FormField
 										control={form.control}
-										name="certificateType"
+										name="domain"
 										render={({ field }) => {
 											return (
-												<FormItem className="md:col-span-2">
-													<FormLabel>{t("certificateProviderLabel")}</FormLabel>
-													<Select
-														onValueChange={field.onChange}
-														value={field.value}
-													>
-														<FormControl>
-															<SelectTrigger>
-																<SelectValue placeholder="Select a certificate" />
-															</SelectTrigger>
-														</FormControl>
-														<SelectContent>
-															<SelectItem value={"none"}>
-																{t("certificateNone")}
-															</SelectItem>
-															<SelectItem value={"letsencrypt"}>
-																{t("certificateLetsEncrypt")}
-															</SelectItem>
-														</SelectContent>
-													</Select>
+												<FormItem className="col-span-2 md:col-span-1">
+													<FormLabel>
+														<DeployBoxText text={"Domain"} />
+													</FormLabel>
+													<FormControl>
+														<Input
+															className="w-full"
+															placeholder={"dokploy.com"}
+															{...field}
+														/>
+													</FormControl>
 													<FormMessage />
 												</FormItem>
 											);
 										}}
 									/>
-								)}
 
-								<div className="flex w-full justify-end col-span-2">
-									<Button isLoading={isPending} type="submit">
-										{t("saveButton")}
+									<FormField
+										control={form.control}
+										name="letsEncryptEmail"
+										render={({ field }) => {
+											return (
+												<FormItem className="col-span-2 md:col-span-1">
+													<FormLabel>
+														<DeployBoxText text={"Let's Encrypt Email"} />
+													</FormLabel>
+													<FormControl>
+														<Input
+															className="w-full"
+															placeholder={"Dp4kz@example.com"}
+															{...field}
+														/>
+													</FormControl>
+													<FormMessage />
+												</FormItem>
+											);
+										}}
+									/>
+									<div className="col-span-2 flex flex-wrap items-center gap-4">
+										<FormField
+											control={form.control}
+											name="https"
+											render={({ field }) => (
+												<FormItem className="flex flex-row items-center gap-2.5 space-y-0">
+													<FormControl>
+														<Switch
+															checked={field.value}
+															onCheckedChange={field.onChange}
+														/>
+													</FormControl>
+													<FormLabel className="cursor-pointer font-normal">
+														HTTPS
+													</FormLabel>
+												</FormItem>
+											)}
+										/>
+										{https && (
+											<FormField
+												control={form.control}
+												name="certificateType"
+												render={({ field }) => (
+													<FormItem className="space-y-0">
+														<Select
+															onValueChange={field.onChange}
+															value={field.value}
+														>
+															<FormControl>
+																<SelectTrigger
+																	className="h-9 w-[170px]"
+																	aria-label="Certificate provider"
+																>
+																	<SelectValue placeholder="Certificate" />
+																</SelectTrigger>
+															</FormControl>
+															<SelectContent>
+																<SelectItem value={"none"}>
+																	No certificate
+																</SelectItem>
+																<SelectItem value={"letsencrypt"}>
+																	Let's Encrypt
+																</SelectItem>
+															</SelectContent>
+														</Select>
+														<FormMessage />
+													</FormItem>
+												)}
+											/>
+										)}
+									</div>
+								</div>
+								<div className="flex items-center justify-between gap-4 border-border border-t bg-background px-5 py-3">
+									<span className="text-[13px] text-muted-foreground/70">
+										Point the domain's DNS to this server before saving.
+									</span>
+									<Button isLoading={isPending} type="submit" size="sm">
+										<DeployBoxText text={"Save"} />
 									</Button>
 								</div>
 							</form>

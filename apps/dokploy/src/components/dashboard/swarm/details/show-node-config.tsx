@@ -1,7 +1,7 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Settings } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { CodeEditor } from "@/components/shared/code-editor";
-import { Button } from "@/components/ui/button";
+import { CodeEditor } from "~/components/shared/code-editor";
+import { Button } from "~/components/ui/button";
 import {
 	Dialog,
 	DialogContent,
@@ -9,8 +9,8 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
-import { api } from "@/utils/api";
+} from "~/components/ui/dialog";
+import { api } from "~/utils/api";
 
 interface Props {
 	nodeId: string;
@@ -18,7 +18,6 @@ interface Props {
 }
 
 export const ShowNodeConfig = ({ nodeId, serverId }: Props) => {
-	const t = useTranslations("swarmNodeCard");
 	const { data } = api.swarm.getNodeInfo.useQuery({
 		nodeId,
 		serverId,
@@ -26,19 +25,22 @@ export const ShowNodeConfig = ({ nodeId, serverId }: Props) => {
 	return (
 		<Dialog>
 			<DialogTrigger asChild>
-				<Button variant="outline" size="sm" className="w-full">
-					<Settings className="h-4 w-4 mr-2" />
-					{t("configButton")}
+				<Button variant="outline" size="sm">
+					<Settings className="size-3.5" />
+					<DeployBoxText text={"Config"} />
 				</Button>
 			</DialogTrigger>
 			<DialogContent className={"sm:max-w-5xl"}>
 				<DialogHeader>
-					<DialogTitle>{t("configTitle")}</DialogTitle>
-					<DialogDescription>{t("configDescription")}</DialogDescription>
+					<DialogTitle>Node Config</DialogTitle>
+					<DialogDescription>
+						See in detail the metadata of this node
+					</DialogDescription>
 				</DialogHeader>
-				<div className="text-wrap rounded-lg border p-4 text-sm sm:max-w-[59rem] bg-card max-h-[70vh] overflow-auto ">
+				<div className="text-wrap rounded-lg border p-4 text-sm sm:max-w-236 bg-card max-h-[70vh] overflow-auto ">
 					<code>
-						<pre className="whitespace-pre-wrap break-words items-center justify-center">
+						<pre className="whitespace-pre-wrap wrap-break-word items-center justify-center">
+							{/* {JSON.stringify(data, null, 2)} */}
 							<CodeEditor
 								language="json"
 								lineWrapping={false}

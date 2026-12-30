@@ -1,7 +1,8 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { toast } from "sonner";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { DialogAction } from "@/components/shared/dialog-action";
-import { Button } from "@/components/ui/button";
+import { AlertBlock } from "~/components/shared/alert-block";
+import { DialogAction } from "~/components/shared/dialog-action";
+import { Button } from "~/components/ui/button";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -10,12 +11,14 @@ import {
 	DropdownMenuLabel,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { useHealthCheckAfterMutation } from "@/hooks/use-health-check-after-mutation";
-import { api } from "@/utils/api";
+} from "~/components/ui/dropdown-menu";
+import { useHealthCheckAfterMutation } from "~/hooks/use-health-check-after-mutation";
+import { api } from "~/utils/api";
 import { EditTraefikEnv } from "../../web-server/edit-traefik-env";
 import { ManageTraefikPorts } from "../../web-server/manage-traefik-ports";
 import { ShowModalLogs } from "../../web-server/show-modal-logs";
+import { UpdateTraefikVersion } from "../../web-server/update-traefik-version";
+import { FixCertificateConflicts } from "./fix-certificate-conflicts";
 
 interface Props {
 	serverId?: string;
@@ -77,7 +80,9 @@ export const ShowTraefikActions = ({ serverId }: Props) => {
 				</Button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent className="w-56" align="start">
-				<DropdownMenuLabel>Actions</DropdownMenuLabel>
+				<DropdownMenuLabel>
+					<DeployBoxText text={"Actions"} />
+				</DropdownMenuLabel>
 				<DropdownMenuSeparator />
 				<DropdownMenuGroup>
 					<DropdownMenuItem
@@ -96,7 +101,9 @@ export const ShowTraefikActions = ({ serverId }: Props) => {
 						className="cursor-pointer"
 						disabled={isReloadHealthCheckExecuting}
 					>
-						<span>Reload</span>
+						<span>
+							<DeployBoxText text={"Reload"} />
+						</span>
 					</DropdownMenuItem>
 					<ShowModalLogs
 						appName="dokploy-traefik"
@@ -107,7 +114,7 @@ export const ShowTraefikActions = ({ serverId }: Props) => {
 							onSelect={(e) => e.preventDefault()}
 							className="cursor-pointer"
 						>
-							View Logs
+							<DeployBoxText text={"View Logs"} />
 						</DropdownMenuItem>
 					</ShowModalLogs>
 					<EditTraefikEnv serverId={serverId}>
@@ -159,11 +166,11 @@ export const ShowTraefikActions = ({ serverId }: Props) => {
 					>
 						<DropdownMenuItem
 							onSelect={(e) => e.preventDefault()}
-							className="w-full cursor-pointer space-x-3"
+							className="w-full cursor-pointer"
 						>
 							<span>
 								{haveTraefikDashboardPortEnabled ? "Disable" : "Enable"}{" "}
-								Dashboard
+								<DeployBoxText text={"Dashboard"} />
 							</span>
 						</DropdownMenuItem>
 					</DialogAction>
@@ -175,6 +182,15 @@ export const ShowTraefikActions = ({ serverId }: Props) => {
 							<span>Additional Port Mappings</span>
 						</DropdownMenuItem>
 					</ManageTraefikPorts>
+					<FixCertificateConflicts serverId={serverId} />
+					<UpdateTraefikVersion serverId={serverId}>
+						<DropdownMenuItem
+							onSelect={(e) => e.preventDefault()}
+							className="cursor-pointer"
+						>
+							<span>Check Version</span>
+						</DropdownMenuItem>
+					</UpdateTraefikVersion>
 				</DropdownMenuGroup>
 			</DropdownMenuContent>
 		</DropdownMenu>

@@ -1,27 +1,26 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
-import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { Button } from "@/components/ui/button";
+import { Button } from "~/components/ui/button";
 import {
 	Form,
 	FormControl,
-	FormDescription,
 	FormField,
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
+} from "~/components/ui/form";
 import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@/components/ui/select";
-import { api } from "@/utils/api";
+} from "~/components/ui/select";
+import { api } from "~/utils/api";
 
 export const endpointSpecFormSchema = z.object({
 	Mode: z.string().optional(),
@@ -29,11 +28,17 @@ export const endpointSpecFormSchema = z.object({
 
 interface EndpointSpecFormProps {
 	id: string;
-	type: "postgres" | "mariadb" | "mongo" | "mysql" | "redis" | "application";
+	type:
+		| "postgres"
+		| "mariadb"
+		| "mongo"
+		| "mysql"
+		| "redis"
+		| "application"
+		| "libsql";
 }
 
 export const EndpointSpecForm = ({ id, type }: EndpointSpecFormProps) => {
-	const t = useTranslations("applicationAdvancedSwarmForms");
 	const [isLoading, setIsLoading] = useState(false);
 
 	const queryMap = {
@@ -46,6 +51,7 @@ export const EndpointSpecForm = ({ id, type }: EndpointSpecFormProps) => {
 		application: () =>
 			api.application.one.useQuery({ applicationId: id }, { enabled: !!id }),
 		mongo: () => api.mongo.one.useQuery({ mongoId: id }, { enabled: !!id }),
+		libsql: () => api.libsql.one.useQuery({ libsqlId: id }, { enabled: !!id }),
 	};
 	const { data, refetch } = queryMap[type]
 		? queryMap[type]()
@@ -58,6 +64,7 @@ export const EndpointSpecForm = ({ id, type }: EndpointSpecFormProps) => {
 		mariadb: () => api.mariadb.update.useMutation(),
 		application: () => api.application.update.useMutation(),
 		mongo: () => api.mongo.update.useMutation(),
+		libsql: () => api.libsql.update.useMutation(),
 	};
 
 	const { mutateAsync } = mutationMap[type]
@@ -95,13 +102,14 @@ export const EndpointSpecForm = ({ id, type }: EndpointSpecFormProps) => {
 				mysqlId: id || "",
 				mariadbId: id || "",
 				mongoId: id || "",
+				libsqlId: id || "",
 				endpointSpecSwarm: hasAnyValue ? formData : null,
 			});
 
-			toast.success(t("endpoint.toastSuccess"));
+			toast.success("Endpoint spec updated");
 			refetch();
 		} catch {
-			toast.error(t("endpoint.toastError"));
+			toast.error("Couldn't update endpoint spec");
 		} finally {
 			setIsLoading(false);
 		}
@@ -109,23 +117,24 @@ export const EndpointSpecForm = ({ id, type }: EndpointSpecFormProps) => {
 
 	return (
 		<Form {...form}>
-			<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+			<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
 				<FormField
 					control={form.control}
 					name="Mode"
 					render={({ field }) => (
-						<FormItem>
-							<FormLabel>{t("endpoint.mode")}</FormLabel>
-							<FormDescription>{t("endpoint.modeDesc")}</FormDescription>
+						<FormItem className="sm:max-w-[calc(50%-0.5rem)]">
+							<FormLabel>
+								<DeployBoxText text={"Mode"} />
+							</FormLabel>
 							<Select onValueChange={field.onChange} value={field.value}>
 								<FormControl>
 									<SelectTrigger>
-										<SelectValue placeholder={t("endpoint.placeholderMode")} />
+										<SelectValue placeholder="Docker default" />
 									</SelectTrigger>
 								</FormControl>
 								<SelectContent>
-									<SelectItem value="vip">{t("endpoint.vip")}</SelectItem>
-									<SelectItem value="dnsrr">{t("endpoint.dnsrr")}</SelectItem>
+									<SelectItem value="vip">Virtual IP</SelectItem>
+									<SelectItem value="dnsrr">DNS round-robin</SelectItem>
 								</SelectContent>
 							</Select>
 							<FormMessage />
@@ -136,17 +145,17 @@ export const EndpointSpecForm = ({ id, type }: EndpointSpecFormProps) => {
 				<div className="flex justify-end gap-2">
 					<Button
 						type="button"
-						variant="outline"
+						variant="ghost"
 						onClick={() => {
 							form.reset({
 								Mode: undefined,
 							});
 						}}
 					>
-						{t("actions.clear")}
+						Clear
 					</Button>
 					<Button type="submit" isLoading={isLoading}>
-						{t("actions.saveEndpoint")}
+						<DeployBoxText text={"Save"} />
 					</Button>
 				</div>
 			</form>

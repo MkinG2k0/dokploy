@@ -1,7 +1,8 @@
-import { useTranslations } from "next-intl";
+import { L as DeployBoxText } from "~/i18n/provider";
 import { toast } from "sonner";
-import { UpdateServerIp } from "@/components/dashboard/settings/web-server/update-server-ip";
-import { Button } from "@/components/ui/button";
+import { UpdateServerIp } from "~/components/dashboard/settings/web-server/update-server-ip";
+import { DialogAction } from "~/components/shared/dialog-action";
+import { Button } from "~/components/ui/button";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -10,19 +11,17 @@ import {
 	DropdownMenuLabel,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { api } from "@/utils/api";
+} from "~/components/ui/dropdown-menu";
+import { api } from "~/utils/api";
 import { ShowModalLogs } from "../../web-server/show-modal-logs";
 import { TerminalModal } from "../../web-server/terminal-modal";
+import { TogglePanelPort } from "../../web-server/toggle-panel-port";
 import { GPUSupportModal } from "../gpu-support-modal";
 
 export const ShowDokployActions = () => {
-	const tToast = useTranslations("settingsExtraToasts");
 	const { mutateAsync: reloadServer, isPending } =
 		api.settings.reloadServer.useMutation();
 
-	const { mutateAsync: cleanRedis } = api.settings.cleanRedis.useMutation();
-	const { mutateAsync: reloadRedis } = api.settings.reloadRedis.useMutation();
 	const { mutateAsync: cleanAllDeploymentQueue } =
 		api.settings.cleanAllDeploymentQueue.useMutation();
 
@@ -30,36 +29,42 @@ export const ShowDokployActions = () => {
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild disabled={isPending}>
 				<Button isLoading={isPending} variant="outline">
-					Server
+					<DeployBoxText text={"Server"} />
 				</Button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent className="w-56" align="start">
-				<DropdownMenuLabel>Actions</DropdownMenuLabel>
+				<DropdownMenuLabel>
+					<DeployBoxText text={"Actions"} />
+				</DropdownMenuLabel>
 				<DropdownMenuSeparator />
 				<DropdownMenuGroup>
 					<DropdownMenuItem
 						onClick={async () => {
 							await reloadServer()
 								.then(async () => {
-									toast.success(tToast("serverReloaded"));
+									toast.success("Server Reloaded");
 								})
 								.catch(() => {
-									toast.error(tToast("serverReloadError"));
+									toast.success("Server Reloaded");
 								});
 						}}
 						className="cursor-pointer"
 					>
-						<span>Reload</span>
+						<span>
+							<DeployBoxText text={"Reload"} />
+						</span>
 					</DropdownMenuItem>
 					<TerminalModal serverId="local">
-						<span>Terminal</span>
+						<span>
+							<DeployBoxText text={"Terminal"} />
+						</span>
 					</TerminalModal>
 					<ShowModalLogs appName="dokploy">
 						<DropdownMenuItem
 							className="cursor-pointer"
 							onSelect={(e) => e.preventDefault()}
 						>
-							View Logs
+							<DeployBoxText text={"View Logs"} />
 						</DropdownMenuItem>
 					</ShowModalLogs>
 					<GPUSupportModal />
@@ -71,51 +76,29 @@ export const ShowDokployActions = () => {
 							Update Server IP
 						</DropdownMenuItem>
 					</UpdateServerIp>
+					<TogglePanelPort />
 
-					<DropdownMenuItem
-						className="cursor-pointer"
-						onClick={async () => {
-							await cleanRedis()
-								.then(async () => {
-									toast.success(tToast("redisCleaned"));
-								})
-								.catch(() => {
-									toast.error(tToast("redisCleanError"));
-								});
-						}}
-					>
-						Clean Redis
-					</DropdownMenuItem>
-
-					<DropdownMenuItem
-						className="cursor-pointer"
+					<DialogAction
+						title="Clean the deployment queue?"
+						description="Removes every queued deployment. Deployments already running are not affected."
+						type="destructive"
 						onClick={async () => {
 							await cleanAllDeploymentQueue()
 								.then(() => {
-									toast.success(tToast("deploymentQueueCleaned"));
+									toast.success("Deployment queue cleaned");
 								})
 								.catch(() => {
-									toast.error(tToast("deploymentQueueCleanError"));
+									toast.error("Error cleaning deployment queue");
 								});
 						}}
 					>
-						Clean all deployment queue
-					</DropdownMenuItem>
-
-					<DropdownMenuItem
-						className="cursor-pointer"
-						onClick={async () => {
-							await reloadRedis()
-								.then(async () => {
-									toast.success(tToast("redisReloaded"));
-								})
-								.catch(() => {
-									toast.error(tToast("redisReloadError"));
-								});
-						}}
-					>
-						Reload Redis
-					</DropdownMenuItem>
+						<DropdownMenuItem
+							className="cursor-pointer"
+							onSelect={(e) => e.preventDefault()}
+						>
+							Clean all deployment queue
+						</DropdownMenuItem>
+					</DialogAction>
 				</DropdownMenuGroup>
 			</DropdownMenuContent>
 		</DropdownMenu>

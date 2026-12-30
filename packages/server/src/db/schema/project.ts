@@ -6,6 +6,7 @@ import { z } from "zod";
 import { organization } from "./account";
 import { environments } from "./environment";
 import { projectTags } from "./tag";
+import { encryptedText } from "./utils";
 
 export const projects = pgTable("project", {
 	projectId: text("projectId")
@@ -21,7 +22,8 @@ export const projects = pgTable("project", {
 	organizationId: text("organizationId")
 		.notNull()
 		.references(() => organization.id, { onDelete: "cascade" }),
-	env: text("env").notNull().default(""),
+	env: encryptedText("env").notNull().default(""),
+	assignedTo: text("assignedTo"),
 });
 
 export const projectRelations = relations(projects, ({ many, one }) => ({
@@ -37,6 +39,7 @@ const createSchema = createInsertSchema(projects, {
 	projectId: z.string().min(1),
 	name: z.string().min(1),
 	description: z.string().optional(),
+	env: z.string().optional(),
 });
 
 export const apiCreateProject = createSchema.pick({
@@ -63,7 +66,10 @@ export const apiRemoveProject = createSchema
 // 	})
 // 	.required();
 
-export const apiUpdateProject = createSchema.partial().extend({
+export const apiUpdateProject = z.object({
 	projectId: z.string().min(1),
+	name: z.string().min(1).optional(),
+	description: z.string().nullable().optional(),
+	env: z.string().optional(),
 });
 // .omit({ serverId: true });

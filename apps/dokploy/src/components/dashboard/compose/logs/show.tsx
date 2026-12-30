@@ -1,49 +1,26 @@
-import { Loader2 } from "lucide-react";
-import dynamic from "next/dynamic";
-import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
-import { badgeStateColor } from "@/components/dashboard/application/logs/show";
-import { Badge } from "@/components/ui/badge";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import {
-	Select,
-	SelectContent,
-	SelectGroup,
-	SelectItem,
-	SelectLabel,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
-import { api } from "@/utils/api";
-export const DockerLogs = dynamic(
-	() =>
-		import("@/components/dashboard/docker/logs/docker-logs-id").then(
-			(e) => e.DockerLogsId,
-		),
-	{
-		ssr: false,
-	},
+import { lazy, Suspense, useEffect, useState } from "react";
+import { ContainerSelect } from "~/components/dashboard/docker/logs/container-select";
+import { resolveContainerSelection } from "~/components/dashboard/docker/logs/utils";
+import { api } from "~/utils/api";
+export const DockerLogs = lazy(() =>
+	import("~/components/dashboard/docker/logs/docker-logs-id").then((e) => ({
+		default: e.DockerLogsId,
+	})),
 );
 
 interface Props {
 	appName: string;
 	serverId?: string;
 	appType: "stack" | "docker-compose";
+	serviceId?: string;
 }
 
 export const ShowDockerLogsCompose = ({
 	appName,
 	appType,
 	serverId,
+	serviceId,
 }: Props) => {
-	const t = useTranslations("composeLogs");
 	const { data, isPending } = api.docker.getContainersByAppNameMatch.useQuery(
 		{
 			appName,
@@ -52,62 +29,34 @@ export const ShowDockerLogsCompose = ({
 		},
 		{
 			enabled: !!appName,
+			refetchInterval: 5000,
 		},
 	);
 	const [containerId, setContainerId] = useState<string | undefined>();
 
 	useEffect(() => {
-		if (data && data?.length > 0) {
-			setContainerId(data[0]?.containerId);
-		}
+		setContainerId((currentContainerId) =>
+			resolveContainerSelection(currentContainerId, data),
+		);
 	}, [data]);
 
 	return (
-		<Card className="bg-background">
-			<CardHeader>
-				<CardTitle className="text-xl">{t("title")}</CardTitle>
-				<CardDescription>{t("description")}</CardDescription>
-			</CardHeader>
-
-			<CardContent className="flex flex-col gap-4">
-				<Label>{t("selectContainerLabel")}</Label>
-				<Select onValueChange={setContainerId} value={containerId}>
-					<SelectTrigger>
-						{isPending ? (
-							<div className="flex flex-row gap-2 items-center justify-center text-sm text-muted-foreground">
-								<span>{t("loading")}</span>
-								<Loader2 className="animate-spin size-4" />
-							</div>
-						) : (
-							<SelectValue placeholder={t("selectPlaceholder")} />
-						)}
-					</SelectTrigger>
-					<SelectContent>
-						<SelectGroup>
-							{data?.map((container) => (
-								<SelectItem
-									key={container.containerId}
-									value={container.containerId}
-								>
-									{container.name} ({container.containerId}){" "}
-									<Badge variant={badgeStateColor(container.state)}>
-										{container.state}
-									</Badge>
-									{container.status ? ` ${container.status}` : ""}
-								</SelectItem>
-							))}
-							<SelectLabel>
-								{t("containersLabel", { count: data?.length ?? 0 })}
-							</SelectLabel>
-						</SelectGroup>
-					</SelectContent>
-				</Select>
+		<div className="flex min-h-0 flex-1 flex-col gap-3">
+			<ContainerSelect
+				containers={data}
+				value={containerId}
+				onChange={setContainerId}
+				isLoading={isPending}
+			/>
+			<Suspense>
 				<DockerLogs
 					serverId={serverId || ""}
 					containerId={containerId || "select-a-container"}
-					runType="native"
+					runType={"native"}
+					serviceId={serviceId}
+					fill
 				/>
-			</CardContent>
-		</Card>
+			</Suspense>
+		</div>
 	);
 };

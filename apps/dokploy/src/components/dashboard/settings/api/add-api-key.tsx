@@ -1,12 +1,12 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import copy from "copy-to-clipboard";
-import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { Check, ChevronRight, Copy, Plus } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { CodeEditor } from "@/components/shared/code-editor";
-import { Button } from "@/components/ui/button";
+import { Button } from "~/components/ui/button";
 import {
 	Dialog,
 	DialogContent,
@@ -14,7 +14,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
+} from "~/components/ui/dialog";
 import {
 	Form,
 	FormControl,
@@ -23,92 +23,95 @@ import {
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
 import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
-import { api } from "@/utils/api";
+} from "~/components/ui/select";
+import { Switch } from "~/components/ui/switch";
+import { API_KEY_NAME_MAX_LENGTH, apiKeyNameSchema } from "~/lib/api-keys";
+import { cn } from "~/lib/utils";
+import { api } from "~/utils/api";
+import {
+	ApiKeyAccessFields,
+	apiKeyAccessFormSchema,
+	defaultApiKeyAccess,
+	toApiKeyAccess,
+} from "./api-key-access-fields";
 
-type FormValues = {
-	name: string;
-	prefix?: string;
-	expiresIn: number | null;
-	organizationId: string;
-	rateLimitEnabled?: boolean;
-	rateLimitTimeWindow: number | null;
-	rateLimitMax: number | null;
-	remaining?: number | null;
-	refillAmount?: number | null;
-	refillInterval?: number | null;
-};
+const formSchema = z.object({
+	name: apiKeyNameSchema,
+	prefix: z.string().optional(),
+	expiresIn: z.number().nullable(),
+	organizationId: z.string().min(1, "Organization is required"),
+	access: apiKeyAccessFormSchema,
+	rateLimitEnabled: z.boolean().optional(),
+	rateLimitTimeWindow: z.number().nullable(),
+	rateLimitMax: z.number().nullable(),
+	remaining: z.number().nullable().optional(),
+	refillAmount: z.number().nullable().optional(),
+	refillInterval: z.number().nullable().optional(),
+});
+
+type FormValues = z.infer<typeof formSchema>;
+
+const EXPIRATION_OPTIONS = [
+	{ label: "Never", value: "0" },
+	{ label: "1 day", value: String(60 * 60 * 24) },
+	{ label: "7 days", value: String(60 * 60 * 24 * 7) },
+	{ label: "30 days", value: String(60 * 60 * 24 * 30) },
+	{ label: "90 days", value: String(60 * 60 * 24 * 90) },
+	{ label: "1 year", value: String(60 * 60 * 24 * 365) },
+];
+
+const TIME_WINDOW_OPTIONS = [
+	{ label: "1 minute", value: String(60 * 1000) },
+	{ label: "5 minutes", value: String(5 * 60 * 1000) },
+	{ label: "15 minutes", value: String(15 * 60 * 1000) },
+	{ label: "30 minutes", value: String(30 * 60 * 1000) },
+	{ label: "1 hour", value: String(60 * 60 * 1000) },
+	{ label: "1 day", value: String(24 * 60 * 60 * 1000) },
+];
+
+const REFILL_INTERVAL_OPTIONS = [
+	{ label: "1 hour", value: String(60 * 60 * 1000) },
+	{ label: "6 hours", value: String(6 * 60 * 60 * 1000) },
+	{ label: "12 hours", value: String(12 * 60 * 60 * 1000) },
+	{ label: "1 day", value: String(24 * 60 * 60 * 1000) },
+	{ label: "7 days", value: String(7 * 24 * 60 * 60 * 1000) },
+	{ label: "30 days", value: String(30 * 24 * 60 * 60 * 1000) },
+];
+
+const toNumber = (value: string) => (value ? Number.parseInt(value, 10) : null);
 
 export const AddApiKey = () => {
-	const t = useTranslations("addApiKey");
-	const tToast = useTranslations("settingsExtraToasts");
 	const [open, setOpen] = useState(false);
 	const [showSuccessModal, setShowSuccessModal] = useState(false);
 	const [newApiKey, setNewApiKey] = useState("");
+	const [copied, setCopied] = useState(false);
 	const { refetch } = api.user.get.useQuery();
 	const { data: organizations } = api.organization.all.useQuery();
+	const createApiKey = api.user.createApiKey.useMutation({
+		onSuccess: (data) => {
+			if (!data) return;
 
-	const formSchema = useMemo(
-		() =>
-			z.object({
-				name: z.string().min(1, t("nameRequired")),
-				prefix: z.string().optional(),
-				expiresIn: z.number().nullable(),
-				organizationId: z.string().min(1, t("organizationRequired")),
-				rateLimitEnabled: z.boolean().optional(),
-				rateLimitTimeWindow: z.number().nullable(),
-				rateLimitMax: z.number().nullable(),
-				remaining: z.number().nullable().optional(),
-				refillAmount: z.number().nullable().optional(),
-				refillInterval: z.number().nullable().optional(),
-			}),
-		[t],
-	);
-
-	const expirationOptions = useMemo(
-		() => [
-			{ label: t("expiryNever"), value: "0" },
-			{ label: t("expiry1Day"), value: String(60 * 60 * 24) },
-			{ label: t("expiry7Days"), value: String(60 * 60 * 24 * 7) },
-			{ label: t("expiry30Days"), value: String(60 * 60 * 24 * 30) },
-			{ label: t("expiry90Days"), value: String(60 * 60 * 24 * 90) },
-			{ label: t("expiry1Year"), value: String(60 * 60 * 24 * 365) },
-		],
-		[t],
-	);
-
-	const timeWindowOptions = useMemo(
-		() => [
-			{ label: t("timeWindow1Min"), value: String(60 * 1000) },
-			{ label: t("timeWindow5Min"), value: String(5 * 60 * 1000) },
-			{ label: t("timeWindow15Min"), value: String(15 * 60 * 1000) },
-			{ label: t("timeWindow30Min"), value: String(30 * 60 * 1000) },
-			{ label: t("timeWindow1Hour"), value: String(60 * 60 * 1000) },
-			{ label: t("timeWindow1Day"), value: String(24 * 60 * 60 * 1000) },
-		],
-		[t],
-	);
-
-	const refillIntervalOptions = useMemo(
-		() => [
-			{ label: t("refill1Hour"), value: String(60 * 60 * 1000) },
-			{ label: t("refill6Hours"), value: String(6 * 60 * 60 * 1000) },
-			{ label: t("refill12Hours"), value: String(12 * 60 * 60 * 1000) },
-			{ label: t("refill1Day"), value: String(24 * 60 * 60 * 1000) },
-			{ label: t("refill7Days"), value: String(7 * 24 * 60 * 60 * 1000) },
-			{ label: t("refill30Days"), value: String(30 * 24 * 60 * 60 * 1000) },
-		],
-		[t],
-	);
+			setNewApiKey(data.key);
+			setOpen(false);
+			setCopied(false);
+			setShowSuccessModal(true);
+			form.reset();
+			void refetch();
+		},
+		onError: (error) => {
+			toast.error("Failed to generate API key", {
+				description: error.message,
+			});
+		},
+	});
 
 	const form = useForm<FormValues>({
 		resolver: zodResolver(formSchema),
@@ -117,6 +120,7 @@ export const AddApiKey = () => {
 			prefix: "",
 			expiresIn: null,
 			organizationId: "",
+			access: defaultApiKeyAccess,
 			rateLimitEnabled: false,
 			rateLimitTimeWindow: null,
 			rateLimitMax: null,
@@ -126,22 +130,18 @@ export const AddApiKey = () => {
 		},
 	});
 
-	const createApiKey = api.user.createApiKey.useMutation({
-		onSuccess: (data) => {
-			if (!data) return;
-
-			setNewApiKey(data.key);
-			setOpen(false);
-			setShowSuccessModal(true);
-			form.reset();
-			void refetch();
-		},
-		onError: () => {
-			toast.error(tToast("apiKeyGenerateFailed"));
-		},
-	});
-
 	const rateLimitEnabled = form.watch("rateLimitEnabled");
+	const access = form.watch("access");
+	const isRoleMissing = access.type === "role" && !access.role;
+	const [showLimits, setShowLimits] = useState(false);
+	const { data: activeOrganization } = api.organization.active.useQuery();
+
+	useEffect(() => {
+		if (open && activeOrganization && !form.getValues("organizationId")) {
+			form.setValue("organizationId", activeOrganization.id);
+		}
+	}, [open, activeOrganization, form]);
+	const { data: isCloud } = api.settings.isCloud.useQuery();
 
 	const onSubmit = async (values: FormValues) => {
 		createApiKey.mutate({
@@ -151,9 +151,12 @@ export const AddApiKey = () => {
 			metadata: {
 				organizationId: values.organizationId,
 			},
+			access: toApiKeyAccess(values.access),
+			// Rate limiting
 			rateLimitEnabled: values.rateLimitEnabled,
 			rateLimitTimeWindow: values.rateLimitTimeWindow || undefined,
 			rateLimitMax: values.rateLimitMax || undefined,
+			// Request limiting
 			remaining: values.remaining || undefined,
 			refillAmount: values.refillAmount || undefined,
 			refillInterval: values.refillInterval || undefined,
@@ -164,299 +167,339 @@ export const AddApiKey = () => {
 		<>
 			<Dialog open={open} onOpenChange={setOpen}>
 				<DialogTrigger asChild>
-					<Button>{t("generateButton")}</Button>
+					<Button size="sm">
+						<Plus className="size-3.5" />
+						Add API key
+					</Button>
 				</DialogTrigger>
-				<DialogContent className="sm:max-w-xl max-h-[90vh]">
+				<DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
 					<DialogHeader>
-						<DialogTitle>{t("dialogTitle")}</DialogTitle>
-						<DialogDescription>{t("dialogDescription")}</DialogDescription>
+						<DialogTitle>Add API key</DialogTitle>
 					</DialogHeader>
 					<Form {...form}>
-						<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+						<form
+							onSubmit={form.handleSubmit(onSubmit)}
+							className="flex flex-col gap-4"
+						>
 							<FormField
 								control={form.control}
 								name="name"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>{t("nameLabel")}</FormLabel>
+										<FormLabel>Name</FormLabel>
 										<FormControl>
-											<Input placeholder={t("namePlaceholder")} {...field} />
+											<Input
+												placeholder="e.g. GitHub Actions"
+												maxLength={API_KEY_NAME_MAX_LENGTH}
+												autoFocus
+												{...field}
+											/>
 										</FormControl>
 										<FormMessage />
 									</FormItem>
 								)}
 							/>
-							<FormField
-								control={form.control}
-								name="prefix"
-								render={({ field }) => (
-									<FormItem>
-										<FormLabel>{t("prefixLabel")}</FormLabel>
-										<FormControl>
-											<Input placeholder={t("prefixPlaceholder")} {...field} />
-										</FormControl>
-										<FormMessage />
-									</FormItem>
-								)}
-							/>
-							<FormField
-								control={form.control}
-								name="expiresIn"
-								render={({ field }) => (
-									<FormItem>
-										<FormLabel>{t("expirationLabel")}</FormLabel>
-										<Select
-											value={field.value?.toString() || "0"}
-											onValueChange={(value) =>
-												field.onChange(Number.parseInt(value, 10))
-											}
-										>
-											<FormControl>
-												<SelectTrigger>
-													<SelectValue
-														placeholder={t("expirationPlaceholder")}
-													/>
-												</SelectTrigger>
-											</FormControl>
-											<SelectContent>
-												{expirationOptions.map((option) => (
-													<SelectItem key={option.value} value={option.value}>
-														{option.label}
-													</SelectItem>
-												))}
-											</SelectContent>
-										</Select>
-										<FormMessage />
-									</FormItem>
-								)}
-							/>
-							<FormField
-								control={form.control}
-								name="organizationId"
-								render={({ field }) => (
-									<FormItem>
-										<FormLabel>{t("organizationLabel")}</FormLabel>
-										<Select value={field.value} onValueChange={field.onChange}>
-											<FormControl>
-												<SelectTrigger>
-													<SelectValue
-														placeholder={t("organizationPlaceholder")}
-													/>
-												</SelectTrigger>
-											</FormControl>
-											<SelectContent>
-												{organizations?.map((org) => (
-													<SelectItem key={org.id} value={org.id}>
-														{org.name}
-													</SelectItem>
-												))}
-											</SelectContent>
-										</Select>
-										<FormMessage />
-									</FormItem>
-								)}
-							/>
-
-							<div className="space-y-4 rounded-lg border p-4">
-								<h3 className="text-lg font-medium">
-									{t("rateLimitingTitle")}
-								</h3>
+							<div className="grid gap-4 sm:grid-cols-2">
 								<FormField
 									control={form.control}
-									name="rateLimitEnabled"
-									render={({ field }) => (
-										<FormItem className="flex flex-row items-center justify-between rounded-lg border p-3">
-											<div className="space-y-0.5">
-												<FormLabel>{t("enableRateLimitLabel")}</FormLabel>
-												<FormDescription>
-													{t("enableRateLimitDescription")}
-												</FormDescription>
-											</div>
-											<FormControl>
-												<Switch
-													checked={field.value}
-													onCheckedChange={field.onChange}
-												/>
-											</FormControl>
-										</FormItem>
-									)}
-								/>
-
-								{rateLimitEnabled && (
-									<>
-										<FormField
-											control={form.control}
-											name="rateLimitTimeWindow"
-											render={({ field }) => (
-												<FormItem>
-													<FormLabel>{t("timeWindowLabel")}</FormLabel>
-													<Select
-														value={field.value?.toString()}
-														onValueChange={(value) =>
-															field.onChange(Number.parseInt(value, 10))
-														}
-													>
-														<FormControl>
-															<SelectTrigger>
-																<SelectValue
-																	placeholder={t("timeWindowPlaceholder")}
-																/>
-															</SelectTrigger>
-														</FormControl>
-														<SelectContent>
-															{timeWindowOptions.map((option) => (
-																<SelectItem
-																	key={option.value}
-																	value={option.value}
-																>
-																	{option.label}
-																</SelectItem>
-															))}
-														</SelectContent>
-													</Select>
-													<FormDescription>
-														{t("timeWindowDescription")}
-													</FormDescription>
-													<FormMessage />
-												</FormItem>
-											)}
-										/>
-										<FormField
-											control={form.control}
-											name="rateLimitMax"
-											render={({ field }) => (
-												<FormItem>
-													<FormLabel>{t("maxRequestsLabel")}</FormLabel>
-													<FormControl>
-														<Input
-															type="number"
-															placeholder="100"
-															value={field.value?.toString() ?? ""}
-															onChange={(e) =>
-																field.onChange(
-																	e.target.value
-																		? Number.parseInt(e.target.value, 10)
-																		: null,
-																)
-															}
-														/>
-													</FormControl>
-													<FormDescription>
-														{t("maxRequestsDescription")}
-													</FormDescription>
-													<FormMessage />
-												</FormItem>
-											)}
-										/>
-									</>
-								)}
-							</div>
-
-							<div className="space-y-4 rounded-lg border p-4">
-								<h3 className="text-lg font-medium">
-									{t("requestLimitingTitle")}
-								</h3>
-								<FormField
-									control={form.control}
-									name="remaining"
+									name="prefix"
 									render={({ field }) => (
 										<FormItem>
-											<FormLabel>{t("totalRequestLimitLabel")}</FormLabel>
+											<FormLabel>
+												<DeployBoxText text={"Prefix"} />{" "}
+												<span className="font-normal text-muted-foreground">
+													(optional)
+												</span>
+											</FormLabel>
 											<FormControl>
-												<Input
-													type="number"
-													placeholder={t("totalRequestLimitPlaceholder")}
-													value={field.value?.toString() ?? ""}
-													onChange={(e) =>
-														field.onChange(
-															e.target.value
-																? Number.parseInt(e.target.value, 10)
-																: null,
-														)
-													}
-												/>
+												<Input placeholder="my_app" {...field} />
 											</FormControl>
-											<FormDescription>
-												{t("totalRequestLimitDescription")}
-											</FormDescription>
 											<FormMessage />
 										</FormItem>
 									)}
 								/>
-
 								<FormField
 									control={form.control}
-									name="refillAmount"
+									name="expiresIn"
 									render={({ field }) => (
 										<FormItem>
-											<FormLabel>{t("refillAmountLabel")}</FormLabel>
-											<FormControl>
-												<Input
-													type="number"
-													placeholder={t("refillAmountPlaceholder")}
-													value={field.value?.toString() ?? ""}
-													onChange={(e) =>
-														field.onChange(
-															e.target.value
-																? Number.parseInt(e.target.value, 10)
-																: null,
-														)
-													}
-												/>
-											</FormControl>
-											<FormDescription>
-												{t("refillAmountDescription")}
-											</FormDescription>
-											<FormMessage />
-										</FormItem>
-									)}
-								/>
-
-								<FormField
-									control={form.control}
-									name="refillInterval"
-									render={({ field }) => (
-										<FormItem>
-											<FormLabel>{t("refillIntervalLabel")}</FormLabel>
+											<FormLabel>
+												<DeployBoxText text={"Expires"} />
+											</FormLabel>
 											<Select
-												value={field.value?.toString()}
+												value={field.value?.toString() || "0"}
 												onValueChange={(value) =>
 													field.onChange(Number.parseInt(value, 10))
 												}
 											>
 												<FormControl>
 													<SelectTrigger>
-														<SelectValue
-															placeholder={t("refillIntervalPlaceholder")}
-														/>
+														<SelectValue />
 													</SelectTrigger>
 												</FormControl>
 												<SelectContent>
-													{refillIntervalOptions.map((option) => (
+													{EXPIRATION_OPTIONS.map((option) => (
 														<SelectItem key={option.value} value={option.value}>
 															{option.label}
 														</SelectItem>
 													))}
 												</SelectContent>
 											</Select>
-											<FormDescription>
-												{t("refillIntervalDescription")}
-											</FormDescription>
 											<FormMessage />
 										</FormItem>
 									)}
 								/>
 							</div>
+							{organizations && organizations.length > 1 && (
+								<FormField
+									control={form.control}
+									name="organizationId"
+									render={({ field }) => (
+										<FormItem>
+											<FormLabel>
+												<DeployBoxText text={"Organization"} />
+											</FormLabel>
+											<Select
+												value={field.value}
+												onValueChange={field.onChange}
+											>
+												<FormControl>
+													<SelectTrigger>
+														<SelectValue placeholder="Select organization" />
+													</SelectTrigger>
+												</FormControl>
+												<SelectContent>
+													{organizations.map((org) => (
+														<SelectItem key={org.id} value={org.id}>
+															{org.name}
+														</SelectItem>
+													))}
+												</SelectContent>
+											</Select>
+											<FormMessage />
+										</FormItem>
+									)}
+								/>
+							)}
 
-							<div className="flex justify-end gap-3 pt-4">
+							<ApiKeyAccessFields
+								isActiveOrganization={
+									form.watch("organizationId") === activeOrganization?.id
+								}
+							/>
+
+							<div className="border-t pt-3">
+								<button
+									type="button"
+									onClick={() => setShowLimits(!showLimits)}
+									aria-expanded={showLimits}
+									className="flex w-full items-center gap-1.5 text-left text-sm font-medium text-muted-foreground hover:text-foreground"
+								>
+									<ChevronRight
+										className={cn(
+											"size-4 transition-transform",
+											showLimits && "rotate-90",
+										)}
+									/>
+									Advanced limits
+									<span className="font-normal">· optional</span>
+								</button>
+							</div>
+
+							{showLimits && (
+								<div className="flex flex-col gap-5">
+									<div className="flex flex-col gap-3">
+										{isCloud ? (
+											<div className="flex flex-col gap-0.5">
+												<span className="text-sm font-medium">Rate limit</span>
+												<span className="text-sm text-muted-foreground">
+													API keys are limited to 300 requests per minute.
+												</span>
+											</div>
+										) : (
+											<FormField
+												control={form.control}
+												name="rateLimitEnabled"
+												render={({ field }) => (
+													<FormItem className="flex flex-row items-center justify-between gap-4">
+														<div className="flex flex-col gap-0.5">
+															<FormLabel>Rate limit</FormLabel>
+															<FormDescription>
+																Cap requests within a time window.
+															</FormDescription>
+														</div>
+														<FormControl>
+															<Switch
+																checked={field.value}
+																onCheckedChange={field.onChange}
+															/>
+														</FormControl>
+													</FormItem>
+												)}
+											/>
+										)}
+										{!isCloud && rateLimitEnabled && (
+											<div className="grid gap-4 sm:grid-cols-2">
+												<FormField
+													control={form.control}
+													name="rateLimitMax"
+													render={({ field }) => (
+														<FormItem>
+															<FormLabel>Max requests</FormLabel>
+															<FormControl>
+																<Input
+																	type="number"
+																	placeholder="100"
+																	value={field.value?.toString() ?? ""}
+																	onChange={(e) =>
+																		field.onChange(toNumber(e.target.value))
+																	}
+																/>
+															</FormControl>
+															<FormMessage />
+														</FormItem>
+													)}
+												/>
+												<FormField
+													control={form.control}
+													name="rateLimitTimeWindow"
+													render={({ field }) => (
+														<FormItem>
+															<FormLabel>Per</FormLabel>
+															<Select
+																value={field.value?.toString()}
+																onValueChange={(value) =>
+																	field.onChange(Number.parseInt(value, 10))
+																}
+															>
+																<FormControl>
+																	<SelectTrigger>
+																		<SelectValue placeholder="Time window" />
+																	</SelectTrigger>
+																</FormControl>
+																<SelectContent>
+																	{TIME_WINDOW_OPTIONS.map((option) => (
+																		<SelectItem
+																			key={option.value}
+																			value={option.value}
+																		>
+																			{option.label}
+																		</SelectItem>
+																	))}
+																</SelectContent>
+															</Select>
+															<FormMessage />
+														</FormItem>
+													)}
+												/>
+											</div>
+										)}
+									</div>
+
+									<div className="flex flex-col gap-3">
+										<div className="flex flex-col gap-0.5">
+											<span className="text-sm font-medium">Usage quota</span>
+											<span className="text-sm text-muted-foreground">
+												Total requests allowed, optionally refilled over time.
+												Leave empty for unlimited.
+											</span>
+										</div>
+										<div className="grid gap-4 sm:grid-cols-3">
+											<FormField
+												control={form.control}
+												name="remaining"
+												render={({ field }) => (
+													<FormItem>
+														<FormLabel>Total</FormLabel>
+														<FormControl>
+															<Input
+																type="number"
+																placeholder="Unlimited"
+																value={field.value?.toString() ?? ""}
+																onChange={(e) =>
+																	field.onChange(toNumber(e.target.value))
+																}
+															/>
+														</FormControl>
+														<FormMessage />
+													</FormItem>
+												)}
+											/>
+											<FormField
+												control={form.control}
+												name="refillAmount"
+												render={({ field }) => (
+													<FormItem>
+														<FormLabel>Refill</FormLabel>
+														<FormControl>
+															<Input
+																type="number"
+																placeholder="0"
+																value={field.value?.toString() ?? ""}
+																onChange={(e) =>
+																	field.onChange(toNumber(e.target.value))
+																}
+															/>
+														</FormControl>
+														<FormMessage />
+													</FormItem>
+												)}
+											/>
+											<FormField
+												control={form.control}
+												name="refillInterval"
+												render={({ field }) => (
+													<FormItem>
+														<FormLabel>Every</FormLabel>
+														<Select
+															value={field.value?.toString()}
+															onValueChange={(value) =>
+																field.onChange(Number.parseInt(value, 10))
+															}
+														>
+															<FormControl>
+																<SelectTrigger>
+																	<SelectValue placeholder="Interval" />
+																</SelectTrigger>
+															</FormControl>
+															<SelectContent>
+																{REFILL_INTERVAL_OPTIONS.map((option) => (
+																	<SelectItem
+																		key={option.value}
+																		value={option.value}
+																	>
+																		{option.label}
+																	</SelectItem>
+																))}
+															</SelectContent>
+														</Select>
+														<FormMessage />
+													</FormItem>
+												)}
+											/>
+										</div>
+									</div>
+								</div>
+							)}
+
+							<div className="flex justify-end gap-2 border-t pt-4">
 								<Button
 									type="button"
-									variant="outline"
+									variant="secondary"
+									size="sm"
 									onClick={() => setOpen(false)}
 								>
-									{t("cancel")}
+									<DeployBoxText text={"Cancel"} />
 								</Button>
-								<Button type="submit">{t("generate")}</Button>
+								<Button
+									type="submit"
+									size="sm"
+									isLoading={createApiKey.isPending}
+									disabled={isRoleMissing}
+								>
+									<Plus />
+									Create key
+								</Button>
 							</div>
 						</form>
 					</Form>
@@ -464,34 +507,40 @@ export const AddApiKey = () => {
 			</Dialog>
 
 			<Dialog open={showSuccessModal} onOpenChange={setShowSuccessModal}>
-				<DialogContent className="sm:max-w-xl">
+				<DialogContent className="sm:max-w-lg">
 					<DialogHeader>
-						<DialogTitle>{t("successTitle")}</DialogTitle>
-						<DialogDescription>{t("successDescription")}</DialogDescription>
+						<DialogTitle>Save your API key</DialogTitle>
+						<DialogDescription>
+							This is the only time it will be shown. Store it somewhere safe.
+						</DialogDescription>
 					</DialogHeader>
-					<div className="mt-4 space-y-4">
-						<CodeEditor
-							className="font-mono text-sm break-all"
-							language="properties"
-							value={newApiKey}
-							readOnly
-						/>
-						<div className="flex justify-end gap-3">
-							<Button
-								onClick={() => {
-									copy(newApiKey);
-									toast.success(tToast("apiKeyCopied"));
-								}}
-							>
-								{t("copyToClipboard")}
-							</Button>
-							<Button
-								variant="outline"
-								onClick={() => setShowSuccessModal(false)}
-							>
-								{t("close")}
-							</Button>
-						</div>
+					<div className="flex items-start gap-2 rounded-lg border bg-muted/40 p-3">
+						<code className="min-w-0 flex-1 select-all break-all font-mono text-[14px] leading-relaxed">
+							{newApiKey}
+						</code>
+						<Button
+							variant="ghost"
+							size="icon"
+							className="size-7 shrink-0"
+							aria-label="Copy API key"
+							onClick={() => {
+								copy(newApiKey);
+								setCopied(true);
+								toast.success("API key copied");
+							}}
+						>
+							{copied ? (
+								<Check className="size-3.5" />
+							) : (
+								<Copy className="size-3.5" />
+							)}
+						</Button>
+					</div>
+					<div className="flex justify-end">
+						<Button size="sm" onClick={() => setShowSuccessModal(false)}>
+							<Check />
+							<DeployBoxText text={"Done"} />
+						</Button>
 					</div>
 				</DialogContent>
 			</Dialog>

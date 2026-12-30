@@ -1,6 +1,6 @@
-import dynamic from "next/dynamic";
+import { L as DeployBoxText } from "~/i18n/provider";
 import type React from "react";
-import { useTranslations } from "next-intl";
+import { lazy, Suspense } from "react";
 import {
 	Dialog,
 	DialogContent,
@@ -8,16 +8,12 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
-export const DockerLogsId = dynamic(
-	() =>
-		import("@/components/dashboard/docker/logs/docker-logs-id").then(
-			(e) => e.DockerLogsId,
-		),
-	{
-		ssr: false,
-	},
+} from "~/components/ui/dialog";
+import { DropdownMenuItem } from "~/components/ui/dropdown-menu";
+export const DockerLogsId = lazy(() =>
+	import("~/components/dashboard/docker/logs/docker-logs-id").then((e) => ({
+		default: e.DockerLogsId,
+	})),
 );
 
 interface Props {
@@ -31,30 +27,34 @@ export const ShowDockerModalStackLogs = ({
 	children,
 	serverId,
 }: Props) => {
-	const t = useTranslations("dockerLogs");
 	return (
 		<Dialog>
 			<DialogTrigger asChild>
 				<DropdownMenuItem
-					className="w-full cursor-pointer space-x-3"
+					className="w-full cursor-pointer"
 					onSelect={(e) => e.preventDefault()}
 				>
 					{children}
 				</DropdownMenuItem>
 			</DialogTrigger>
-			<DialogContent className="sm:max-w-7xl">
+			<DialogContent className="h-[85vh] overflow-hidden sm:max-w-7xl">
 				<DialogHeader>
-					<DialogTitle>{t("modalTitle")}</DialogTitle>
-					<DialogDescription>
-						{t("modalDescription", { containerId })}
+					<DialogTitle>
+						<DeployBoxText text={"Logs"} />
+					</DialogTitle>
+					<DialogDescription className="font-mono text-xs">
+						{containerId}
 					</DialogDescription>
 				</DialogHeader>
-				<div className="flex flex-col gap-4 pt-2.5">
-					<DockerLogsId
-						containerId={containerId || ""}
-						serverId={serverId}
-						runType="swarm"
-					/>
+				<div className="flex min-h-0 flex-1 flex-col">
+					<Suspense>
+						<DockerLogsId
+							containerId={containerId || ""}
+							serverId={serverId}
+							fill
+							runType="swarm"
+						/>
+					</Suspense>
 				</div>
 			</DialogContent>
 		</Dialog>

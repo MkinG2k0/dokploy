@@ -1,29 +1,22 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
-import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { Button } from "@/components/ui/button";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
+import { Button } from "~/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import {
 	Form,
 	FormControl,
-	FormDescription,
 	FormField,
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { api } from "@/utils/api";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
+import { Switch } from "~/components/ui/switch";
+import { api } from "~/utils/api";
 
 interface Props {
 	composeId: string;
@@ -31,12 +24,12 @@ interface Props {
 
 const AddRedirectSchema = z.object({
 	command: z.string(),
+	pullImages: z.boolean(),
 });
 
 type AddCommand = z.infer<typeof AddRedirectSchema>;
 
 export const AddCommandCompose = ({ composeId }: Props) => {
-	const t = useTranslations("composeAdvanced");
 	const { data } = api.compose.one.useQuery(
 		{
 			composeId,
@@ -59,42 +52,42 @@ export const AddCommandCompose = ({ composeId }: Props) => {
 	const form = useForm<AddCommand>({
 		defaultValues: {
 			command: "",
+			pullImages: false,
 		},
 		resolver: zodResolver(AddRedirectSchema),
 	});
 
 	useEffect(() => {
-		if (data?.command) {
+		if (data) {
 			form.reset({
-				command: data?.command || "",
+				command: data.command || "",
+				pullImages: data.pullImages ?? false,
 			});
 		}
-	}, [form, form.reset, form.formState.isSubmitSuccessful, data?.command]);
+	}, [form, form.reset, form.formState.isSubmitSuccessful, data]);
 
-	const onSubmit = async (data: AddCommand) => {
+	const onSubmit = async (formData: AddCommand) => {
 		await mutateAsync({
 			composeId,
-			command: data?.command,
+			command: formData.command,
+			pullImages: formData.pullImages,
 		})
 			.then(async () => {
-				toast.success(t("command.toastSuccess"));
+				toast.success("Command Updated");
 				refetch();
 				await utils.compose.one.invalidate({
 					composeId,
 				});
 			})
 			.catch(() => {
-				toast.error(t("command.toastError"));
+				toast.error("Error updating the command");
 			});
 	};
 
 	return (
-		<Card className="bg-background">
-			<CardHeader className="flex flex-row justify-between">
-				<div>
-					<CardTitle className="text-xl">{t("command.title")}</CardTitle>
-					<CardDescription>{t("command.description")}</CardDescription>
-				</div>
+		<Card>
+			<CardHeader>
+				<CardTitle>Deploy command</CardTitle>
 			</CardHeader>
 			<CardContent className="flex flex-col gap-4">
 				<Form {...form}>
@@ -102,35 +95,56 @@ export const AddCommandCompose = ({ composeId }: Props) => {
 						onSubmit={form.handleSubmit(onSubmit)}
 						className="grid w-full gap-4"
 					>
-						<AlertBlock type="warning">
-							{t.rich("command.warning", {
-								strong: (chunks) => <strong>{chunks}</strong>,
-							})}
-						</AlertBlock>
 						<div className="flex flex-col gap-4">
+							{data?.composeType === "docker-compose" && (
+								<FormField
+									control={form.control}
+									name="pullImages"
+									render={({ field }) => (
+										<FormItem className="flex flex-row items-center justify-between gap-3 rounded-lg border border-border px-4 py-3">
+											<div className="flex min-w-0 flex-col gap-0.5">
+												<FormLabel>Pull latest images on deploy</FormLabel>
+												<span className="text-xs text-muted-foreground">
+													Adds --pull always to the default command.
+												</span>
+											</div>
+											<FormControl>
+												<Switch
+													checked={field.value}
+													onCheckedChange={field.onChange}
+												/>
+											</FormControl>
+										</FormItem>
+									)}
+								/>
+							)}
 							<FormField
 								control={form.control}
 								name="command"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>{t("fieldLabel")}</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Command"} />
+										</FormLabel>
 										<FormControl>
-											<Input placeholder={t("placeholder")} {...field} />
+											<Input
+												placeholder={defaultCommand || "Custom command"}
+												className="font-mono"
+												{...field}
+											/>
 										</FormControl>
-
-										<FormDescription>
-											{t("defaultCommand", {
-												command: defaultCommand ?? "",
-											})}
-										</FormDescription>
+										<span className="text-xs text-muted-foreground">
+											Leave empty to use the default. Custom commands can break
+											logs and monitoring.
+										</span>
 										<FormMessage />
 									</FormItem>
 								)}
 							/>
 						</div>
 						<div className="flex justify-end">
-							<Button isLoading={isPending} type="submit" className="w-fit">
-								{t("command.save")}
+							<Button isLoading={isPending} type="submit" size="sm">
+								<DeployBoxText text={"Save"} />
 							</Button>
 						</div>
 					</form>

@@ -1,32 +1,31 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
-import { Terminal } from "lucide-react";
-import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { CodeEditor } from "@/components/shared/code-editor";
-import { Button } from "@/components/ui/button";
+import { BillingLink } from "~/components/shared/alert-block";
+import { CodeEditor } from "~/components/shared/code-editor";
+import { useEnvCompletionSource } from "~/components/shared/env-autocomplete";
+import { VaultImportDialog } from "~/components/shared/vault-import-dialog";
+import { Button } from "~/components/ui/button";
 import {
 	Dialog,
 	DialogContent,
-	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+} from "~/components/ui/dialog";
+import { DropdownMenuItem } from "~/components/ui/dropdown-menu";
 import {
 	Form,
 	FormControl,
 	FormField,
 	FormItem,
-	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { api } from "@/utils/api";
+} from "~/components/ui/form";
+import { api } from "~/utils/api";
 
 const updateEnvironmentSchema = z.object({
 	env: z.string().optional(),
@@ -40,7 +39,6 @@ interface Props {
 }
 
 export const EnvironmentVariables = ({ environmentId, children }: Props) => {
-	const t = useTranslations("environmentVariables");
 	const { data: permissions } = api.user.getPermissions.useQuery();
 	const canRead = permissions?.environmentEnvVars.read ?? false;
 	const canWrite = permissions?.environmentEnvVars.write ?? false;
@@ -57,6 +55,11 @@ export const EnvironmentVariables = ({ environmentId, children }: Props) => {
 		},
 	);
 
+	const completionSource = useEnvCompletionSource({
+		includeShared: false,
+		projectId: data?.projectId,
+		environmentId,
+	});
 	const form = useForm<UpdateEnvironment>({
 		defaultValues: {
 			env: data?.env ?? "",
@@ -65,12 +68,8 @@ export const EnvironmentVariables = ({ environmentId, children }: Props) => {
 	});
 
 	useEffect(() => {
-		if (data) {
-			form.reset({
-				env: data.env ?? "",
-			});
-		}
-	}, [data, form, form.reset]);
+		if (!isOpen) form.reset({ env: data?.env ?? "" });
+	}, [isOpen, data?.env, form]);
 
 	const onSubmit = async (formData: UpdateEnvironment) => {
 		await mutateAsync({
@@ -78,11 +77,12 @@ export const EnvironmentVariables = ({ environmentId, children }: Props) => {
 			environmentId: environmentId,
 		})
 			.then(() => {
-				toast.success(t("updatedSuccess"));
+				toast.success("Environment variables updated");
+				setIsOpen(false);
 				utils.environment.one.invalidate({ environmentId });
 			})
 			.catch(() => {
-				toast.error(t("updateError"));
+				toast.error("Error updating the environment variables");
 			})
 			.finally(() => {});
 	};
@@ -90,7 +90,12 @@ export const EnvironmentVariables = ({ environmentId, children }: Props) => {
 	// Add keyboard shortcut for Ctrl+S/Cmd+S
 	useEffect(() => {
 		const handleKeyDown = (e: KeyboardEvent) => {
-			if ((e.ctrlKey || e.metaKey) && e.key === "s" && !isPending && isOpen) {
+			if (
+				(e.ctrlKey || e.metaKey) &&
+				e.code === "KeyS" &&
+				!isPending &&
+				isOpen
+			) {
 				e.preventDefault();
 				form.handleSubmit(onSubmit)();
 			}
@@ -111,23 +116,27 @@ export const EnvironmentVariables = ({ environmentId, children }: Props) => {
 			<DialogTrigger asChild>
 				{children ?? (
 					<DropdownMenuItem
-						className="w-full cursor-pointer space-x-3"
+						className="w-full cursor-pointer"
 						onSelect={(e) => e.preventDefault()}
 					>
-						<Terminal className="size-4" />
-						<span>{t("menuItem")}</span>
+						<span>
+							<DeployBoxText text={"Environment Variables"} />
+						</span>
 					</DropdownMenuItem>
 				)}
 			</DialogTrigger>
 			<DialogContent className="sm:max-w-6xl">
 				<DialogHeader>
-					<DialogTitle>{t("dialogTitle")}</DialogTitle>
-					<DialogDescription>{t("dialogDescription")}</DialogDescription>
+					<DialogTitle>
+						<DeployBoxText text={"Environment variables"} />
+					</DialogTitle>
 				</DialogHeader>
-				{isError && <AlertBlock type="error">{error?.message}</AlertBlock>}
-				<AlertBlock type="info">
-					{t("infoAlert")} <code>API_URL=${"{{environment.API_URL}}"}</code>
-				</AlertBlock>
+				{isError && (
+					<div className="app-error">
+						{error?.message}
+						<BillingLink message={error?.message} />
+					</div>
+				)}
 				<div className="grid gap-4">
 					<div className="grid items-center gap-4">
 						<Form {...form}>
@@ -140,13 +149,35 @@ export const EnvironmentVariables = ({ environmentId, children }: Props) => {
 									name="env"
 									render={({ field }) => (
 										<FormItem>
-											<FormLabel>{t("envLabel")}</FormLabel>
+											<div className="flex items-center justify-between">
+												<p className="text-xs text-muted-foreground">
+													Shared by every service in this environment. Reference
+													with{" "}
+													<code className="font-mono">
+														${"{{environment.NAME}}"}
+													</code>
+													, or a vault secret with{" "}
+													<code className="font-mono">
+														${"{{vault.<provider>.<secret>}}"}
+													</code>
+													.
+												</p>
+												<VaultImportDialog
+													projectId={data?.projectId}
+													environmentId={environmentId}
+													currentEnv={field.value ?? ""}
+													onImport={(next) =>
+														form.setValue("env", next, { shouldDirty: true })
+													}
+												/>
+											</div>
 											<FormControl>
 												<CodeEditor
+													completionSource={completionSource}
 													lineWrapping
 													language="properties"
 													readOnly={!canWrite}
-													wrapperClassName="h-[35rem] font-mono"
+													wrapperClassName="h-140 font-mono"
 													placeholder={`NODE_ENV=development
 DATABASE_URL=postgresql://localhost:5432/mydb
 API_KEY=your-api-key-here
@@ -164,8 +195,15 @@ API_KEY=your-api-key-here
 								/>
 								{canWrite && (
 									<DialogFooter>
+										<Button
+											type="button"
+											variant="secondary"
+											onClick={() => setIsOpen(false)}
+										>
+											<DeployBoxText text={"Cancel"} />
+										</Button>
 										<Button isLoading={isPending} type="submit">
-											{t("updateButton")}
+											<DeployBoxText text={"Save"} />
 										</Button>
 									</DialogFooter>
 								)}

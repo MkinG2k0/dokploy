@@ -1,99 +1,95 @@
+import { L as DeployBoxText } from "~/i18n/provider";
+import { cronExpressionSchema } from "@dokploy/server/db/validations/cron";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
-import { DatabaseZap, PenBoxIcon, PlusCircle, RefreshCw } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { Lock, Pencil, Plus } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { Button } from "@/components/ui/button";
+import { Button } from "~/components/ui/button";
 import {
 	Dialog,
 	DialogContent,
-	DialogDescription,
+	DialogFooter,
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
+} from "~/components/ui/dialog";
 import {
 	Form,
 	FormControl,
-	FormDescription,
 	FormField,
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
 import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipProvider,
-	TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
-import { api } from "@/utils/api";
+} from "~/components/ui/select";
+import { cn } from "~/lib/utils";
+import { api } from "~/utils/api";
 import type { CacheType } from "../domains/handle-domain";
-import { ScheduleFormField } from "../schedules/handle-schedules";
+import {
+	ComposeServiceField,
+	ScheduleFormField,
+	SwitchRow,
+} from "../schedules/schedule-fields";
 
-const createVolumeBackupFormSchema = (
-	t: ReturnType<typeof useTranslations<"applicationVolumeBackups">>,
-) =>
-	z
-		.object({
-			name: z.string().min(1, t("handle.validation.nameRequired")),
-			cronExpression: z.string().min(1, t("handle.validation.cronRequired")),
-			volumeName: z
-				.string()
-				.min(1, t("handle.validation.volumeNameRequired"))
-				.regex(
-					/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/,
-					t("handle.validation.volumeNameInvalid"),
-				),
-			prefix: z.string(),
-			keepLatestCount: z
-				.number()
-				.int()
-				.gte(1, t("handle.validation.keepLatestMin"))
-				.optional()
-				.nullable(),
-			turnOff: z.boolean(),
-			enabled: z.boolean(),
-			serviceType: z.enum([
-				"application",
-				"compose",
-				"postgres",
-				"mariadb",
-				"mongo",
-				"mysql",
-				"redis",
-			]),
-			serviceName: z.string(),
-			destinationId: z
-				.string()
-				.min(1, t("handle.validation.destinationRequired")),
-		})
-		.superRefine((data, ctx) => {
-			if (data.serviceType === "compose" && !data.serviceName) {
-				ctx.addIssue({
-					code: z.ZodIssueCode.custom,
-					message: t("handle.validation.serviceNameRequired"),
-					path: ["serviceName"],
-				});
-			}
-		});
+const formSchema = z
+	.object({
+		name: z.string().min(1, "Name is required"),
+		cronExpression: cronExpressionSchema,
+		volumeName: z
+			.string()
+			.min(1, "Volume name is required")
+			.regex(
+				/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/,
+				"Invalid volume name. Use letters, numbers, '._-' and start with a letter/number.",
+			),
+		prefix: z.string(),
+		keepLatestCount: z.coerce
+			.number()
+			.int()
+			.gte(1, "Must be at least 1")
+			.optional()
+			.nullable(),
+		turnOff: z.boolean().default(false),
+		enabled: z.boolean().default(true),
+		serviceType: z.enum([
+			"application",
+			"compose",
+			"postgres",
+			"mariadb",
+			"mongo",
+			"mysql",
+			"redis",
+			"libsql",
+		]),
+		serviceName: z.string(),
+		destinationId: z.string().min(1, "Destination required"),
+	})
+	.superRefine((data, ctx) => {
+		if (data.serviceType === "compose" && !data.serviceName) {
+			ctx.addIssue({
+				code: z.ZodIssueCode.custom,
+				message: "Service name is required",
+				path: ["serviceName"],
+			});
+		}
 
-type VolumeBackupFormValues = z.infer<
-	ReturnType<typeof createVolumeBackupFormSchema>
->;
+		if (data.serviceType === "compose" && !data.serviceName) {
+			ctx.addIssue({
+				code: z.ZodIssueCode.custom,
+				message: "Service name is required",
+				path: ["serviceName"],
+			});
+		}
+	});
 
 interface Props {
 	id?: string;
@@ -113,19 +109,13 @@ export const HandleVolumeBackups = ({
 	volumeBackupId,
 	volumeBackupType,
 }: Props) => {
-	const t = useTranslations("applicationVolumeBackups");
-	const volumeBackupFormSchema = useMemo(
-		() => createVolumeBackupFormSchema(t),
-		[t],
-	);
-
 	const [isOpen, setIsOpen] = useState(false);
 	const [cacheType, setCacheType] = useState<CacheType>("cache");
 	const [keepLatestCountInput, setKeepLatestCountInput] = useState("");
 
 	const utils = api.useUtils();
-	const form = useForm<VolumeBackupFormValues>({
-		resolver: zodResolver(volumeBackupFormSchema),
+	const form = useForm({
+		resolver: zodResolver(formSchema),
 		defaultValues: {
 			name: "",
 			cronExpression: "",
@@ -135,13 +125,17 @@ export const HandleVolumeBackups = ({
 			turnOff: false,
 			enabled: true,
 			serviceName: "",
-			serviceType: volumeBackupType ?? "application",
-			destinationId: "",
+			serviceType: volumeBackupType,
 		},
 	});
 
 	const serviceTypeForm = volumeBackupType;
-	const { data: destinations } = api.destination.all.useQuery();
+	const { data: destinations } = api.destination.volumeBackupOptions.useQuery();
+	const { data: permissions } = api.user.getPermissions.useQuery();
+	const selectedDestinationId = form.watch("destinationId");
+	const selectedDestination = destinations?.find(
+		(destination) => destination.destinationId === selectedDestinationId,
+	);
 	const { data: volumeBackup } = api.volumeBackups.one.useQuery(
 		{ volumeBackupId: volumeBackupId || "" },
 		{ enabled: !!volumeBackupId },
@@ -177,7 +171,11 @@ export const HandleVolumeBackups = ({
 			serviceName,
 		},
 		{
-			enabled: !!id && volumeBackupType === "compose" && !!serviceName,
+			enabled:
+				!!id &&
+				volumeBackupType === "compose" &&
+				!!serviceName &&
+				!!permissions?.service.create,
 		},
 	);
 
@@ -204,11 +202,16 @@ export const HandleVolumeBackups = ({
 		}
 	}, [form, volumeBackup, volumeBackupId]);
 
+	const detectedVolumes =
+		(volumeBackupType === "compose" ? mountsByService : mounts)
+			?.map((mount) => mount.Name)
+			.filter((name): name is string => !!name) ?? [];
+
 	const { mutateAsync, isPending } = volumeBackupId
 		? api.volumeBackups.update.useMutation()
 		: api.volumeBackups.create.useMutation();
 
-	const onSubmit = async (values: VolumeBackupFormValues) => {
+	const onSubmit = async (values: z.infer<typeof formSchema>) => {
 		if (!id && !volumeBackupId) return;
 
 		const preparedKeepLatestCount =
@@ -247,7 +250,7 @@ export const HandleVolumeBackups = ({
 		})
 			.then(() => {
 				toast.success(
-					volumeBackupId ? t("handle.toastUpdated") : t("handle.toastCreated"),
+					`Volume backup ${volumeBackupId ? "updated" : "created"} successfully`,
 				);
 				utils.volumeBackups.list.invalidate({
 					id,
@@ -255,11 +258,9 @@ export const HandleVolumeBackups = ({
 				});
 				setIsOpen(false);
 			})
-			.catch((error: unknown) => {
+			.catch((error) => {
 				toast.error(
-					error instanceof Error
-						? error.message
-						: t("handle.toastUnknownError"),
+					error instanceof Error ? error.message : "An unknown error occurred",
 				);
 			});
 	};
@@ -270,394 +271,236 @@ export const HandleVolumeBackups = ({
 				{volumeBackupId ? (
 					<Button
 						variant="ghost"
-						size="icon"
-						className="group hover:bg-blue-500/10"
+						size="icon-sm"
+						className="text-muted-foreground"
+						aria-label="Edit"
 					>
-						<PenBoxIcon className="size-3.5 text-primary group-hover:text-blue-500" />
+						<Pencil className="size-3.5" />
 					</Button>
 				) : (
-					<Button>
-						<PlusCircle className="w-4 h-4 mr-2" />
-						{t("handle.addButton")}
+					<Button size="sm">
+						<Plus className="size-3.5" />
+						Add backup
 					</Button>
 				)}
 			</DialogTrigger>
-			<DialogContent
-				className={cn(
-					volumeBackupType === "compose" || volumeBackupType === "application"
-						? "sm:max-w-2xl"
-						: " sm:max-w-lg",
-				)}
-			>
+			<DialogContent className="sm:max-w-lg">
 				<DialogHeader>
 					<DialogTitle>
-						{volumeBackupId
-							? t("handle.dialogTitleEdit")
-							: t("handle.dialogTitleCreate")}
+						{volumeBackupId ? "Edit volume backup" : "New volume backup"}
 					</DialogTitle>
-					<DialogDescription>{t("handle.dialogDescription")}</DialogDescription>
 				</DialogHeader>
 				<Form {...form}>
-					<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-						<FormField
-							control={form.control}
-							name="name"
-							render={({ field }) => (
-								<FormItem>
-									<FormLabel className="flex items-center gap-2">
-										{t("handle.taskName")}
-									</FormLabel>
-									<FormControl>
-										<Input
-											placeholder={t("handle.taskNamePlaceholder")}
-											{...field}
-										/>
-									</FormControl>
-									<FormDescription>
-										{t("handle.taskNameDescription")}
-									</FormDescription>
-									<FormMessage />
-								</FormItem>
-							)}
-						/>
-						<ScheduleFormField<VolumeBackupFormValues>
-							name="cronExpression"
-							formControl={form.control}
-						/>
-
-						<FormField
-							control={form.control}
-							name="destinationId"
-							render={({ field }) => (
-								<FormItem>
-									<FormLabel>{t("handle.destination")}</FormLabel>
-									<Select
-										onValueChange={field.onChange}
-										defaultValue={field.value}
-									>
-										<FormControl>
-											<SelectTrigger>
-												<SelectValue
-													placeholder={t("handle.destinationPlaceholder")}
-												/>
-											</SelectTrigger>
-										</FormControl>
-										<SelectContent>
-											{destinations?.map((destination) => (
-												<SelectItem
-													key={destination.destinationId}
-													value={destination.destinationId}
-												>
-													{destination.name}
-												</SelectItem>
-											))}
-										</SelectContent>
-									</Select>
-									<FormDescription>
-										{t("handle.destinationDescription")}
-									</FormDescription>
-									<FormMessage />
-								</FormItem>
-							)}
-						/>
+					<form
+						id="hook-form-volume-backup"
+						onSubmit={form.handleSubmit(onSubmit)}
+						className="grid gap-5"
+					>
 						{serviceTypeForm === "compose" && (
-							<>
-								<div className="flex flex-col w-full gap-4">
-									{errorServices && (
-										<AlertBlock
-											type="warning"
-											className="[overflow-wrap:anywhere]"
-										>
-											{errorServices?.message}
-										</AlertBlock>
-									)}
-									<FormField
-										control={form.control}
-										name="serviceName"
-										render={({ field }) => (
-											<FormItem className="w-full">
-												<FormLabel>{t("handle.serviceName")}</FormLabel>
-												<div className="flex gap-2">
-													<Select
-														onValueChange={field.onChange}
-														defaultValue={field.value || ""}
-													>
-														<FormControl>
-															<SelectTrigger>
-																<SelectValue
-																	placeholder={t(
-																		"handle.selectServicePlaceholder",
-																	)}
-																/>
-															</SelectTrigger>
-														</FormControl>
-
-														<SelectContent>
-															{services?.map((service, index) => (
-																<SelectItem
-																	value={service}
-																	key={`${service}-${index}`}
-																>
-																	{service}
-																</SelectItem>
-															))}
-															<SelectItem value="none" disabled>
-																{t("handle.serviceEmpty")}
-															</SelectItem>
-														</SelectContent>
-													</Select>
-													<TooltipProvider delayDuration={0}>
-														<Tooltip>
-															<TooltipTrigger asChild>
-																<Button
-																	variant="secondary"
-																	type="button"
-																	isLoading={isLoadingServices}
-																	onClick={() => {
-																		if (cacheType === "fetch") {
-																			refetchServices();
-																		} else {
-																			setCacheType("fetch");
-																		}
-																	}}
-																>
-																	<RefreshCw className="size-4 text-muted-foreground" />
-																</Button>
-															</TooltipTrigger>
-															<TooltipContent
-																side="left"
-																sideOffset={5}
-																className="max-w-[10rem]"
-															>
-																<p>{t("handle.fetchTooltip")}</p>
-															</TooltipContent>
-														</Tooltip>
-													</TooltipProvider>
-													<TooltipProvider delayDuration={0}>
-														<Tooltip>
-															<TooltipTrigger asChild>
-																<Button
-																	variant="secondary"
-																	type="button"
-																	isLoading={isLoadingServices}
-																	onClick={() => {
-																		if (cacheType === "cache") {
-																			refetchServices();
-																		} else {
-																			setCacheType("cache");
-																		}
-																	}}
-																>
-																	<DatabaseZap className="size-4 text-muted-foreground" />
-																</Button>
-															</TooltipTrigger>
-															<TooltipContent
-																side="left"
-																sideOffset={5}
-																className="max-w-[10rem]"
-															>
-																<p>{t("handle.cacheTooltip")}</p>
-															</TooltipContent>
-														</Tooltip>
-													</TooltipProvider>
-												</div>
-
-												<FormMessage />
-											</FormItem>
-										)}
-									/>
-								</div>
-								{mountsByService && mountsByService.length > 0 && (
-									<FormField
-										control={form.control}
-										name="volumeName"
-										render={({ field }) => (
-											<FormItem>
-												<FormLabel>{t("handle.volumesLabel")}</FormLabel>
-												<Select
-													onValueChange={field.onChange}
-													defaultValue={field.value || ""}
-												>
-													<FormControl>
-														<SelectTrigger>
-															<SelectValue
-																placeholder={t(
-																	"handle.selectVolumePlaceholder",
-																)}
-															/>
-														</SelectTrigger>
-													</FormControl>
-													<SelectContent>
-														{mountsByService?.map((volume) => (
-															<SelectItem
-																key={volume.Name}
-																value={volume.Name || ""}
-															>
-																{volume.Name}
-															</SelectItem>
-														))}
-													</SelectContent>
-												</Select>
-												<FormDescription>
-													{t("handle.volumesDescription")}
-												</FormDescription>
-												<FormMessage />
-											</FormItem>
-										)}
-									/>
-								)}
-							</>
+							<ComposeServiceField
+								formControl={form.control}
+								services={services}
+								isLoading={isLoadingServices}
+								error={errorServices}
+								onRefresh={() => {
+									if (cacheType === "fetch") {
+										refetchServices();
+									} else {
+										setCacheType("fetch");
+									}
+								}}
+							/>
 						)}
-						{serviceTypeForm === "application" && (
+
+						<div className="grid gap-4 sm:grid-cols-2">
+							<FormField
+								control={form.control}
+								name="name"
+								render={({ field }) => (
+									<FormItem>
+										<FormLabel>Name</FormLabel>
+										<FormControl>
+											<Input placeholder="Uploads nightly" {...field} />
+										</FormControl>
+										<FormMessage />
+									</FormItem>
+								)}
+							/>
+
 							<FormField
 								control={form.control}
 								name="volumeName"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>{t("handle.volumesLabel")}</FormLabel>
-										<Select
-											onValueChange={field.onChange}
-											defaultValue={field.value || ""}
-										>
-											<FormControl>
-												<SelectTrigger>
-													<SelectValue
-														placeholder={t("handle.selectVolumePlaceholder")}
-													/>
-												</SelectTrigger>
-											</FormControl>
-											<SelectContent>
-												{mounts?.map((mount) => (
-													<SelectItem key={mount.Name} value={mount.Name || ""}>
-														{mount.Name}
-													</SelectItem>
+										<FormLabel>Volume</FormLabel>
+										<FormControl>
+											<Input
+												placeholder="my-volume"
+												className="font-mono"
+												{...field}
+											/>
+										</FormControl>
+										{detectedVolumes.length > 0 && (
+											<div className="flex flex-wrap gap-1.5">
+												{detectedVolumes.map((volume) => (
+													<button
+														key={volume}
+														type="button"
+														onClick={() =>
+															form.setValue("volumeName", volume, {
+																shouldValidate: true,
+															})
+														}
+														className={cn(
+															"h-6 rounded-md border px-2 font-mono text-[11px] transition-colors",
+															field.value === volume
+																? "border-muted-foreground/30 bg-muted text-foreground"
+																: "border-border text-muted-foreground hover:bg-accent hover:text-foreground",
+														)}
+													>
+														{volume}
+													</button>
 												))}
-											</SelectContent>
-										</Select>
-										<FormDescription>
-											{t("handle.volumesDescription")}
-										</FormDescription>
+											</div>
+										)}
 										<FormMessage />
 									</FormItem>
 								)}
 							/>
-						)}
+						</div>
 
-						<FormField
-							control={form.control}
-							name="volumeName"
-							render={({ field }) => (
-								<FormItem>
-									<FormLabel>{t("handle.volumeNameManual")}</FormLabel>
-									<FormControl>
-										<Input
-											placeholder={t("handle.volumeNameInputPlaceholder")}
-											{...field}
-										/>
-									</FormControl>
-									<FormDescription>
-										{t("handle.volumeNameInputDescription")}
-									</FormDescription>
-									<FormMessage />
-								</FormItem>
-							)}
+						<ScheduleFormField
+							name="cronExpression"
+							formControl={form.control}
 						/>
 
-						<FormField
-							control={form.control}
-							name="prefix"
-							render={({ field }) => (
-								<FormItem>
-									<FormLabel>{t("handle.prefixLabel")}</FormLabel>
-									<FormControl>
-										<Input
-											placeholder={t("handle.prefixPlaceholder")}
-											{...field}
-										/>
-									</FormControl>
-									<FormDescription>
-										{t("handle.prefixDescription")}
-									</FormDescription>
-									<FormMessage />
-								</FormItem>
-							)}
-						/>
+						<div className="grid gap-4 sm:grid-cols-[1.4fr_1fr_6rem]">
+							<FormField
+								control={form.control}
+								name="destinationId"
+								render={({ field }) => (
+									<FormItem>
+										<FormLabel className="flex items-center gap-2">
+											<DeployBoxText text={"Destination"} />
+											{selectedDestination?.encryptionEnabled && (
+												<Lock
+													className="size-3 text-muted-foreground"
+													aria-label="Encrypted"
+												/>
+											)}
+										</FormLabel>
+										<Select onValueChange={field.onChange} value={field.value}>
+											<FormControl>
+												<SelectTrigger>
+													<SelectValue placeholder="Select" />
+												</SelectTrigger>
+											</FormControl>
+											<SelectContent>
+												{destinations?.map((destination) => (
+													<SelectItem
+														key={destination.destinationId}
+														value={destination.destinationId}
+													>
+														{destination.name}
+													</SelectItem>
+												))}
+											</SelectContent>
+										</Select>
+										<FormMessage />
+									</FormItem>
+								)}
+							/>
+							<FormField
+								control={form.control}
+								name="prefix"
+								render={({ field }) => (
+									<FormItem>
+										<FormLabel>
+											<DeployBoxText text={"Prefix"} />
+										</FormLabel>
+										<FormControl>
+											<Input
+												placeholder="dokploy/"
+												className="font-mono"
+												{...field}
+											/>
+										</FormControl>
+										<FormMessage />
+									</FormItem>
+								)}
+							/>
+							<FormField
+								control={form.control}
+								name="keepLatestCount"
+								render={({ field }) => (
+									<FormItem>
+										<FormLabel>Keep</FormLabel>
+										<FormControl>
+											<Input
+												{...field}
+												type="number"
+												min={1}
+												autoComplete="off"
+												placeholder="All"
+												value={keepLatestCountInput}
+												onChange={(e) => {
+													const raw = e.target.value;
+													setKeepLatestCountInput(raw);
+													if (raw === "") {
+														field.onChange(undefined);
+													} else if (/^\d+$/.test(raw)) {
+														field.onChange(Number(raw));
+													}
+												}}
+											/>
+										</FormControl>
+										<FormMessage />
+									</FormItem>
+								)}
+							/>
+						</div>
 
-						<FormField
-							control={form.control}
-							name="keepLatestCount"
-							render={({ field }) => (
-								<FormItem>
-									<FormLabel>{t("handle.keepLatestLabel")}</FormLabel>
-									<FormControl>
-										<Input
-											{...field}
-											type="number"
-											min={1}
-											autoComplete="off"
-											placeholder={t("handle.keepLatestPlaceholder")}
-											value={keepLatestCountInput}
-											onChange={(e) => {
-												const raw = e.target.value;
-												setKeepLatestCountInput(raw);
-												if (raw === "") {
-													field.onChange(undefined);
-												} else if (/^\d+$/.test(raw)) {
-													field.onChange(Number(raw));
-												}
-											}}
-										/>
-									</FormControl>
-									<FormDescription>
-										{t("handle.keepLatestDescription")}
-									</FormDescription>
-									<FormMessage />
-								</FormItem>
-							)}
-						/>
-
-						<FormField
-							control={form.control}
-							name="turnOff"
-							render={({ field }) => (
-								<FormItem>
-									<FormLabel className="flex items-center gap-2">
-										<Switch
-											checked={field.value}
-											onCheckedChange={field.onChange}
-										/>
-										{t("handle.turnOffLabel")}
-									</FormLabel>
-									<FormDescription className="text-amber-600 dark:text-amber-400">
-										{t("handle.turnOffDescription")}
-									</FormDescription>
-								</FormItem>
-							)}
-						/>
-
-						<FormField
-							control={form.control}
-							name="enabled"
-							render={({ field }) => (
-								<FormItem>
-									<FormLabel className="flex items-center gap-2">
-										<Switch
-											checked={field.value}
-											onCheckedChange={field.onChange}
-										/>
-										{t("handle.enabledLabel")}
-									</FormLabel>
-								</FormItem>
-							)}
-						/>
-
-						<Button type="submit" isLoading={isPending} className="w-full">
-							{volumeBackupId
-								? t("handle.submitUpdate")
-								: t("handle.submitCreate")}
-						</Button>
+						<div className="divide-y divide-border rounded-lg border border-border">
+							<FormField
+								control={form.control}
+								name="turnOff"
+								render={({ field }) => (
+									<SwitchRow
+										title="Stop service during backup"
+										description="Avoids corrupted files, but the service is down while it runs."
+										checked={field.value ?? false}
+										onCheckedChange={field.onChange}
+									/>
+								)}
+							/>
+							<FormField
+								control={form.control}
+								name="enabled"
+								render={({ field }) => (
+									<SwitchRow
+										title="Enabled"
+										description="Run on the schedule above."
+										checked={field.value ?? false}
+										onCheckedChange={field.onChange}
+									/>
+								)}
+							/>
+						</div>
 					</form>
 				</Form>
+				<DialogFooter>
+					<Button variant="secondary" onClick={() => setIsOpen(false)}>
+						<DeployBoxText text={"Cancel"} />
+					</Button>
+					<Button
+						form="hook-form-volume-backup"
+						type="submit"
+						isLoading={isPending}
+					>
+						{!volumeBackupId && <Plus />}
+						{volumeBackupId ? "Save" : "Create"}
+					</Button>
+				</DialogFooter>
 			</DialogContent>
 		</Dialog>
 	);

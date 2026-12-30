@@ -1,8 +1,8 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Loader2 } from "lucide-react";
-import dynamic from "next/dynamic";
 import type React from "react";
-import { useEffect, useState } from "react";
-import { Badge } from "@/components/ui/badge";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { Badge } from "~/components/ui/badge";
 import {
 	Dialog,
 	DialogContent,
@@ -10,8 +10,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
+} from "~/components/ui/dialog";
 import {
 	Select,
 	SelectContent,
@@ -20,18 +19,14 @@ import {
 	SelectLabel,
 	SelectTrigger,
 	SelectValue,
-} from "@/components/ui/select";
-import { api } from "@/utils/api";
+} from "~/components/ui/select";
+import { api } from "~/utils/api";
 import { badgeStateColor } from "../../application/logs/show";
 
-export const DockerLogsId = dynamic(
-	() =>
-		import("@/components/dashboard/docker/logs/docker-logs-id").then(
-			(e) => e.DockerLogsId,
-		),
-	{
-		ssr: false,
-	},
+export const DockerLogsId = lazy(() =>
+	import("~/components/dashboard/docker/logs/docker-logs-id").then((e) => ({
+		default: e.DockerLogsId,
+	})),
 );
 
 interface Props {
@@ -47,6 +42,7 @@ export const ShowModalLogs = ({
 	serverId,
 	type = "swarm",
 }: Props) => {
+	const [open, setOpen] = useState(false);
 	const { data, isPending } = api.docker.getContainersByAppLabel.useQuery(
 		{
 			appName,
@@ -54,7 +50,7 @@ export const ShowModalLogs = ({
 			type,
 		},
 		{
-			enabled: !!appName,
+			enabled: !!appName && open,
 		},
 	);
 	const [containerId, setContainerId] = useState<string | undefined>();
@@ -65,20 +61,23 @@ export const ShowModalLogs = ({
 		}
 	}, [data]);
 	return (
-		<Dialog>
+		<Dialog open={open} onOpenChange={setOpen}>
 			<DialogTrigger asChild>{children}</DialogTrigger>
-			<DialogContent className="max-h-[85vh]  sm:max-w-7xl">
+			<DialogContent className="h-[85vh] overflow-hidden sm:max-w-7xl">
 				<DialogHeader>
-					<DialogTitle>View Logs</DialogTitle>
-					<DialogDescription>View the logs for {appName}</DialogDescription>
+					<DialogTitle>
+						<DeployBoxText text={"Logs"} />
+					</DialogTitle>
+					<DialogDescription>{appName}</DialogDescription>
 				</DialogHeader>
-				<div className="flex flex-col gap-4 pt-2.5">
-					<Label>Select a container to view logs</Label>
+				<div className="flex min-h-0 flex-1 flex-col gap-3">
 					<Select onValueChange={setContainerId} value={containerId}>
 						<SelectTrigger>
 							{isPending ? (
 								<div className="flex flex-row gap-2 items-center justify-center text-sm text-muted-foreground">
-									<span>Loading...</span>
+									<span>
+										<DeployBoxText text={"Loading..."} />
+									</span>
 									<Loader2 className="animate-spin size-4" />
 								</div>
 							) : (
@@ -102,11 +101,14 @@ export const ShowModalLogs = ({
 							</SelectGroup>
 						</SelectContent>
 					</Select>
-					<DockerLogsId
-						containerId={containerId || ""}
-						serverId={serverId}
-						runType="native"
-					/>
+					<Suspense>
+						<DockerLogsId
+							containerId={containerId || ""}
+							serverId={serverId}
+							fill
+							runType="native"
+						/>
+					</Suspense>
 				</div>
 			</DialogContent>
 		</Dialog>

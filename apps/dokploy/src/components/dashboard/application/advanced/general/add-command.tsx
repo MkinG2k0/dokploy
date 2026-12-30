@@ -1,18 +1,12 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Plus, Trash2 } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { Button } from "@/components/ui/button";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
+import { Button } from "~/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import {
 	Form,
 	FormControl,
@@ -20,35 +14,28 @@ import {
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { api } from "@/utils/api";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
+import { api } from "~/utils/api";
 
 interface Props {
 	applicationId: string;
 }
 
-export const AddCommand = ({ applicationId }: Props) => {
-	const t = useTranslations("applicationAdvancedCommand");
-	const tCommon = useTranslations("common");
-
-	const addCommandSchema = useMemo(
-		() =>
+const AddRedirectSchema = z.object({
+	command: z.string(),
+	args: z
+		.array(
 			z.object({
-				command: z.string(),
-				args: z
-					.array(
-						z.object({
-							value: z.string().min(1, t("validation.argEmpty")),
-						}),
-					)
-					.optional(),
+				value: z.string().min(1, "Argument cannot be empty"),
 			}),
-		[t],
-	);
+		)
+		.optional(),
+});
 
-	type AddCommand = z.infer<typeof addCommandSchema>;
+type AddCommand = z.infer<typeof AddRedirectSchema>;
 
+export const AddCommand = ({ applicationId }: Props) => {
 	const { data } = api.application.one.useQuery(
 		{
 			applicationId,
@@ -65,7 +52,7 @@ export const AddCommand = ({ applicationId }: Props) => {
 			command: "",
 			args: [],
 		},
-		resolver: zodResolver(addCommandSchema),
+		resolver: zodResolver(AddRedirectSchema),
 	});
 
 	const { fields, append, remove } = useFieldArray({
@@ -82,30 +69,27 @@ export const AddCommand = ({ applicationId }: Props) => {
 		}
 	}, [data, form]);
 
-	const onSubmit = async (submitData: AddCommand) => {
+	const onSubmit = async (data: AddCommand) => {
 		await mutateAsync({
 			applicationId,
-			command: submitData?.command,
-			args: submitData?.args?.map((arg) => arg.value).filter(Boolean),
+			command: data?.command,
+			args: data?.args?.map((arg) => arg.value).filter(Boolean),
 		})
 			.then(async () => {
-				toast.success(t("toast.success"));
+				toast.success("Command Updated");
 				await utils.application.one.invalidate({
 					applicationId,
 				});
 			})
 			.catch(() => {
-				toast.error(t("toast.error"));
+				toast.error("Error updating the command");
 			});
 	};
 
 	return (
-		<Card className="bg-background">
-			<CardHeader className="flex flex-row justify-between">
-				<div>
-					<CardTitle className="text-xl">{t("title")}</CardTitle>
-					<CardDescription>{t("description")}</CardDescription>
-				</div>
+		<Card>
+			<CardHeader>
+				<CardTitle>Start command</CardTitle>
 			</CardHeader>
 			<CardContent className="flex flex-col gap-4">
 				<Form {...form}>
@@ -119,7 +103,9 @@ export const AddCommand = ({ applicationId }: Props) => {
 								name="command"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>{t("command")}</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Command"} />
+										</FormLabel>
 										<FormControl>
 											<Input placeholder="/bin/sh" {...field} />
 										</FormControl>
@@ -131,49 +117,44 @@ export const AddCommand = ({ applicationId }: Props) => {
 
 							<div className="space-y-2">
 								<div className="flex items-center justify-between">
-									<FormLabel>{t("argsLabel")}</FormLabel>
+									<FormLabel>Arguments</FormLabel>
 									<Button
 										type="button"
-										variant="outline"
+										variant="ghost"
 										size="sm"
+										className="text-muted-foreground"
 										onClick={() => append({ value: "" })}
 									>
-										<Plus className="h-4 w-4 mr-1" />
-										{t("addArgument")}
+										<Plus className="size-3.5" />
+										<DeployBoxText text={"Add"} />
 									</Button>
 								</div>
-
-								{fields.length === 0 && (
-									<p className="text-sm text-muted-foreground">
-										{t("noArgsHint")}
-									</p>
-								)}
 
 								{fields.map((field, index) => (
 									<FormField
 										key={field.id}
 										control={form.control}
 										name={`args.${index}.value`}
-										render={({ field: argField }) => (
+										render={({ field }) => (
 											<FormItem>
 												<div className="flex gap-2">
 													<FormControl>
 														<Input
 															placeholder={
-																index === 0
-																	? t("placeholderArg0")
-																	: t("placeholderArgN")
+																index === 0 ? "-c" : "echo Hello World"
 															}
-															{...argField}
+															{...field}
 														/>
 													</FormControl>
 													<Button
 														type="button"
-														variant="destructive"
-														size="icon"
+														variant="ghost"
+														size="icon-sm"
+														className="shrink-0 text-muted-foreground hover:text-destructive"
+														aria-label="Remove argument"
 														onClick={() => remove(index)}
 													>
-														<Trash2 className="h-4 w-4" />
+														<Trash2 className="size-3.5" />
 													</Button>
 												</div>
 												<FormMessage />
@@ -184,8 +165,8 @@ export const AddCommand = ({ applicationId }: Props) => {
 							</div>
 						</div>
 						<div className="flex justify-end">
-							<Button isLoading={isPending} type="submit" className="w-fit">
-								{tCommon("save")}
+							<Button isLoading={isPending} type="submit" size="sm">
+								<DeployBoxText text={"Save"} />
 							</Button>
 						</div>
 					</form>

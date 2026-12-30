@@ -1,24 +1,49 @@
-import { CheckIcon } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { useMemo } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { L as DeployBoxText } from "~/i18n/provider";
+import { CheckIcon, ChevronDown } from "lucide-react";
+import { Button } from "~/components/ui/button";
 import {
 	Command,
 	CommandGroup,
 	CommandItem,
 	CommandList,
-} from "@/components/ui/command";
+} from "~/components/ui/command";
 import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
-} from "@/components/ui/popover";
-import { Separator } from "@/components/ui/separator";
-import { Switch } from "@/components/ui/switch";
-import { cn } from "@/lib/utils";
+} from "~/components/ui/popover";
+import { Separator } from "~/components/ui/separator";
+import { Switch } from "~/components/ui/switch";
+import { cn } from "~/lib/utils";
 
 export type TimeFilter = "all" | "1h" | "6h" | "24h" | "168h" | "720h";
+
+const timeRanges: Array<{ label: string; value: TimeFilter }> = [
+	{
+		label: "All time",
+		value: "all",
+	},
+	{
+		label: "Last hour",
+		value: "1h",
+	},
+	{
+		label: "Last 6 hours",
+		value: "6h",
+	},
+	{
+		label: "Last 24 hours",
+		value: "24h",
+	},
+	{
+		label: "Last 7 days",
+		value: "168h",
+	},
+	{
+		label: "Last 30 days",
+		value: "720h",
+	},
+] as const;
 
 interface SinceLogsFilterProps {
 	value: TimeFilter;
@@ -33,43 +58,23 @@ export function SinceLogsFilter({
 	onValueChange,
 	showTimestamp,
 	onTimestampChange,
-	title,
+	title = "Time range",
 }: SinceLogsFilterProps) {
-	const t = useTranslations("dockerLogs");
-	const resolvedTitle = title ?? t("timeRange");
-
-	const timeRanges = useMemo(
-		() =>
-			[
-				{ value: "all" as const, label: t("time_all") },
-				{ value: "1h" as const, label: t("time_1h") },
-				{ value: "6h" as const, label: t("time_6h") },
-				{ value: "24h" as const, label: t("time_24h") },
-				{ value: "168h" as const, label: t("time_168h") },
-				{ value: "720h" as const, label: t("time_720h") },
-			] as const,
-		[t],
-	);
-
 	const selectedLabel =
 		timeRanges.find((range) => range.value === value)?.label ??
-		t("selectTimeRange");
+		"Select time range";
 
 	return (
 		<Popover>
 			<PopoverTrigger asChild>
 				<Button
-					variant="outline"
+					variant="ghost"
 					size="sm"
-					className="h-9 bg-input text-sm placeholder-gray-400 w-full sm:w-auto"
+					title={title}
+					className="h-8 shrink-0 gap-1 px-2 text-xs font-normal text-muted-foreground hover:text-foreground"
 				>
-					{resolvedTitle}
-					<Separator orientation="vertical" className="mx-2 h-4" />
-					<div className="space-x-1 flex">
-						<Badge variant="blank" className="rounded-sm px-1 font-normal">
-							{selectedLabel}
-						</Badge>
-					</div>
+					{selectedLabel}
+					<ChevronDown className="size-3 opacity-60" />
 				</Button>
 			</PopoverTrigger>
 			<PopoverContent className="w-[200px] p-0" align="start">
@@ -106,7 +111,9 @@ export function SinceLogsFilter({
 				</Command>
 				<Separator className="my-2" />
 				<div className="p-2 flex items-center justify-between">
-					<span className="text-sm">{t("showTimestamps")}</span>
+					<span className="text-sm">
+						<DeployBoxText text={"Show timestamps"} />
+					</span>
 					<Switch checked={showTimestamp} onCheckedChange={onTimestampChange} />
 				</div>
 			</PopoverContent>

@@ -1,27 +1,22 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
-import { Code2, Globe2, HardDrive } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { Code2, FolderOpen, Globe2, HardDrive, Import, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { CodeEditor } from "@/components/shared/code-editor";
-import { Button } from "@/components/ui/button";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
+import { AlertBlock } from "~/components/shared/alert-block";
+import { CodeEditor } from "~/components/shared/code-editor";
+import { warnSkippedDomains } from "~/components/shared/skipped-domains-toast";
+import { Button } from "~/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import {
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
 	DialogTitle,
-} from "@/components/ui/dialog";
+} from "~/components/ui/dialog";
 import {
 	Form,
 	FormControl,
@@ -29,11 +24,11 @@ import {
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
-import { Textarea } from "@/components/ui/textarea";
-import { api } from "@/utils/api";
+} from "~/components/ui/form";
+import { ScrollArea } from "~/components/ui/scroll-area";
+import { Separator } from "~/components/ui/separator";
+import { Textarea } from "~/components/ui/textarea";
+import { api } from "~/utils/api";
 
 const ImportSchema = z.object({
 	base64: z.string(),
@@ -46,9 +41,6 @@ interface Props {
 }
 
 export const ShowImport = ({ composeId }: Props) => {
-	const t = useTranslations("applicationAdvancedImport");
-	const tCommon = useTranslations("common");
-
 	const [showModal, setShowModal] = useState(false);
 	const [showMountContent, setShowMountContent] = useState(false);
 	const [selectedMount, setSelectedMount] = useState<{
@@ -97,29 +89,32 @@ export const ShowImport = ({ composeId }: Props) => {
 	const onSubmit = async () => {
 		const base64 = form.getValues("base64");
 		if (!base64) {
-			toast.error(t("toast.base64Required"));
+			toast.error("Please enter a base64 template");
 			return;
 		}
 
 		try {
-			await importTemplate({
+			const { skippedDomains } = await importTemplate({
 				composeId,
 				base64,
 			});
-			toast.success(t("toast.importSuccess"));
+			toast.success("Template imported successfully");
+			warnSkippedDomains(skippedDomains);
 			await utils.compose.one.invalidate({
 				composeId,
 			});
 			setShowModal(false);
-		} catch {
-			toast.error(t("toast.importError"));
+		} catch (error) {
+			toast.error("Error importing template", {
+				description: error instanceof Error ? error.message : undefined,
+			});
 		}
 	};
 
 	const handleLoadTemplate = async () => {
 		const base64 = form.getValues("base64");
 		if (!base64) {
-			toast.error(t("toast.base64Required"));
+			toast.error("Please enter a base64 template");
 			return;
 		}
 
@@ -131,7 +126,7 @@ export const ShowImport = ({ composeId }: Props) => {
 			setTemplateInfo(result);
 			setShowModal(true);
 		} catch {
-			toast.error(t("toast.processError"));
+			toast.error("Error processing template");
 		}
 	};
 
@@ -145,13 +140,11 @@ export const ShowImport = ({ composeId }: Props) => {
 
 	return (
 		<>
-			<Card className="bg-background">
+			<Card>
 				<CardHeader>
-					<CardTitle className="text-xl">{t("title")}</CardTitle>
-					<CardDescription>{t("description")}</CardDescription>
+					<CardTitle>Import template</CardTitle>
 				</CardHeader>
 				<CardContent className="flex flex-col gap-4">
-					<AlertBlock type="warning">{t("warning")}</AlertBlock>
 					<Form {...form}>
 						<form
 							onSubmit={form.handleSubmit(onSubmit)}
@@ -162,11 +155,11 @@ export const ShowImport = ({ composeId }: Props) => {
 								name="base64"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>{t("labelBase64")}</FormLabel>
+										<FormLabel>Base64 configuration</FormLabel>
 										<FormControl>
 											<Textarea
-												placeholder={t("placeholderBase64")}
-												className="font-mono min-h-[200px]"
+												placeholder="Paste the template export"
+												className="min-h-24 font-mono"
 												{...field}
 											/>
 										</FormControl>
@@ -177,42 +170,55 @@ export const ShowImport = ({ composeId }: Props) => {
 							<div className="flex justify-end gap-2">
 								<Button
 									type="button"
-									className="w-fit"
+									size="sm"
 									variant="outline"
 									isLoading={isLoadingTemplate}
 									onClick={handleLoadTemplate}
 								>
-									{t("load")}
+									<FolderOpen />
+									<DeployBoxText text={"Load"} />
 								</Button>
 							</div>
 							<Dialog open={showModal} onOpenChange={setShowModal}>
-								<DialogContent className="max-w-[50vw]">
+								<DialogContent className="sm:max-w-3xl max-h-[85vh] flex flex-col">
 									<DialogHeader>
-										<DialogTitle className="text-2xl font-bold">
-											{t("dialogTitle")}
+										<DialogTitle>
+											<DeployBoxText text={"Template Information"} />
 										</DialogTitle>
 										<DialogDescription className="space-y-2">
-											<p>{t("dialogDescription")}</p>
+											<p>
+												<DeployBoxText
+													text={
+														"Review the template information before importing"
+													}
+												/>
+											</p>
 											<AlertBlock type="warning">
-												{t("warningDialog")}
+												<DeployBoxText
+													text={
+														"Warning: This will remove all existing environment variables, mounts, and domains from this service."
+													}
+												/>
 											</AlertBlock>
 										</DialogDescription>
 									</DialogHeader>
 
-									<div className="flex flex-col gap-6">
+									<div className="flex flex-col gap-6 flex-1 min-h-0 overflow-y-auto pr-1">
 										<div className="space-y-4">
 											<div className="flex items-center gap-2">
 												<Code2 className="h-5 w-5 text-primary" />
 												<h3 className="text-lg font-semibold">
-													{t("dockerCompose")}
+													Docker Compose
 												</h3>
 											</div>
-											<CodeEditor
-												language="yaml"
-												value={templateInfo?.compose || ""}
-												className="font-mono"
-												readOnly
-											/>
+											<div className="max-h-[45vh] overflow-auto rounded-md border">
+												<CodeEditor
+													language="yaml"
+													value={templateInfo?.compose || ""}
+													className="font-mono"
+													readOnly
+												/>
+											</div>
 										</div>
 
 										<Separator />
@@ -223,7 +229,7 @@ export const ShowImport = ({ composeId }: Props) => {
 													<div className="flex items-center gap-2">
 														<Globe2 className="h-5 w-5 text-primary" />
 														<h3 className="text-lg font-semibold">
-															{t("domains")}
+															<DeployBoxText text={"Domains"} />
 														</h3>
 													</div>
 													<div className="grid grid-cols-1 gap-3">
@@ -231,24 +237,21 @@ export const ShowImport = ({ composeId }: Props) => {
 															(domain, index) => (
 																<div
 																	key={index}
-																	className="rounded-lg border bg-card p-3 text-card-foreground shadow-sm"
+																	className="rounded-lg border bg-card p-3 text-card-foreground shadow-xs"
 																>
 																	<div className="font-medium">
 																		{domain.serviceName}
 																	</div>
 																	<div className="text-sm text-muted-foreground space-y-1">
 																		<div>
-																			{t("portLabel")} {domain.port}
+																			<DeployBoxText text={"Port:"} />{" "}
+																			{domain.port}
 																		</div>
 																		{domain.host && (
-																			<div>
-																				{t("hostLabel")} {domain.host}
-																			</div>
+																			<div>Host: {domain.host}</div>
 																		)}
 																		{domain.path && (
-																			<div>
-																				{t("pathLabel")} {domain.path}
-																			</div>
+																			<div>Path: {domain.path}</div>
 																		)}
 																	</div>
 																</div>
@@ -264,7 +267,7 @@ export const ShowImport = ({ composeId }: Props) => {
 													<div className="flex items-center gap-2">
 														<Code2 className="h-5 w-5 text-primary" />
 														<h3 className="text-lg font-semibold">
-															{t("envVars")}
+															<DeployBoxText text={"Environment Variables"} />
 														</h3>
 													</div>
 													<div className="grid grid-cols-1 gap-2">
@@ -286,7 +289,7 @@ export const ShowImport = ({ composeId }: Props) => {
 													<div className="flex items-center gap-2">
 														<HardDrive className="h-5 w-5 text-primary" />
 														<h3 className="text-lg font-semibold">
-															{t("mounts")}
+															<DeployBoxText text={"Mounts"} />
 														</h3>
 													</div>
 													<div className="grid grid-cols-1 gap-2">
@@ -308,10 +311,10 @@ export const ShowImport = ({ composeId }: Props) => {
 
 									<div className="flex justify-end gap-2 pt-4">
 										<Button
-											variant="outline"
+											variant="secondary"
 											onClick={() => setShowModal(false)}
 										>
-											{tCommon("cancel")}
+											<DeployBoxText text={"Cancel"} />
 										</Button>
 										<Button
 											isLoading={isImporting}
@@ -319,7 +322,8 @@ export const ShowImport = ({ composeId }: Props) => {
 											onClick={form.handleSubmit(onSubmit)}
 											className="w-fit"
 										>
-											{t("import")}
+											<Import />
+											<DeployBoxText text={"Import"} />
 										</Button>
 									</div>
 								</DialogContent>
@@ -335,7 +339,9 @@ export const ShowImport = ({ composeId }: Props) => {
 						<DialogTitle className="text-xl font-bold">
 							{selectedMount?.filePath}
 						</DialogTitle>
-						<DialogDescription>{t("mountDialogTitle")}</DialogDescription>
+						<DialogDescription>
+							<DeployBoxText text={"Mount File Content"} />
+						</DialogDescription>
 					</DialogHeader>
 
 					<ScrollArea className="h-[45vh] pr-4">
@@ -349,7 +355,8 @@ export const ShowImport = ({ composeId }: Props) => {
 
 					<div className="flex justify-end gap-2 pt-4">
 						<Button onClick={() => setShowMountContent(false)}>
-							{t("close")}
+							<X />
+							<DeployBoxText text={"Close"} />
 						</Button>
 					</div>
 				</DialogContent>

@@ -1,21 +1,20 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
-import { PenBoxIcon, PlusIcon } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { Pencil, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { Button } from "@/components/ui/button";
+import { BillingLink } from "~/components/shared/alert-block";
+import { Button } from "~/components/ui/button";
 import {
 	Dialog,
 	DialogContent,
-	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
+} from "~/components/ui/dialog";
 import {
 	Form,
 	FormControl,
@@ -23,16 +22,16 @@ import {
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
 import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@/components/ui/select";
-import { api } from "@/utils/api";
+} from "~/components/ui/select";
+import { api } from "~/utils/api";
 
 const AddPortSchema = z.object({
 	publishedPort: z.number().int().min(1).max(65535),
@@ -52,9 +51,8 @@ interface Props {
 export const HandlePorts = ({
 	applicationId,
 	portId,
-	children = <PlusIcon className="h-4 w-4" />,
+	children = "Add",
 }: Props) => {
-	const t = useTranslations("applicationAdvancedPorts.form");
 	const [isOpen, setIsOpen] = useState(false);
 	const utils = api.useUtils();
 
@@ -92,21 +90,23 @@ export const HandlePorts = ({
 		});
 	}, [form, form.reset, form.formState.isSubmitSuccessful, data]);
 
-	const onSubmit = async (submitData: AddPort) => {
+	const onSubmit = async (data: AddPort) => {
 		await mutateAsync({
 			applicationId,
-			...submitData,
+			...data,
 			portId: portId || "",
 		})
 			.then(async () => {
-				toast.success(portId ? t("toast.updated") : t("toast.created"));
+				toast.success(portId ? "Port Updated" : "Port Created");
 				await utils.application.one.invalidate({
 					applicationId,
 				});
 				setIsOpen(false);
 			})
 			.catch(() => {
-				toast.error(portId ? t("toast.errorUpdate") : t("toast.errorCreate"));
+				toast.error(
+					portId ? "Error updating the port" : "Error creating the port",
+				);
 			});
 	};
 
@@ -116,21 +116,23 @@ export const HandlePorts = ({
 				{portId ? (
 					<Button
 						variant="ghost"
-						size="icon"
-						className="group hover:bg-blue-500/10 "
+						size="icon-sm"
+						className="text-muted-foreground"
+						aria-label="Edit"
 					>
-						<PenBoxIcon className="size-3.5  text-primary group-hover:text-blue-500" />
+						<Pencil className="size-3.5" />
 					</Button>
 				) : (
-					<Button>{children}</Button>
+					<Button size="sm">
+						<Plus className="size-3.5" />
+						{children}
+					</Button>
 				)}
 			</DialogTrigger>
 			<DialogContent className="sm:max-w-lg">
 				<DialogHeader>
-					<DialogTitle>{t("title")}</DialogTitle>
-					<DialogDescription>{t("description")}</DialogDescription>
+					<DialogTitle>{portId ? "Edit port" : "Add port"}</DialogTitle>
 				</DialogHeader>
-				{isError && <AlertBlock type="error">{error?.message}</AlertBlock>}
 
 				<Form {...form}>
 					<form
@@ -138,18 +140,47 @@ export const HandlePorts = ({
 						onSubmit={form.handleSubmit(onSubmit)}
 						className="grid w-full gap-4"
 					>
-						<div className="flex flex-col gap-4">
+						<div className="grid gap-4 sm:grid-cols-2">
 							<FormField
 								control={form.control}
 								name="publishedPort"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>{t("publishedPort")}</FormLabel>
+										<FormLabel>Published port</FormLabel>
 										<FormControl>
 											<Input
-												placeholder={t("placeholderPort")}
+												placeholder="8080"
 												{...field}
-												value={field.value?.toString() || ""}
+												value={field.value ? field.value.toString() : ""}
+												onChange={(e) => {
+													const value = e.target.value;
+													if (value === "") {
+														field.onChange(0);
+													} else {
+														const number = Number.parseInt(value, 10);
+														if (!Number.isNaN(number)) {
+															field.onChange(number);
+														}
+													}
+												}}
+											/>
+										</FormControl>
+
+										<FormMessage />
+									</FormItem>
+								)}
+							/>
+							<FormField
+								control={form.control}
+								name="targetPort"
+								render={({ field }) => (
+									<FormItem>
+										<FormLabel>Target port</FormLabel>
+										<FormControl>
+											<Input
+												placeholder="80"
+												{...field}
+												value={field.value ? field.value.toString() : ""}
 												onChange={(e) => {
 													const value = e.target.value;
 													if (value === "") {
@@ -173,24 +204,22 @@ export const HandlePorts = ({
 								name="publishMode"
 								render={({ field }) => {
 									return (
-										<FormItem className="md:col-span-2">
-											<FormLabel>{t("publishedPortMode")}</FormLabel>
+										<FormItem>
+											<FormLabel>
+												<DeployBoxText text={"Mode"} />
+											</FormLabel>
 											<Select
 												onValueChange={field.onChange}
 												value={field.value}
 											>
 												<FormControl>
 													<SelectTrigger>
-														<SelectValue
-															placeholder={t("placeholderPublishMode")}
-														/>
+														<SelectValue placeholder="Select a mode" />
 													</SelectTrigger>
 												</FormControl>
 												<SelectContent>
-													<SelectItem value={"ingress"}>
-														{t("ingress")}
-													</SelectItem>
-													<SelectItem value={"host"}>{t("host")}</SelectItem>
+													<SelectItem value={"ingress"}>Ingress</SelectItem>
+													<SelectItem value={"host"}>Host</SelectItem>
 												</SelectContent>
 											</Select>
 											<FormMessage />
@@ -200,54 +229,23 @@ export const HandlePorts = ({
 							/>
 							<FormField
 								control={form.control}
-								name="targetPort"
-								render={({ field }) => (
-									<FormItem>
-										<FormLabel>{t("targetPort")}</FormLabel>
-										<FormControl>
-											<Input
-												placeholder={t("placeholderPort")}
-												{...field}
-												value={field.value?.toString() || ""}
-												onChange={(e) => {
-													const value = e.target.value;
-													if (value === "") {
-														field.onChange(0);
-													} else {
-														const number = Number.parseInt(value, 10);
-														if (!Number.isNaN(number)) {
-															field.onChange(number);
-														}
-													}
-												}}
-											/>
-										</FormControl>
-
-										<FormMessage />
-									</FormItem>
-								)}
-							/>
-							<FormField
-								control={form.control}
 								name="protocol"
 								render={({ field }) => {
 									return (
-										<FormItem className="md:col-span-2">
-											<FormLabel>{t("protocol")}</FormLabel>
+										<FormItem>
+											<FormLabel>Protocol</FormLabel>
 											<Select
 												onValueChange={field.onChange}
 												value={field.value}
 											>
 												<FormControl>
 													<SelectTrigger>
-														<SelectValue
-															placeholder={t("placeholderProtocol")}
-														/>
+														<SelectValue placeholder="Select a protocol" />
 													</SelectTrigger>
 												</FormControl>
 												<SelectContent>
-													<SelectItem value={"tcp"}>{t("tcp")}</SelectItem>
-													<SelectItem value={"udp"}>{t("udp")}</SelectItem>
+													<SelectItem value={"tcp"}>TCP</SelectItem>
+													<SelectItem value={"udp"}>UDP</SelectItem>
 												</SelectContent>
 											</Select>
 											<FormMessage />
@@ -259,18 +257,33 @@ export const HandlePorts = ({
 					</form>
 
 					{publishMode === "host" && (
-						<AlertBlock type="warning" className="mt-4">
-							{t("hostModeWarning")}
-						</AlertBlock>
+						<p className="text-xs text-yellow-600 dark:text-yellow-500">
+							Host mode may keep old containers running after a deploy. Prefer
+							Ingress unless you need it.
+						</p>
+					)}
+					{isError && (
+						<p className="app-error">
+							{error?.message}
+							<BillingLink message={error?.message} />
+						</p>
 					)}
 
 					<DialogFooter>
+						<Button
+							variant="secondary"
+							type="button"
+							onClick={() => setIsOpen(false)}
+						>
+							<DeployBoxText text={"Cancel"} />
+						</Button>
 						<Button
 							isLoading={isPending}
 							form="hook-form-add-port"
 							type="submit"
 						>
-							{portId ? t("actions.update") : t("actions.create")}
+							{!portId && <Plus />}
+							{portId ? "Save" : "Add port"}
 						</Button>
 					</DialogFooter>
 				</Form>

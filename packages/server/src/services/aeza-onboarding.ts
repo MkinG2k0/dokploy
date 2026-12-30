@@ -409,6 +409,10 @@ export async function advanceAezaOnboardingProvision(params: {
 			autoProlong: false,
 			method: orderMethod(),
 		};
+		await db
+			.update(aezaOnboardingProvision)
+			.set({ orderPlacedAt: now(), updatedAt: now() })
+			.where(eq(aezaOnboardingProvision.id, fresh.id));
 		const res = await fetchJson(orderUrl, {
 			method: "POST",
 			headers: {
@@ -549,12 +553,12 @@ export async function advanceAezaOnboardingProvision(params: {
 		const dokployServer = await createServer(
 			{
 				name: fresh2.serviceName,
-				description: "Aeza VPS (onboarding)",
 				ipAddress: ip,
 				port: 22,
 				username: "root",
 				sshKeyId: fresh2.sshKeyId,
 				serverType: "deploy",
+				enableDockerCleanup: true,
 			},
 			fresh2.organizationId,
 		);

@@ -1,47 +1,38 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
-import { useTranslations } from "next-intl";
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { Button } from "@/components/ui/button";
+import { Button } from "~/components/ui/button";
 import {
 	Form,
 	FormControl,
+	FormDescription,
 	FormField,
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { api } from "@/utils/api";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
+import { api } from "~/utils/api";
 
-const createDockerProviderSchema = (
-	t: ReturnType<typeof useTranslations<"applicationGeneralForms">>,
-) =>
-	z.object({
-		dockerImage: z.string().min(1, {
-			message: t("docker.validation.imageRequired"),
-		}),
-		username: z.string().optional(),
-		password: z.string().optional(),
-		registryURL: z.string().optional(),
-	});
+const DockerProviderSchema = z.object({
+	dockerImage: z.string().min(1, {
+		message: "Docker image is required",
+	}),
+	username: z.string().optional(),
+	password: z.string().optional(),
+	registryURL: z.string().optional(),
+});
 
-type DockerProvider = z.infer<ReturnType<typeof createDockerProviderSchema>>;
+type DockerProvider = z.infer<typeof DockerProviderSchema>;
 
 interface Props {
 	applicationId: string;
 }
 
 export const SaveDockerProvider = ({ applicationId }: Props) => {
-	const t = useTranslations("applicationGeneralForms");
-	const tCommon = useTranslations("common");
-	const dockerProviderSchema = useMemo(
-		() => createDockerProviderSchema(t),
-		[t],
-	);
-
 	const { data, refetch } = api.application.one.useQuery({ applicationId });
 
 	const { mutateAsync } = api.application.saveDockerProvider.useMutation();
@@ -52,7 +43,7 @@ export const SaveDockerProvider = ({ applicationId }: Props) => {
 			username: "",
 			registryURL: "",
 		},
-		resolver: zodResolver(dockerProviderSchema),
+		resolver: zodResolver(DockerProviderSchema),
 	});
 
 	useEffect(() => {
@@ -75,11 +66,11 @@ export const SaveDockerProvider = ({ applicationId }: Props) => {
 			registryUrl: values.registryURL || null,
 		})
 			.then(async () => {
-				toast.success(t("docker.toastSuccess"));
+				toast.success("Docker Provider Saved");
 				await refetch();
 			})
 			.catch(() => {
-				toast.error(t("docker.toastError"));
+				toast.error("Error saving the Docker provider");
 			});
 	};
 
@@ -96,10 +87,15 @@ export const SaveDockerProvider = ({ applicationId }: Props) => {
 							name="dockerImage"
 							render={({ field }) => (
 								<FormItem>
-									<FormLabel>{t("docker.dockerImage")}</FormLabel>
+									<div className="space-y-0.5">
+										<FormLabel>Docker Image</FormLabel>
+										<FormDescription>
+											Include the registry unless it's a Docker Hub image.
+										</FormDescription>
+									</div>
 									<FormControl>
 										<Input
-											placeholder={t("docker.dockerImagePlaceholder")}
+											placeholder="E.g. registry.example.com/app:latest"
 											{...field}
 										/>
 									</FormControl>
@@ -113,12 +109,14 @@ export const SaveDockerProvider = ({ applicationId }: Props) => {
 						name="registryURL"
 						render={({ field }) => (
 							<FormItem>
-								<FormLabel>{t("docker.registryUrl")}</FormLabel>
+								<div className="space-y-0.5">
+									<FormLabel>Registry URL</FormLabel>
+									<FormDescription>
+										Only used to log in. It isn't added to the image URL.
+									</FormDescription>
+								</div>
 								<FormControl>
-									<Input
-										placeholder={t("docker.registryPlaceholder")}
-										{...field}
-									/>
+									<Input placeholder="E.g. registry.example.com" {...field} />
 								</FormControl>
 								<FormMessage />
 							</FormItem>
@@ -130,10 +128,12 @@ export const SaveDockerProvider = ({ applicationId }: Props) => {
 							name="username"
 							render={({ field }) => (
 								<FormItem>
-									<FormLabel>{t("docker.username")}</FormLabel>
+									<FormLabel>
+										<DeployBoxText text={"Username"} />
+									</FormLabel>
 									<FormControl>
 										<Input
-											placeholder={t("docker.username")}
+											placeholder="Username"
 											autoComplete="username"
 											{...field}
 										/>
@@ -149,10 +149,12 @@ export const SaveDockerProvider = ({ applicationId }: Props) => {
 							name="password"
 							render={({ field }) => (
 								<FormItem>
-									<FormLabel>{t("docker.password")}</FormLabel>
+									<FormLabel>
+										<DeployBoxText text={"Password"} />
+									</FormLabel>
 									<FormControl>
 										<Input
-											placeholder={t("docker.password")}
+											placeholder="Password"
 											autoComplete="one-time-code"
 											{...field}
 											type="password"
@@ -171,7 +173,7 @@ export const SaveDockerProvider = ({ applicationId }: Props) => {
 						className="w-fit"
 						isLoading={form.formState.isSubmitting}
 					>
-						{tCommon("save")}{" "}
+						<DeployBoxText text={"Save"} />{" "}
 					</Button>
 				</div>
 			</form>

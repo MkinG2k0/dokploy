@@ -1,17 +1,19 @@
-import { Key, Loader2, ShieldCheck } from "lucide-react";
-import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { L as DeployBoxText } from "~/i18n/provider";
+import { FlaskConical, Mail, Power, PowerOff, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { DialogAction } from "@/components/shared/dialog-action";
-import { Button } from "@/components/ui/button";
-import { CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
-import { api } from "@/utils/api";
+import { DialogAction } from "~/components/shared/dialog-action";
+import {
+	EmptyState,
+	ListLoader,
+	StatusPill,
+} from "~/components/shared/list-states";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
+import { Switch } from "~/components/ui/switch";
+import { api } from "~/utils/api";
 
 export function LicenseKeySettings() {
-	const tToast = useTranslations("proprietaryToasts");
 	const utils = api.useUtils();
 	const { data, isPending } = api.licenseKey.getEnterpriseSettings.useQuery();
 	const { mutateAsync: updateEnterpriseSettings, isPending: isSaving } =
@@ -34,206 +36,190 @@ export function LicenseKeySettings() {
 
 	const enabled = !!data?.enableEnterpriseFeatures;
 
-	return (
-		<div className="flex flex-col gap-4 rounded-lg border p-4">
-			{isCheckingLicenseKey ? (
-				<div className="flex items-center gap-2 justify-center min-h-[25vh]">
-					<Loader2 className="size-6 text-muted-foreground animate-spin" />
-					<span className="text-sm text-muted-foreground">
-						Checking license key...
-					</span>
-				</div>
-			) : (
-				<>
-					<div className="flex flex-col gap-2">
-						<div className="flex items-center justify-between gap-4">
-							<div className="flex items-center gap-2">
-								<Key className="size-6 text-muted-foreground" />
-								<CardTitle className="text-xl">License Key</CardTitle>
-							</div>
+	const setEnterpriseFeatures = async (next: boolean) => {
+		try {
+			await updateEnterpriseSettings({ enableEnterpriseFeatures: next });
+			await utils.licenseKey.getEnterpriseSettings.invalidate();
+			toast.success(
+				next ? "Enterprise features enabled" : "Enterprise features disabled",
+			);
+		} catch (error) {
+			console.error(error);
+			toast.error("Failed to update enterprise features");
+		}
+	};
 
-							{enabled && (
-								<div className="flex items-center gap-2">
-									<span className="text-xs text-muted-foreground">
-										{enabled ? "Enabled" : "Disabled"}
-									</span>
-									<Switch
-										checked={enabled}
-										disabled={isPending || isSaving || isDeactivating}
-										onCheckedChange={async (next) => {
-											try {
-												await updateEnterpriseSettings({
-													enableEnterpriseFeatures: next,
-												});
-												await utils.licenseKey.getEnterpriseSettings.invalidate();
-												toast.success(tToast("enterpriseFeaturesUpdated"));
-											} catch (error) {
-												console.error(error);
-												toast.error(tToast("enterpriseFeaturesUpdateFailed"));
-											}
-										}}
-									/>
-								</div>
-							)}
-						</div>
+	if (isCheckingLicenseKey) return <ListLoader rows={2} />;
 
-						<p className="text-sm text-muted-foreground">
-							To unlock extra features you need an enterprise license key.
-							Contact us{" "}
-							<Link
+	if (!enabled) {
+		return (
+			<EmptyState
+				icon={ShieldCheck}
+				title="Enterprise features are off"
+				description="SSO, audit logs, custom roles, whitelabeling and more. Turn them on, then add your license key."
+				action={
+					<>
+						<Button
+							size="sm"
+							onClick={() => setEnterpriseFeatures(true)}
+							isLoading={isSaving}
+							disabled={isPending || isDeactivating}
+						>
+							<Power />
+							Turn on
+						</Button>
+						<Button asChild variant="ghost" size="sm">
+							<a
 								href="https://dokploy.com/contact"
 								target="_blank"
 								rel="noreferrer"
-								className="underline underline-offset-4"
 							>
-								here
-							</Link>
-							.
+								<Mail />
+								<DeployBoxText text={"Contact us"} />
+							</a>
+						</Button>
+					</>
+				}
+			/>
+		);
+	}
+
+	return (
+		<div className="flex flex-col gap-3">
+			<div className="divide-y divide-border rounded-lg border border-border">
+				<div className="flex items-center justify-between gap-4 px-4 py-3">
+					<div className="min-w-0">
+						<p className="m-0 text-sm font-medium">Enterprise features</p>
+						<p className="m-0 text-xs text-muted-foreground">
+							Turn off to hide SSO, audit logs, whitelabeling and other
+							Enterprise settings.
 						</p>
 					</div>
-					{enabled ? (
-						<>
-							<div className="grid gap-3 md:grid-cols-[1fr_auto] md:items-end">
-								<div className="space-y-2">
-									<label className="text-sm font-medium" htmlFor="licenseKey">
-										License Key
-									</label>
-									<Input
-										id="licenseKey"
-										placeholder="Enter your enterprise license key"
-										value={licenseKey}
-										onChange={(e) => setLicenseKey(e.target.value)}
-									/>
-								</div>
-								<div className="md:justify-self-end flex gap-2">
-									{haveValidLicenseKey && (
-										<DialogAction
-											title="Deactivate License Key"
-											description="Are you sure you want to deactivate this license key? This will disable enterprise features."
-											onClick={async () => {
-												try {
-													await deactivateLicenseKey();
-													await utils.licenseKey.getEnterpriseSettings.invalidate();
-													await utils.licenseKey.haveValidLicenseKey.invalidate();
-													setLicenseKey("");
-													toast.success(tToast("licenseKeyDeactivated"));
-												} catch (error) {
-													console.error(error);
-													toast.error(
-														error instanceof Error
-															? error.message
-															: tToast("licenseKeyDeactivateFailed"),
-													);
+					<Switch
+						checked={enabled}
+						disabled={isPending || isSaving || isDeactivating}
+						onCheckedChange={setEnterpriseFeatures}
+					/>
+				</div>
+				<div className="flex flex-col gap-2 px-4 py-3">
+					<div className="flex items-center justify-between gap-2">
+						<label className="text-sm font-medium" htmlFor="licenseKey">
+							License key
+						</label>
+						{haveValidLicenseKey && (
+							<StatusPill tone="success">Active</StatusPill>
+						)}
+					</div>
+					<div className="flex flex-col gap-2 sm:flex-row">
+						<Input
+							id="licenseKey"
+							type="password"
+							autoComplete="off"
+							placeholder="Your enterprise license key"
+							value={licenseKey}
+							onChange={(e) => setLicenseKey(e.target.value)}
+							className="font-mono"
+						/>
+						<div className="flex shrink-0 gap-2">
+							{haveValidLicenseKey ? (
+								<>
+									<Button
+										variant="outline"
+										disabled={isSaving || isDeactivating}
+										isLoading={isValidating}
+										onClick={async () => {
+											try {
+												const valid = await validateLicenseKey();
+												if (valid) {
+													toast.success("License key is valid");
+												} else {
+													toast.error("License key is invalid");
 												}
-											}}
-											disabled={isDeactivating || !haveValidLicenseKey}
-										>
-											<Button
-												variant="destructive"
-												disabled={isDeactivating || !haveValidLicenseKey}
-												isLoading={isDeactivating}
-											>
-												Deactivate
-											</Button>
-										</DialogAction>
-									)}
-									{haveValidLicenseKey && (
-										<Button
-											variant="outline"
-											disabled={
-												isSaving || isCheckingLicenseKey || isDeactivating
+											} catch (error) {
+												console.error(error);
+												toast.error(
+													error instanceof Error
+														? error.message
+														: "Failed to validate license key",
+												);
 											}
-											isLoading={isValidating}
-											onClick={async () => {
-												try {
-													const valid = await validateLicenseKey();
-													if (valid) {
-														toast.success(tToast("licenseKeyValid"));
-													} else {
-														toast.error(tToast("licenseKeyInvalid"));
-													}
-												} catch (error) {
-													console.error(error);
-													toast.error(
-														error instanceof Error
-															? error.message
-															: tToast("licenseKeyValidateFailed"),
-													);
-												}
-											}}
-										>
-											Validate
-										</Button>
-									)}
-									{!haveValidLicenseKey && (
-										<Button
-											variant="secondary"
-											disabled={
-												isSaving ||
-												isValidating ||
-												isDeactivating ||
-												!licenseKey.trim()
+										}}
+									>
+										<FlaskConical />
+										Validate
+									</Button>
+									<DialogAction
+										type="destructive"
+										title="Deactivate license key"
+										description="Enterprise features stop working until you activate a key again."
+										onClick={async () => {
+											try {
+												await deactivateLicenseKey();
+												await utils.licenseKey.getEnterpriseSettings.invalidate();
+												await utils.licenseKey.haveValidLicenseKey.invalidate();
+												setLicenseKey("");
+												toast.success("License key deactivated");
+											} catch (error) {
+												console.error(error);
+												toast.error(
+													error instanceof Error
+														? error.message
+														: "Failed to deactivate license key",
+												);
 											}
-											isLoading={isActivating}
-											onClick={async () => {
-												try {
-													await activateLicenseKey({ licenseKey });
-													await utils.licenseKey.getEnterpriseSettings.invalidate();
-													await utils.licenseKey.haveValidLicenseKey.invalidate();
-													toast.success(tToast("licenseKeyActivated"));
-												} catch (error) {
-													console.error(error);
-													toast.error(
-														error instanceof Error
-															? error.message
-															: tToast("licenseKeyActivateFailed"),
-													);
-												}
-											}}
-										>
-											Activate
+										}}
+										disabled={isDeactivating}
+									>
+										<Button variant="destructive" isLoading={isDeactivating}>
+											<PowerOff />
+											<DeployBoxText text={"Deactivate"} />
 										</Button>
-									)}
-								</div>
-							</div>
-						</>
-					) : (
-						<div className="flex flex-col items-center gap-4 justify-center min-h-[30vh] text-center">
-							<div className="flex flex-col items-center gap-2 max-w-[400px]">
-								<div className="rounded-full bg-muted p-4">
-									<ShieldCheck className="size-8 text-muted-foreground" />
-								</div>
-								<div className="space-y-1">
-									<h3 className="text-lg font-semibold">Enterprise Features</h3>
-									<p className="text-sm text-muted-foreground">
-										Unlock advanced capabilities like SSO, Audit logs,
-										whitelabeling and more.
-									</p>
-								</div>
-							</div>
-
-							<Button
-								onClick={async () => {
-									try {
-										await updateEnterpriseSettings({
-											enableEnterpriseFeatures: true,
-										});
-										await utils.licenseKey.getEnterpriseSettings.invalidate();
-										toast.success(tToast("enterpriseFeaturesEnabled"));
-									} catch (error) {
-										console.error(error);
-										toast.error(tToast("enterpriseFeaturesEnableFailed"));
+									</DialogAction>
+								</>
+							) : (
+								<Button
+									disabled={
+										isSaving ||
+										isValidating ||
+										isDeactivating ||
+										!licenseKey.trim()
 									}
-								}}
-								isLoading={isSaving}
-								disabled={isPending || isDeactivating}
-							>
-								Enable Enterprise Features
-							</Button>
+									isLoading={isActivating}
+									onClick={async () => {
+										try {
+											await activateLicenseKey({ licenseKey });
+											await utils.licenseKey.getEnterpriseSettings.invalidate();
+											await utils.licenseKey.haveValidLicenseKey.invalidate();
+											toast.success("License key activated");
+										} catch (error) {
+											console.error(error);
+											toast.error(
+												error instanceof Error
+													? error.message
+													: "Failed to activate license key",
+											);
+										}
+									}}
+								>
+									<Power />
+									<DeployBoxText text={"Activate"} />
+								</Button>
+							)}
 						</div>
-					)}
-				</>
-			)}
+					</div>
+				</div>
+			</div>
+			<p className="m-0 text-xs text-muted-foreground">
+				Don't have a license key?{" "}
+				<a
+					href="https://dokploy.com/contact"
+					target="_blank"
+					rel="noreferrer"
+					className="text-foreground underline underline-offset-4"
+				>
+					<DeployBoxText text={"Contact us"} />
+				</a>
+			</p>
 		</div>
 	);
 }

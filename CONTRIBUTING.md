@@ -6,22 +6,12 @@ Before you start, please first discuss the feature/bug you want to add with the 
 
 We have a few guidelines to follow when contributing to this project:
 
-- [Contributing](#contributing)
-  - [Commit Convention](#commit-convention)
-    - [Commit Message Format](#commit-message-format)
-      - [Type](#type)
-  - [Setup](#setup)
-  - [Requirements](#requirements)
-    - [Setup](#setup-1)
-  - [Build](#build)
-  - [Docker](#docker)
-  - [Password Reset](#password-reset)
-  - [Application deploy](#application-deploy)
-  - [Pull Request](#pull-request)
-    - [Important Considerations for Pull Requests](#important-considerations-for-pull-requests)
-  - [Templates](#templates)
-    - [Recommendations](#recommendations)
-  - [Docs \& Website](#docs--website)
+- [Commit Convention](#commit-convention)
+- [Setup](#setup)
+- [Development](#development)
+- [Build](#build)
+- [Pull Request](#pull-request)
+- [Important Considerations](#important-considerations-for-pull-requests)
 
 ## Commit Convention
 
@@ -63,10 +53,10 @@ feat: add new feature
 
 Before you start, please make the clone based on the `canary` branch, since the `main` branch is the source of truth and should always reflect the latest stable release, also the PRs will be merged to the `canary` branch.
 
-We use Node v24.4.0 and recommend this specific version. If you have nvm installed, you can run `nvm install 24.4.0 && nvm use` in the root directory.
+We use Node v26.15.1 and recommend this specific version. If you have nvm installed, you can run `nvm install 26.15.1 && nvm use` in the root directory.
 
 ```bash
-git clone https://github.com/MkinG2k0/dokploy.git
+git clone https://github.com/dokploy/dokploy.git
 cd dokploy
 pnpm install
 cp apps/dokploy/.env.example apps/dokploy/.env
@@ -109,7 +99,14 @@ pnpm run dokploy:build
 
 ## Docker
 
-To build the docker image
+To build the docker image first run commands to copy .env files
+
+```bash
+cp apps/dokploy/.env.production.example .env.production
+cp apps/dokploy/.env.production.example apps/dokploy/.env.production
+```
+
+then run build command
 
 ```bash
 pnpm run docker:build
@@ -123,11 +120,19 @@ pnpm run docker:push
 
 ## Password Reset
 
-In the case you lost your password, you can reset it using the following command
+In the case you lost your password, you can reset the owner's password using the following command
 
 ```bash
-pnpm run reset-password
+pnpm --filter=dokploy run reset-password
 ```
+
+To reset the password of a specific user instead, pass their email as an argument
+
+```bash
+pnpm --filter=dokploy run reset-password user@example.com
+```
+
+Both commands print the new randomly generated password to the console.
 
 If you want to test the webhooks on development mode using localtunnel, make sure to install [`localtunnel`](https://localtunnel.app/)
 

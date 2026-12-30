@@ -1,19 +1,19 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
-import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { CodeEditor } from "@/components/shared/code-editor";
-import { Button } from "@/components/ui/button";
+import { CodeEditor } from "~/components/shared/code-editor";
+import { Button } from "~/components/ui/button";
 import {
 	Form,
 	FormControl,
 	FormField,
 	FormItem,
 	FormMessage,
-} from "@/components/ui/form";
-import { api } from "@/utils/api";
+} from "~/components/ui/form";
+import { api } from "~/utils/api";
 import { validateAndFormatYAML } from "../../application/advanced/traefik/update-traefik-config";
 
 interface Props {
@@ -27,7 +27,6 @@ const AddComposeFile = z.object({
 type AddComposeFile = z.infer<typeof AddComposeFile>;
 
 export const ComposeFileEditor = ({ composeId }: Props) => {
-	const t = useTranslations("composeGeneral");
 	const { data: permissions } = api.user.getPermissions.useQuery();
 	const canUpdate = permissions?.service.create ?? false;
 	const utils = api.useUtils();
@@ -51,12 +50,12 @@ export const ComposeFileEditor = ({ composeId }: Props) => {
 	const composeFile = form.watch("composeFile");
 
 	useEffect(() => {
-		if (data && !composeFile) {
+		if (data) {
 			form.reset({
 				composeFile: data.composeFile || "",
 			});
 		}
-	}, [form, form.reset, data]);
+	}, [form, data]);
 
 	useEffect(() => {
 		if (data?.composeFile !== undefined) {
@@ -69,7 +68,7 @@ export const ComposeFileEditor = ({ composeId }: Props) => {
 		if (!valid) {
 			form.setError("composeFile", {
 				type: "manual",
-				message: error || t("composeFileEditor.invalidYaml"),
+				message: error || "Invalid YAML",
 			});
 			return;
 		}
@@ -82,7 +81,7 @@ export const ComposeFileEditor = ({ composeId }: Props) => {
 			sourceType: "raw",
 		})
 			.then(async () => {
-				toast.success(t("composeFileEditor.toastSuccess"));
+				toast.success("Compose config Updated");
 				setHasUnsavedChanges(false);
 				refetch();
 				await utils.compose.getConvertedCompose.invalidate({
@@ -90,14 +89,14 @@ export const ComposeFileEditor = ({ composeId }: Props) => {
 				});
 			})
 			.catch(() => {
-				toast.error(t("composeFileEditor.toastError"));
+				toast.error("Error updating the Compose config");
 			});
 	};
 
 	// Add keyboard shortcut for Ctrl+S/Cmd+S
 	useEffect(() => {
 		const handleKeyDown = (e: KeyboardEvent) => {
-			if ((e.ctrlKey || e.metaKey) && e.key === "s" && !isPending) {
+			if ((e.ctrlKey || e.metaKey) && e.code === "KeyS" && !isPending) {
 				e.preventDefault();
 				form.handleSubmit(onSubmit)();
 			}
@@ -115,13 +114,15 @@ export const ComposeFileEditor = ({ composeId }: Props) => {
 				<div className="flex items-center justify-between">
 					<div>
 						<h3 className="text-lg font-medium">
-							{t("composeFileEditor.title")}
+							<DeployBoxText text={"Compose File"} />
 						</h3>
 						<p className="text-sm text-muted-foreground">
-							{t("composeFileEditor.description")}
+							<DeployBoxText
+								text={"Configure your Docker Compose file for this service."}
+							/>
 							{hasUnsavedChanges && (
 								<span className="text-yellow-500 ml-2">
-									{t("composeFileEditor.unsavedHint")}
+									<DeployBoxText text={"(You have unsaved changes)"} />
 								</span>
 							)}
 						</p>
@@ -139,7 +140,7 @@ export const ComposeFileEditor = ({ composeId }: Props) => {
 							render={({ field }) => (
 								<FormItem className="overflow-auto">
 									<FormControl className="">
-										<div className="flex flex-col gap-4 w-full outline-none focus:outline-none overflow-auto">
+										<div className="flex flex-col gap-4 w-full outline-hidden focus:outline-hidden overflow-auto">
 											<CodeEditor
 												// disabled
 												language="yaml"
@@ -177,7 +178,7 @@ services:
 							isLoading={isPending}
 							className="lg:w-fit w-full"
 						>
-							{t("composeFileEditor.save")}
+							<DeployBoxText text={"Save"} />
 						</Button>
 					)}
 				</div>

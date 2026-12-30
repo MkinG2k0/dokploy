@@ -1,6 +1,7 @@
-import { useTranslations } from "next-intl";
+import { L as DeployBoxText } from "~/i18n/provider";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { DialogAction } from "~/components/shared/dialog-action";
+import { Button } from "~/components/ui/button";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -9,189 +10,108 @@ import {
 	DropdownMenuLabel,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { api } from "@/utils/api";
+} from "~/components/ui/dropdown-menu";
+import { api } from "~/utils/api";
 
 interface Props {
 	serverId?: string;
 }
 export const ShowStorageActions = ({ serverId }: Props) => {
-	const tToast = useTranslations("settingsExtraToasts");
-	const { mutateAsync: cleanAll, isPending: cleanAllIsLoading } =
-		api.settings.cleanAll.useMutation();
+	const cleanAll = api.settings.cleanAll.useMutation();
+	const cleanDockerBuilder = api.settings.cleanDockerBuilder.useMutation();
+	const cleanUnusedImages = api.settings.cleanUnusedImages.useMutation();
+	const cleanUnusedVolumes = api.settings.cleanUnusedVolumes.useMutation();
+	const cleanStoppedContainers =
+		api.settings.cleanStoppedContainers.useMutation();
+	const cleanPatchRepos = api.patch.cleanPatchRepos.useMutation();
 
-	const {
-		mutateAsync: cleanDockerBuilder,
-		isPending: cleanDockerBuilderIsPending,
-	} = api.settings.cleanDockerBuilder.useMutation();
+	const actions = [
+		{
+			label: "Clean unused images",
+			description: "Removes every image not used by a container.",
+			mutation: cleanUnusedImages,
+			success: "Cleaned images",
+			error: "Error cleaning images",
+		},
+		{
+			label: "Clean unused volumes",
+			description:
+				"Removes every volume not attached to a container. Data stored in those volumes is lost.",
+			mutation: cleanUnusedVolumes,
+			success: "Cleaned volumes",
+			error: "Error cleaning volumes",
+		},
+		{
+			label: "Clean stopped containers",
+			description: "Removes every stopped container.",
+			mutation: cleanStoppedContainers,
+			success: "Stopped containers cleaned",
+			error: "Error cleaning stopped containers",
+		},
+		{
+			label: "Clean Patch Caches",
+			description: "Removes the cached repositories used to apply patches.",
+			mutation: cleanPatchRepos,
+			success: "Cleaned Patch Caches",
+			error: "Error cleaning Patch Caches",
+		},
+		{
+			label: "Clean Docker Builder & System",
+			description: "Removes the build cache and prunes unused Docker data.",
+			mutation: cleanDockerBuilder,
+			success: "Cleaned Docker Builder",
+			error: "Error cleaning Docker Builder",
+		},
+		{
+			label: "Clean all",
+			description:
+				"Removes unused images, volumes, stopped containers and the build cache. Data in unused volumes is lost.",
+			mutation: cleanAll,
+			success: "Cleaning in progress... Please wait",
+			error: "Error cleaning all",
+		},
+	];
 
-	const { mutateAsync: cleanMonitoring } =
-		api.settings.cleanMonitoring.useMutation();
-	const {
-		mutateAsync: cleanUnusedImages,
-		isPending: cleanUnusedImagesIsPending,
-	} = api.settings.cleanUnusedImages.useMutation();
-
-	const {
-		mutateAsync: cleanUnusedVolumes,
-		isPending: cleanUnusedVolumesIsPending,
-	} = api.settings.cleanUnusedVolumes.useMutation();
-
-	const {
-		mutateAsync: cleanStoppedContainers,
-		isPending: cleanStoppedContainersIsPending,
-	} = api.settings.cleanStoppedContainers.useMutation();
-
-	const { mutateAsync: cleanPatchRepos, isPending: cleanPatchReposIsLoading } =
-		api.patch.cleanPatchRepos.useMutation();
+	const isPending = actions.some((action) => action.mutation.isPending);
 
 	return (
 		<DropdownMenu>
-			<DropdownMenuTrigger
-				asChild
-				disabled={
-					cleanAllIsLoading ||
-					cleanDockerBuilderIsPending ||
-					cleanUnusedImagesIsPending ||
-					cleanUnusedVolumesIsPending ||
-					cleanStoppedContainersIsPending ||
-					cleanPatchReposIsLoading
-				}
-			>
-				<Button
-					isLoading={
-						cleanAllIsLoading ||
-						cleanDockerBuilderIsPending ||
-						cleanUnusedImagesIsPending ||
-						cleanUnusedVolumesIsPending ||
-						cleanStoppedContainersIsPending ||
-						cleanPatchReposIsLoading
-					}
-					variant="outline"
-				>
+			<DropdownMenuTrigger asChild disabled={isPending}>
+				<Button isLoading={isPending} variant="outline">
 					Space
 				</Button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent className="w-64" align="start">
-				<DropdownMenuLabel>Actions</DropdownMenuLabel>
+				<DropdownMenuLabel>
+					<DeployBoxText text={"Actions"} />
+				</DropdownMenuLabel>
 				<DropdownMenuSeparator />
 				<DropdownMenuGroup>
-					<DropdownMenuItem
-						className="w-full cursor-pointer"
-						onClick={async () => {
-							await cleanUnusedImages({
-								serverId: serverId,
-							})
-								.then(async () => {
-									toast.success(tToast("imagesCleaned"));
-								})
-								.catch(() => {
-									toast.error(tToast("imagesCleanError"));
-								});
-						}}
-					>
-						<span>Clean unused images</span>
-					</DropdownMenuItem>
-					<DropdownMenuItem
-						className="w-full cursor-pointer"
-						onClick={async () => {
-							await cleanUnusedVolumes({
-								serverId: serverId,
-							})
-								.then(async () => {
-									toast.success(tToast("volumesCleaned"));
-								})
-								.catch(() => {
-									toast.error(tToast("volumesCleanError"));
-								});
-						}}
-					>
-						<span>Clean unused volumes</span>
-					</DropdownMenuItem>
-
-					<DropdownMenuItem
-						className="w-full cursor-pointer"
-						onClick={async () => {
-							await cleanStoppedContainers({
-								serverId: serverId,
-							})
-								.then(async () => {
-									toast.success(tToast("stoppedContainersCleaned"));
-								})
-								.catch(() => {
-									toast.error(tToast("stoppedContainersCleanError"));
-								});
-						}}
-					>
-						<span>Clean stopped containers</span>
-					</DropdownMenuItem>
-
-					<DropdownMenuItem
-						className="w-full cursor-pointer"
-						onClick={async () => {
-							await cleanPatchRepos({
-								serverId: serverId,
-							})
-								.then(async () => {
-									toast.success(tToast("patchCachesCleaned"));
-								})
-								.catch(() => {
-									toast.error(tToast("patchCachesCleanError"));
-								});
-						}}
-					>
-						<span>Clean Patch Caches</span>
-					</DropdownMenuItem>
-
-					<DropdownMenuItem
-						className="w-full cursor-pointer"
-						onClick={async () => {
-							await cleanDockerBuilder({
-								serverId: serverId,
-							})
-								.then(async () => {
-									toast.success(tToast("dockerBuilderCleaned"));
-								})
-								.catch(() => {
-									toast.error(tToast("dockerBuilderCleanError"));
-								});
-						}}
-					>
-						<span>Clean Docker Builder & System</span>
-					</DropdownMenuItem>
-					{!serverId && (
-						<DropdownMenuItem
-							className="w-full cursor-pointer"
+					{actions.map((action) => (
+						<DialogAction
+							key={action.label}
+							title={`${action.label}?`}
+							description={action.description}
+							type="destructive"
 							onClick={async () => {
-								await cleanMonitoring()
-									.then(async () => {
-										toast.success(tToast("monitoringCleaned"));
+								await action.mutation
+									.mutateAsync({ serverId })
+									.then(() => {
+										toast.success(action.success);
 									})
 									.catch(() => {
-										toast.error(tToast("monitoringCleanError"));
+										toast.error(action.error);
 									});
 							}}
 						>
-							<span>Clean Monitoring</span>
-						</DropdownMenuItem>
-					)}
-
-					<DropdownMenuItem
-						className="w-full cursor-pointer"
-						onClick={async () => {
-							await cleanAll({
-								serverId: serverId,
-							})
-								.then(async () => {
-									toast.success(tToast("cleaningAllInProgress"));
-								})
-								.catch(() => {
-									toast.error(tToast("cleaningAllError"));
-								});
-						}}
-					>
-						<span>Clean all</span>
-					</DropdownMenuItem>
+							<DropdownMenuItem
+								className="w-full cursor-pointer"
+								onSelect={(e) => e.preventDefault()}
+							>
+								<span>{action.label}</span>
+							</DropdownMenuItem>
+						</DialogAction>
+					))}
 				</DropdownMenuGroup>
 			</DropdownMenuContent>
 		</DropdownMenu>

@@ -1,39 +1,31 @@
+import { L as DeployBoxText } from "~/i18n/provider";
+import {
+	INVALID_CRON_MESSAGE,
+	isValidCron,
+} from "@dokploy/server/db/validations/cron";
 import { format } from "date-fns";
 import {
-	AlertCircle,
-	ArrowDownUp,
+	Activity,
 	Calendar as CalendarIcon,
-	InfoIcon,
+	Power,
+	PowerOff,
+	Trash2,
 } from "lucide-react";
-import Link from "next/link";
-import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { DialogAction } from "@/components/shared/dialog-action";
-import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { DialogAction } from "~/components/shared/dialog-action";
+import { EmptyState, ListLoader } from "~/components/shared/list-states";
+import { Button } from "~/components/ui/button";
+import { Calendar } from "~/components/ui/calendar";
+import { Input } from "~/components/ui/input";
+import { Label } from "~/components/ui/label";
 import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipProvider,
-	TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { api, type RouterOutputs } from "@/utils/api";
+} from "~/components/ui/popover";
+import { Skeleton } from "~/components/ui/skeleton";
+import { api, type RouterOutputs } from "~/utils/api";
 import { RequestDistributionChart } from "./request-distribution-chart";
 import { RequestsTable } from "./requests-table";
 
@@ -42,9 +34,12 @@ export type LogEntry = NonNullable<
 >[0];
 
 export const ShowRequests = () => {
-	const t = useTranslations("requests");
-	const { data: isActive, refetch } =
-		api.settings.haveActivateRequests.useQuery();
+	const {
+		data: isActive,
+		isPending: isActivePending,
+		error: activeError,
+		refetch,
+	} = api.settings.haveActivateRequests.useQuery(undefined, { retry: false });
 	const { mutateAsync: toggleRequests } =
 		api.settings.toggleRequests.useMutation();
 
@@ -65,7 +60,7 @@ export const ShowRequests = () => {
 	const [dateRange, setDateRange] = useState<{
 		from: Date | undefined;
 		to: Date | undefined;
-	}>(getDefaultDateRange());
+	}>(() => getDefaultDateRange());
 
 	// Check if logs exist to determine if traefik has been reloaded
 	// Only fetch when active to minimize network calls
@@ -92,170 +87,166 @@ export const ShowRequests = () => {
 		}
 	}, [logCleanupStatus]);
 
+	const toggle = (
+		<DialogAction
+			title={isActive ? "Turn off request logs" : "Turn on request logs"}
+			description="Reload Traefik afterwards to apply the change."
+			type={isActive ? "destructive" : "default"}
+			onClick={async () => {
+				await toggleRequests({ enable: !isActive })
+					.then(() => {
+						refetch();
+						toast.success(`Requests ${isActive ? "deactivated" : "activated"}`);
+					})
+					.catch((err) => {
+						toast.error(err.message);
+					});
+			}}
+		>
+			{isActive ? (
+				<Button variant="ghost" size="sm" className="text-muted-foreground">
+					<PowerOff />
+					Turn off
+				</Button>
+			) : (
+				<Button size="sm">
+					<Power />
+					Turn on
+				</Button>
+			)}
+		</DialogAction>
+	);
+
+	if (activeError) {
+		return (
+			<p className="app-error">
+				Couldn't read the Traefik configuration. {activeError.message}
+			</p>
+		);
+	}
+
+	if (isActivePending) {
+		return <RequestsSkeleton />;
+	}
+
+	if (!isActive) {
+		return (
+			<EmptyState
+				icon={Activity}
+				title="Request logs are off"
+				description="Turn them on to see the traffic that goes through Traefik."
+				action={toggle}
+			/>
+		);
+	}
+
 	return (
-		<>
-			<div className="w-full h-full">
-				<Card className="h-full bg-sidebar  p-2.5 rounded-xl ">
-					<div className="rounded-xl bg-background shadow-md h-full">
-						<CardHeader className="">
-							<CardTitle className="text-xl flex flex-row gap-2">
-								<ArrowDownUp className="size-6 text-muted-foreground self-center" />
-								{t("title")}
-							</CardTitle>
-							<CardDescription>{t("description")}</CardDescription>
-
-							{shouldShowWarning && (
-								<AlertBlock type="warning">
-									{t("warningText")}{" "}
-									<Link
-										href="/dashboard/settings/server"
-										className="text-primary"
-									>
-										{t("settingsLink")}
-									</Link>
-								</AlertBlock>
-							)}
-						</CardHeader>
-						<CardContent className="space-y-2 py-8 border-t">
-							<div className="flex w-full gap-4 justify-end items-center">
-								<div className="flex-1 flex items-center gap-4">
-									<div className="flex items-center gap-2">
-										<Label htmlFor="cron" className="min-w-32">
-											{t("logCleanupLabel")}
-										</Label>
-										<TooltipProvider>
-											<Tooltip>
-												<TooltipTrigger>
-													<InfoIcon className="size-4 text-muted-foreground" />
-												</TooltipTrigger>
-												<TooltipContent>
-													<p className="max-w-80">{t("logCleanupTooltip")}</p>
-												</TooltipContent>
-											</Tooltip>
-										</TooltipProvider>
-									</div>
-									<div className="flex-1 flex gap-4">
-										<Input
-											id="cron"
-											placeholder={t("cronPlaceholder")}
-											value={cronExpression || ""}
-											onChange={(e) => setCronExpression(e.target.value)}
-											className="max-w-60"
-											required
-										/>
-										<Button
-											variant="outline"
-											onClick={async () => {
-												if (!cronExpression?.trim()) {
-													toast.error(t("cronRequired"));
-													return;
-												}
-												try {
-													await updateLogCleanup({
-														cronExpression: cronExpression,
-													});
-													toast.success(t("scheduleUpdated"));
-												} catch (error) {
-													toast.error(
-														`${t("scheduleUpdateFailed")} ${error instanceof Error ? error.message : "Unknown error"}`,
-													);
-												}
-											}}
-										>
-											{t("updateSchedule")}
-										</Button>
-									</div>
-								</div>
-								<DialogAction
-									title={isActive ? t("deactivateTitle") : t("activateTitle")}
-									description={t("toggleDescription")}
-									type={isActive ? "destructive" : "default"}
-									onClick={async () => {
-										await toggleRequests({ enable: !isActive })
-											.then(() => {
-												refetch();
-												toast.success(
-													isActive ? t("deactivated") : t("activated"),
-												);
-											})
-											.catch((err) => {
-												toast.error(err.message);
-											});
-									}}
-								>
-									<Button>{isActive ? t("deactivate") : t("activate")}</Button>
-								</DialogAction>
-							</div>
-
-							{isActive ? (
-								<>
-									<div className="flex justify-end mb-4 gap-2">
-										<Button
-											variant="outline"
-											onClick={() => setDateRange(getDefaultDateRange())}
-											className="px-3"
-										>
-											{t("resetToLast3Days")}
-										</Button>
-										<Popover>
-											<PopoverTrigger asChild>
-												<Button
-													variant="outline"
-													className="w-[300px] justify-start text-left font-normal"
-												>
-													<CalendarIcon className="mr-2 h-4 w-4" />
-													{dateRange.from ? (
-														dateRange.to ? (
-															<>
-																{format(dateRange.from, "LLL dd, y")} -{" "}
-																{format(dateRange.to, "LLL dd, y")}
-															</>
-														) : (
-															format(dateRange.from, "LLL dd, y")
-														)
-													) : (
-														<span>{t("pickDateRange")}</span>
-													)}
-												</Button>
-											</PopoverTrigger>
-											<PopoverContent className="w-auto p-0" align="end">
-												<Calendar
-													initialFocus
-													mode="range"
-													defaultMonth={dateRange.from}
-													selected={{
-														from: dateRange.from,
-														to: dateRange.to,
-													}}
-													onSelect={(range) => {
-														setDateRange({
-															from: range?.from,
-															to: range?.to,
-														});
-													}}
-													numberOfMonths={2}
-												/>
-											</PopoverContent>
-										</Popover>
-									</div>
-									<RequestDistributionChart dateRange={dateRange} />
-									<RequestsTable dateRange={dateRange} />
-								</>
-							) : (
-								<div className="flex flex-col items-center justify-center py-12 gap-4 text-muted-foreground">
-									<AlertCircle className="size-12 text-muted-foreground/50" />
-									<div className="text-center space-y-2">
-										<h3 className="text-lg font-medium">
-											{t("notActivatedTitle")}
-										</h3>
-										<p className="text-sm max-w-md">{t("notActivatedDesc")}</p>
-									</div>
-								</div>
-							)}
-						</CardContent>
-					</div>
-				</Card>
+		<div className="flex w-full flex-col gap-4">
+			{shouldShowWarning && (
+				<p className="text-xs text-yellow-600 dark:text-yellow-500">
+					No requests yet. Reload Traefik with the Traefik button above to start
+					collecting them.
+				</p>
+			)}
+			<div className="flex flex-wrap items-center gap-2">
+				<Popover>
+					<PopoverTrigger asChild>
+						<Button variant="outline" size="sm" className="font-normal">
+							<CalendarIcon className="size-3.5" />
+							{dateRange.from
+								? dateRange.to
+									? `${format(dateRange.from, "MMM d")} – ${format(dateRange.to, "MMM d")}`
+									: format(dateRange.from, "MMM d")
+								: "Pick dates"}
+						</Button>
+					</PopoverTrigger>
+					<PopoverContent className="w-auto p-0" align="start">
+						<Calendar
+							autoFocus
+							mode="range"
+							defaultMonth={dateRange.from}
+							selected={{ from: dateRange.from, to: dateRange.to }}
+							onSelect={(range) =>
+								setDateRange({ from: range?.from, to: range?.to })
+							}
+							numberOfMonths={window.innerWidth < 640 ? 1 : 2}
+						/>
+					</PopoverContent>
+				</Popover>
+				<Button
+					variant="ghost"
+					size="sm"
+					className="text-muted-foreground"
+					onClick={() => setDateRange(getDefaultDateRange())}
+				>
+					Last 3 days
+				</Button>
+				<div className="ml-auto flex items-center gap-1">
+					<Popover>
+						<PopoverTrigger asChild>
+							<Button
+								variant="ghost"
+								size="sm"
+								className="text-muted-foreground"
+							>
+								<Trash2 />
+								Cleanup · {cronExpression || "0 0 * * *"}
+							</Button>
+						</PopoverTrigger>
+						<PopoverContent align="end" className="w-72">
+							<form
+								className="grid gap-2"
+								onSubmit={async (e) => {
+									e.preventDefault();
+									if (!isValidCron(cronExpression ?? "")) {
+										toast.error(INVALID_CRON_MESSAGE);
+										return;
+									}
+									try {
+										await updateLogCleanup({ cronExpression });
+										toast.success("Log cleanup schedule updated");
+									} catch (error) {
+										toast.error(
+											`Failed to update log cleanup schedule: ${error instanceof Error ? error.message : "Unknown error"}`,
+										);
+									}
+								}}
+							>
+								<Label htmlFor="cron">Cleanup schedule</Label>
+								<Input
+									id="cron"
+									placeholder="0 0 * * *"
+									className="font-mono"
+									value={cronExpression || ""}
+									onChange={(e) => setCronExpression(e.target.value)}
+								/>
+								<p className="text-xs text-muted-foreground">
+									Keeps the last 1000 entries of the access log.
+								</p>
+								<Button type="submit" size="sm" className="justify-self-end">
+									<DeployBoxText text={"Save"} />
+								</Button>
+							</form>
+						</PopoverContent>
+					</Popover>
+					{toggle}
+				</div>
 			</div>
-		</>
+			<div className="rounded-lg border border-border p-4">
+				<p className="mb-2 text-sm font-medium">Requests per hour</p>
+				<RequestDistributionChart dateRange={dateRange} />
+			</div>
+			<RequestsTable dateRange={dateRange} />
+		</div>
 	);
 };
+
+const RequestsSkeleton = () => (
+	<div className="flex w-full flex-col gap-4" aria-busy="true">
+		<div className="flex gap-2">
+			<Skeleton className="h-8 w-40" />
+			<Skeleton className="h-8 w-24" />
+		</div>
+		<ListLoader rows={3} />
+	</div>
+);

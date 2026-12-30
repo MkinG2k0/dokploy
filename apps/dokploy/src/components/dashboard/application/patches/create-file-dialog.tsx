@@ -1,8 +1,8 @@
-import { FilePlus } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { L as DeployBoxText } from "~/i18n/provider";
+import { FilePlus, Plus } from "lucide-react";
 import { useState } from "react";
-import { CodeEditor } from "@/components/shared/code-editor";
-import { Button } from "@/components/ui/button";
+import { CodeEditor } from "~/components/shared/code-editor";
+import { Button } from "~/components/ui/button";
 import {
 	Dialog,
 	DialogClose,
@@ -12,9 +12,9 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+} from "~/components/ui/dialog";
+import { Input } from "~/components/ui/input";
+import { Label } from "~/components/ui/label";
 
 interface Props {
 	folderPath: string;
@@ -29,8 +29,6 @@ export const CreateFileDialog = ({
 	onOpenChange,
 	alwaysVisible = false,
 }: Props) => {
-	const t = useTranslations("applicationPatches");
-	const tCommon = useTranslations("common");
 	const [filename, setFilename] = useState("");
 	const [content, setContent] = useState("");
 
@@ -49,8 +47,8 @@ export const CreateFileDialog = ({
 					variant="ghost"
 					size="icon"
 					type="button"
-					className={`h-6 w-6 ${alwaysVisible ? "" : "opacity-0 group-hover:opacity-100"}`}
-					title={t("createFile.triggerTitle")}
+					className={`h-6 w-6 ${alwaysVisible ? "" : "opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100"}`}
+					title="Create file"
 				>
 					<FilePlus className="h-3 w-3" />
 				</Button>
@@ -63,25 +61,27 @@ export const CreateFileDialog = ({
 					}}
 				>
 					<DialogHeader>
-						<DialogTitle>{t("createFile.title")}</DialogTitle>
+						<DialogTitle>
+							<DeployBoxText text={"Create file"} />
+						</DialogTitle>
 						<DialogDescription>
-							{folderPath
-								? t("createFile.descriptionInFolder", { folder: folderPath })
-								: t("createFile.descriptionRoot")}
+							{folderPath ? `New file in ${folderPath}/` : "New file in root"}
 						</DialogDescription>
 					</DialogHeader>
 					<div className="space-y-4 py-4">
 						<div className="space-y-2">
-							<Label htmlFor="filename">{t("createFile.filenameLabel")}</Label>
+							<Label htmlFor="filename">Filename</Label>
 							<Input
 								id="filename"
-								placeholder={t("createFile.filenamePlaceholder")}
+								placeholder="e.g. .env.example"
 								value={filename}
 								onChange={(e) => setFilename(e.target.value)}
 							/>
 						</div>
 						<div className="space-y-2">
-							<Label>{t("createFile.contentLabel")}</Label>
+							<Label>
+								<DeployBoxText text={"Content"} />
+							</Label>
 							<div className="h-[200px] rounded-md border">
 								<CodeEditor
 									value={content}
@@ -95,13 +95,14 @@ export const CreateFileDialog = ({
 					</div>
 					<DialogFooter>
 						<DialogClose asChild>
-							<Button variant="outline" type="button">
-								{tCommon("cancel")}
+							<Button variant="secondary" type="button">
+								<DeployBoxText text={"Cancel"} />
 							</Button>
 						</DialogClose>
 						<DialogClose asChild>
 							<Button type="submit" disabled={!filename.trim()}>
-								{tCommon("create")}
+								<Plus />
+								<DeployBoxText text={"Create"} />
 							</Button>
 						</DialogClose>
 					</DialogFooter>

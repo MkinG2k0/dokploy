@@ -1,6 +1,6 @@
 "use client";
 
-import { DropdownMenuTrigger } from "@radix-ui/react-dropdown-menu";
+import { L as DeployBoxText } from "~/i18n/provider";
 import {
 	type ColumnDef,
 	type ColumnFiltersState,
@@ -13,16 +13,16 @@ import {
 	useReactTable,
 	type VisibilityState,
 } from "@tanstack/react-table";
-import { ChevronDown } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import React from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "~/components/ui/button";
 import {
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
 	DropdownMenuContent,
-} from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
+	DropdownMenuTrigger,
+} from "~/components/ui/dropdown-menu";
+import { Input } from "~/components/ui/input";
 import {
 	Table,
 	TableBody,
@@ -30,7 +30,7 @@ import {
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "@/components/ui/table";
+} from "~/components/ui/table";
 
 interface DataTableProps<TData, TValue> {
 	columns: ColumnDef<TData, TValue>[];
@@ -41,7 +41,6 @@ export function DataTable<TData, TValue>({
 	columns,
 	data,
 }: DataTableProps<TData, TValue>) {
-	const t = useTranslations("swarmApplications");
 	const [sorting, setSorting] = React.useState<SortingState>([]);
 	const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
 		[],
@@ -50,8 +49,8 @@ export function DataTable<TData, TValue>({
 		React.useState<VisibilityState>({});
 	const [rowSelection, setRowSelection] = React.useState({});
 	const [_pagination, _setPagination] = React.useState({
-		pageIndex: 0,
-		pageSize: 8,
+		pageIndex: 0, //initial page index
+		pageSize: 8, //default page size
 	});
 
 	const table = useReactTable({
@@ -75,10 +74,10 @@ export function DataTable<TData, TValue>({
 
 	return (
 		<div className="mt-6 grid gap-4 pb-20 w-full">
-			<div className="flex flex-col gap-4 w-full overflow-auto">
+			<div className="flex flex-col gap-4  </div>w-full overflow-auto">
 				<div className="flex items-center gap-2 max-sm:flex-wrap">
 					<Input
-						placeholder={t("filterPlaceholder")}
+						placeholder="Filter by name..."
 						value={(table.getColumn("Name")?.getFilterValue() as string) ?? ""}
 						onChange={(event) =>
 							table.getColumn("Name")?.setFilterValue(event.target.value)
@@ -88,7 +87,8 @@ export function DataTable<TData, TValue>({
 					<DropdownMenu>
 						<DropdownMenuTrigger asChild>
 							<Button variant="outline" className="sm:ml-auto max-sm:w-full">
-								{t("columnsButton")} <ChevronDown className="ml-2 h-4 w-4" />
+								<DeployBoxText text={"Columns"} />{" "}
+								<ChevronDown className="ml-2 h-4 w-4" />
 							</Button>
 						</DropdownMenuTrigger>
 						<DropdownMenuContent align="end">
@@ -154,7 +154,16 @@ export function DataTable<TData, TValue>({
 									colSpan={columns.length}
 									className="h-24 text-center"
 								>
-									{t("tableNoResults")}
+									<DeployBoxText text={"No results."} />
+									{/* {isPending ? (
+                    <div className="w-full flex-col gap-2 flex items-center justify-center h-[55vh]">
+                      <span className="text-muted-foreground text-lg font-medium">
+                        Loading...
+                      </span>
+                    </div>
+                  ) : (
+                    <>No results.</>
+                  )} */}
 								</TableCell>
 							</TableRow>
 						)}
@@ -170,7 +179,8 @@ export function DataTable<TData, TValue>({
 								onClick={() => table.previousPage()}
 								disabled={!table.getCanPreviousPage()}
 							>
-								{t("tablePrevious")}
+								<ChevronLeft />
+								<DeployBoxText text={"Previous"} />
 							</Button>
 							<Button
 								variant="outline"
@@ -178,7 +188,8 @@ export function DataTable<TData, TValue>({
 								onClick={() => table.nextPage()}
 								disabled={!table.getCanNextPage()}
 							>
-								{t("tableNext")}
+								Next
+								<ChevronRight />
 							</Button>
 						</div>
 					</div>

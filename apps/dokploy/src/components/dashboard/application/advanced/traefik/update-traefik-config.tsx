@@ -1,33 +1,32 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
-import { useTranslations } from "next-intl";
+import { Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { parse, stringify, YAMLParseError } from "yaml";
 import { z } from "zod";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { CodeEditor } from "@/components/shared/code-editor";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { BillingLink } from "~/components/shared/alert-block";
+import { CodeEditor } from "~/components/shared/code-editor";
+import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import {
 	Dialog,
 	DialogContent,
-	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
+} from "~/components/ui/dialog";
 import {
 	Form,
 	FormControl,
 	FormField,
 	FormItem,
-	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Label } from "@/components/ui/label";
-import { api } from "@/utils/api";
+} from "~/components/ui/form";
+import { Label } from "~/components/ui/label";
+import { api } from "~/utils/api";
 
 const UpdateTraefikConfigSchema = z.object({
 	traefikConfig: z.string(),
@@ -55,13 +54,12 @@ export const validateAndFormatYAML = (yamlText: string) => {
 		return {
 			valid: false,
 			formattedYaml: yamlText,
-			error: "unexpected",
+			error: "An unexpected error occurred while processing the YAML.",
 		};
 	}
 };
 
 export const UpdateTraefikConfig = ({ applicationId }: Props) => {
-	const t = useTranslations("applicationAdvancedTraefik.update");
 	const { data: permissions } = api.user.getPermissions.useQuery();
 	const canWrite = permissions?.traefikFiles.write ?? false;
 	const [open, setOpen] = useState(false);
@@ -91,19 +89,13 @@ export const UpdateTraefikConfig = ({ applicationId }: Props) => {
 		}
 	}, [data]);
 
-	const onSubmit = async (submitData: UpdateTraefikConfig) => {
+	const onSubmit = async (data: UpdateTraefikConfig) => {
 		if (!skipYamlValidation) {
-			const { valid, error: yamlError } = validateAndFormatYAML(
-				submitData.traefikConfig,
-			);
+			const { valid, error } = validateAndFormatYAML(data.traefikConfig);
 			if (!valid) {
-				const message =
-					yamlError === "unexpected"
-						? t("yamlUnexpectedError")
-						: (yamlError as string) || t("invalidYaml");
 				form.setError("traefikConfig", {
 					type: "manual",
-					message,
+					message: (error as string) || "Invalid YAML",
 				});
 				return;
 			}
@@ -111,25 +103,25 @@ export const UpdateTraefikConfig = ({ applicationId }: Props) => {
 		form.clearErrors("traefikConfig");
 		await mutateAsync({
 			applicationId,
-			traefikConfig: submitData.traefikConfig,
+			traefikConfig: data.traefikConfig,
 		})
 			.then(async () => {
-				toast.success(t("toastSuccess"));
+				toast.success("Traefik config Updated");
 				refetch();
 				setOpen(false);
 				form.reset();
 			})
 			.catch(() => {
-				toast.error(t("toastError"));
+				toast.error("Error updating the Traefik config");
 			});
 	};
 
 	return (
 		<Dialog
 			open={open}
-			onOpenChange={(nextOpen) => {
-				setOpen(nextOpen);
-				if (!nextOpen) {
+			onOpenChange={(open) => {
+				setOpen(open);
+				if (!open) {
 					form.reset();
 					setSkipYamlValidation(false);
 				}
@@ -137,15 +129,22 @@ export const UpdateTraefikConfig = ({ applicationId }: Props) => {
 		>
 			{canWrite && (
 				<DialogTrigger asChild>
-					<Button isLoading={isPending}>{t("modify")}</Button>
+					<Button variant="outline" size="sm" isLoading={isPending}>
+						<Pencil />
+						<DeployBoxText text={"Edit"} />
+					</Button>
 				</DialogTrigger>
 			)}
 			<DialogContent className="sm:max-w-4xl">
 				<DialogHeader>
-					<DialogTitle>{t("title")}</DialogTitle>
-					<DialogDescription>{t("description")}</DialogDescription>
+					<DialogTitle>Edit Traefik config</DialogTitle>
 				</DialogHeader>
-				{isError && <AlertBlock type="error">{error?.message}</AlertBlock>}
+				{isError && (
+					<div className="app-error">
+						{error?.message}
+						<BillingLink message={error?.message} />
+					</div>
+				)}
 
 				<Form {...form}>
 					<form
@@ -159,11 +158,10 @@ export const UpdateTraefikConfig = ({ applicationId }: Props) => {
 								name="traefikConfig"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>{t("label")}</FormLabel>
 										<FormControl>
 											<CodeEditor
 												lineWrapping
-												wrapperClassName="h-[35rem] font-mono"
+												wrapperClassName="h-140 font-mono"
 												placeholder={`http:
 routers:
     router-name:
@@ -187,33 +185,36 @@ routers:
 						</div>
 					</form>
 
-					<DialogFooter className="flex-col sm:flex-row gap-4">
-						<div className="flex flex-col gap-1 w-full sm:w-auto sm:mr-auto">
-							<div className="flex items-center space-x-2">
-								<Checkbox
-									id="skip-yaml-validation-app"
-									checked={skipYamlValidation}
-									onCheckedChange={(checked) =>
-										setSkipYamlValidation(checked === true)
-									}
-								/>
-								<Label
-									htmlFor="skip-yaml-validation-app"
-									className="text-sm font-normal cursor-pointer"
-								>
-									{t("skipYaml")}
-								</Label>
-							</div>
-							<p className="text-sm text-muted-foreground">
-								{t("skipYamlHint")}
-							</p>
+					<DialogFooter className="items-center gap-2">
+						<div className="flex items-center gap-2 sm:mr-auto">
+							<Checkbox
+								id="skip-yaml-validation-app"
+								checked={skipYamlValidation}
+								onCheckedChange={(checked) =>
+									setSkipYamlValidation(checked === true)
+								}
+							/>
+							<Label
+								htmlFor="skip-yaml-validation-app"
+								className="cursor-pointer text-xs font-normal text-muted-foreground"
+							>
+								Skip YAML validation (for Go templates like{" "}
+								<code>{"{{range}}"}</code>)
+							</Label>
 						</div>
+						<Button
+							type="button"
+							variant="secondary"
+							onClick={() => setOpen(false)}
+						>
+							<DeployBoxText text={"Cancel"} />
+						</Button>
 						<Button
 							isLoading={isPending}
 							form="hook-form-update-traefik-config"
 							type="submit"
 						>
-							{t("actionUpdate")}
+							<DeployBoxText text={"Save"} />
 						</Button>
 					</DialogFooter>
 				</Form>

@@ -1,21 +1,12 @@
 import type { IUpdateData } from "@dokploy/server/index";
 import { Download } from "lucide-react";
-import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import { api } from "@/utils/api";
+import { api } from "~/utils/api";
 import UpdateServer from "../dashboard/settings/web-server/update-server";
-import { Button } from "../ui/button";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipProvider,
-	TooltipTrigger,
-} from "../ui/tooltip";
 
 const AUTO_CHECK_UPDATES_INTERVAL_MINUTES = 7;
 
 export const UpdateServerButton = () => {
-	const t = useTranslations("layoutUpdateServer");
 	const [updateData, setUpdateData] = useState<IUpdateData>({
 		latestVersion: null,
 		updateAvailable: false,
@@ -57,8 +48,8 @@ export const UpdateServerButton = () => {
 					clearUpdatesInterval();
 					setUpdateData(fetchedUpdateData);
 				}
-			} catch {
-				// Auto-check failed; next interval will retry
+			} catch (error) {
+				console.error("Error auto-checking for updates:", error);
 			}
 		};
 
@@ -76,46 +67,23 @@ export const UpdateServerButton = () => {
 	}, []);
 
 	return !isCloud && updateData.updateAvailable ? (
-		<div className="border-t pt-4">
-			<UpdateServer
-				updateData={updateData}
-				isOpen={isOpen}
-				onOpenChange={setIsOpen}
+		<UpdateServer
+			updateData={updateData}
+			isOpen={isOpen}
+			onOpenChange={setIsOpen}
+		>
+			<button
+				type="button"
+				onClick={() => setIsOpen(true)}
+				className="flex h-[34px] items-center gap-2 rounded-md border border-border px-2.5 text-[13px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
 			>
-				<TooltipProvider delayDuration={0}>
-					<Tooltip>
-						<TooltipTrigger asChild>
-							<Button
-								variant={updateData ? "outline" : "secondary"}
-								className="w-full"
-								onClick={() => setIsOpen(true)}
-							>
-								<Download className="h-4 w-4 flex-shrink-0" />
-								{updateData ? (
-									<span className="font-medium truncate group-data-[collapsible=icon]:hidden">
-										{t("updateAvailable")}
-									</span>
-								) : (
-									<span className="font-medium truncate group-data-[collapsible=icon]:hidden">
-										{t("checkForUpdates")}
-									</span>
-								)}
-								{updateData && (
-									<span className="absolute right-2 flex h-2 w-2 group-data-[collapsible=icon]:hidden">
-										<span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-										<span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-									</span>
-								)}
-							</Button>
-						</TooltipTrigger>
-						{updateData && (
-							<TooltipContent side="right" sideOffset={10}>
-								<p>{t("tooltipUpdateAvailable")}</p>
-							</TooltipContent>
-						)}
-					</Tooltip>
-				</TooltipProvider>
-			</UpdateServer>
-		</div>
+				<span className="relative flex size-2">
+					<span className="absolute inline-flex size-full animate-ping rounded-full bg-green-600 opacity-75 dark:bg-green-500" />
+					<span className="relative inline-flex size-2 rounded-full bg-green-600 dark:bg-green-500" />
+				</span>
+				<Download className="size-3.5" />
+				<span className="max-md:hidden">Update</span>
+			</button>
+		</UpdateServer>
 	) : null;
 };

@@ -1,12 +1,13 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Dices } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { z } from "zod";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { Button } from "@/components/ui/button";
+import type z from "zod";
+import { domain } from "@/server/db/validations/domain";
+import { AlertBlock } from "~/components/shared/alert-block";
+import { Button } from "~/components/ui/button";
 import {
 	Dialog,
 	DialogContent,
@@ -15,7 +16,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
+} from "~/components/ui/dialog";
 import {
 	Form,
 	FormControl,
@@ -24,65 +25,25 @@ import {
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input, NumberInput } from "@/components/ui/input";
+} from "~/components/ui/form";
+import { Input, NumberInput } from "~/components/ui/input";
 import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
+} from "~/components/ui/select";
+import { Switch } from "~/components/ui/switch";
 import {
 	Tooltip,
 	TooltipContent,
 	TooltipProvider,
 	TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { api } from "@/utils/api";
+} from "~/components/ui/tooltip";
+import { api } from "~/utils/api";
 
-const createPreviewDomainSchema = (
-	t: ReturnType<typeof useTranslations<"applicationPreview">>,
-) =>
-	z
-		.object({
-			host: z
-				.string()
-				.min(1, { message: t("domain.validation.hostnameRequired") })
-				.refine((val) => val === val.trim(), {
-					message: t("domain.validation.hostTrim"),
-				})
-				.transform((val) => val.trim()),
-			path: z.string().min(1).optional(),
-			port: z
-				.number()
-				.min(1, { message: t("domain.validation.portMin") })
-				.max(65535, { message: t("domain.validation.portMax") })
-				.optional(),
-			https: z.boolean().optional(),
-			certificateType: z.enum(["letsencrypt", "none", "custom"]).optional(),
-			customCertResolver: z.string().optional(),
-		})
-		.superRefine((input, ctx) => {
-			if (input.https && !input.certificateType) {
-				ctx.addIssue({
-					code: z.ZodIssueCode.custom,
-					path: ["certificateType"],
-					message: t("domain.validation.required"),
-				});
-			}
-
-			if (input.certificateType === "custom" && !input.customCertResolver) {
-				ctx.addIssue({
-					code: z.ZodIssueCode.custom,
-					path: ["customCertResolver"],
-					message: t("domain.validation.required"),
-				});
-			}
-		});
-
-type PreviewDomainForm = z.infer<ReturnType<typeof createPreviewDomainSchema>>;
+type Domain = z.infer<typeof domain>;
 
 interface Props {
 	previewDeploymentId: string;
@@ -95,9 +56,6 @@ export const AddPreviewDomain = ({
 	domainId = "",
 	children,
 }: Props) => {
-	const t = useTranslations("applicationPreview");
-	const previewDomainSchema = useMemo(() => createPreviewDomainSchema(t), [t]);
-
 	const [isOpen, setIsOpen] = useState(false);
 	const utils = api.useUtils();
 	const { data, refetch } = api.domain.one.useQuery(
@@ -125,17 +83,21 @@ export const AddPreviewDomain = ({
 	const { mutateAsync: generateDomain, isPending: isLoadingGenerate } =
 		api.domain.generateDomain.useMutation();
 
-	const form = useForm<PreviewDomainForm>({
-		resolver: zodResolver(previewDomainSchema),
+	const { data: domainRestriction, isPending: restrictionPending } =
+		api.domain.restriction.useQuery(undefined, { enabled: isOpen });
+
+	const form = useForm<Domain>({
+		resolver: zodResolver(domain),
 	});
 
 	const host = form.watch("host");
-	const isTraefikMeDomain = host?.includes("traefik.me") || false;
+	const isTraefikMeDomain = host?.includes("sslip.io") || false;
 
 	useEffect(() => {
 		if (data) {
 			form.reset({
 				...data,
+				/* Convert null to undefined */
 				path: data?.path || undefined,
 				port: data?.port || undefined,
 				customCertResolver: data?.customCertResolver || undefined,
@@ -145,20 +107,37 @@ export const AddPreviewDomain = ({
 		if (!domainId) {
 			form.reset({});
 		}
-	}, [form, form.reset, data, isPending, domainId]);
+	}, [form, form.reset, data, isOpen]);
 
-	const onSubmit = async (formData: PreviewDomainForm) => {
+	useEffect(() => {
+		if (
+			isOpen &&
+			!domainId &&
+			domainRestriction?.requireHttps &&
+			!form.getFieldState("https").isDirty
+		) {
+			form.setValue("https", true);
+			form.setValue("certificateType", "letsencrypt");
+		}
+	}, [form, isOpen, domainId, domainRestriction]);
+
+	const dictionary = {
+		success: domainId ? "Domain Updated" : "Domain Created",
+		error: domainId ? "Error updating the domain" : "Error creating the domain",
+		submit: domainId ? "Update" : "Create",
+		dialogDescription: domainId
+			? "In this section you can edit a domain"
+			: "In this section you can add domains",
+	};
+
+	const onSubmit = async (data: Domain) => {
 		await mutateAsync({
 			domainId,
 			previewDeploymentId,
-			...formData,
+			...data,
 		})
 			.then(async () => {
-				toast.success(
-					domainId
-						? t("domain.toastUpdateSuccess")
-						: t("domain.toastCreateSuccess"),
-				);
+				toast.success(dictionary.success);
 				await utils.previewDeployment.all.invalidate({
 					applicationId: previewDeployment?.applicationId,
 				});
@@ -169,11 +148,7 @@ export const AddPreviewDomain = ({
 				setIsOpen(false);
 			})
 			.catch(() => {
-				toast.error(
-					domainId
-						? t("domain.toastUpdateError")
-						: t("domain.toastCreateError"),
-				);
+				toast.error(dictionary.error);
 			});
 	};
 	return (
@@ -183,12 +158,10 @@ export const AddPreviewDomain = ({
 			</DialogTrigger>
 			<DialogContent className="sm:max-w-2xl">
 				<DialogHeader>
-					<DialogTitle>{t("domain.dialogTitle")}</DialogTitle>
-					<DialogDescription>
-						{domainId
-							? t("domain.dialogEditDescription")
-							: t("domain.dialogCreateDescription")}
-					</DialogDescription>
+					<DialogTitle>
+						<DeployBoxText text={"Domain"} />
+					</DialogTitle>
+					<DialogDescription>{dictionary.dialogDescription}</DialogDescription>
 				</DialogHeader>
 				{isError && <AlertBlock type="error">{error?.message}</AlertBlock>}
 
@@ -207,54 +180,60 @@ export const AddPreviewDomain = ({
 										<FormItem>
 											{isTraefikMeDomain && (
 												<AlertBlock type="info">
-													{t.rich("shared.traefikMeNote", {
-														strong: (chunks) => <strong>{chunks}</strong>,
-													})}
+													<strong>Note:</strong> sslip.io is a public HTTP
+													service and does not support SSL/HTTPS. HTTPS and
+													certificate options will not have any effect.
 												</AlertBlock>
 											)}
-											<FormLabel>{t("domain.host")}</FormLabel>
+											<FormLabel>Host</FormLabel>
 											<div className="flex gap-2">
 												<FormControl>
-													<Input
-														placeholder={t("domain.hostPlaceholder")}
-														{...field}
-													/>
+													<Input placeholder="api.dokploy.com" {...field} />
 												</FormControl>
-												<TooltipProvider delayDuration={0}>
-													<Tooltip>
-														<TooltipTrigger asChild>
-															<Button
-																variant="secondary"
-																type="button"
-																isLoading={isLoadingGenerate}
-																onClick={() => {
-																	generateDomain({
-																		appName: previewDeployment?.appName || "",
-																		serverId:
-																			previewDeployment?.application
-																				?.serverId || "",
-																	})
-																		.then((domain) => {
-																			field.onChange(domain);
+												{!restrictionPending && !domainRestriction && (
+													<TooltipProvider delayDuration={0}>
+														<Tooltip>
+															<TooltipTrigger asChild>
+																<Button
+																	variant="secondary"
+																	type="button"
+																	isLoading={isLoadingGenerate}
+																	onClick={() => {
+																		generateDomain({
+																			appName: previewDeployment?.appName || "",
+																			serverId:
+																				previewDeployment?.application
+																					?.serverId || "",
 																		})
-																		.catch((err: Error) => {
-																			toast.error(err.message);
-																		});
-																}}
+																			.then((domain) => {
+																				field.onChange(domain);
+																			})
+																			.catch((err) => {
+																				toast.error(err.message);
+																			});
+																	}}
+																>
+																	<Dices className="size-4 text-muted-foreground" />
+																</Button>
+															</TooltipTrigger>
+															<TooltipContent
+																side="left"
+																sideOffset={5}
+																className="max-w-40"
 															>
-																<Dices className="size-4 text-muted-foreground" />
-															</Button>
-														</TooltipTrigger>
-														<TooltipContent
-															side="left"
-															sideOffset={5}
-															className="max-w-[10rem]"
-														>
-															<p>{t("domain.generateDomainTooltip")}</p>
-														</TooltipContent>
-													</Tooltip>
-												</TooltipProvider>
+																<p>Generate sslip.io domain</p>
+															</TooltipContent>
+														</Tooltip>
+													</TooltipProvider>
+												)}
 											</div>
+											{domainRestriction && (
+												<FormDescription>
+													Allowed: {domainRestriction.patterns.join(", ")}
+													{domainRestriction.requireHttps &&
+														" (HTTPS required)"}
+												</FormDescription>
+											)}
 
 											<FormMessage />
 										</FormItem>
@@ -267,7 +246,7 @@ export const AddPreviewDomain = ({
 									render={({ field }) => {
 										return (
 											<FormItem>
-												<FormLabel>{t("domain.path")}</FormLabel>
+												<FormLabel>Path</FormLabel>
 												<FormControl>
 													<Input placeholder={"/"} {...field} />
 												</FormControl>
@@ -283,7 +262,7 @@ export const AddPreviewDomain = ({
 									render={({ field }) => {
 										return (
 											<FormItem>
-												<FormLabel>{t("domain.containerPort")}</FormLabel>
+												<FormLabel>Container Port</FormLabel>
 												<FormControl>
 													<NumberInput placeholder={"3000"} {...field} />
 												</FormControl>
@@ -297,11 +276,11 @@ export const AddPreviewDomain = ({
 									control={form.control}
 									name="https"
 									render={({ field }) => (
-										<FormItem className="flex flex-row items-center justify-between p-3 mt-4 border rounded-lg shadow-sm">
+										<FormItem className="flex flex-row items-center justify-between p-3 mt-4 border rounded-lg shadow-xs">
 											<div className="space-y-0.5">
-												<FormLabel>{t("domain.https")}</FormLabel>
+												<FormLabel>HTTPS</FormLabel>
 												<FormDescription>
-													{t("domain.httpsDescription")}
+													Automatically provision SSL Certificate.
 												</FormDescription>
 												<FormMessage />
 											</div>
@@ -321,27 +300,25 @@ export const AddPreviewDomain = ({
 										name="certificateType"
 										render={({ field }) => (
 											<FormItem className="col-span-2">
-												<FormLabel>{t("domain.certificateProvider")}</FormLabel>
+												<FormLabel>
+													<DeployBoxText text={"Certificate Provider"} />
+												</FormLabel>
 												<Select
 													onValueChange={field.onChange}
 													defaultValue={field.value || ""}
 												>
 													<FormControl>
 														<SelectTrigger>
-															<SelectValue
-																placeholder={t(
-																	"domain.selectCertificateProvider",
-																)}
-															/>
+															<SelectValue placeholder="Select a certificate provider" />
 														</SelectTrigger>
 													</FormControl>
 
 													<SelectContent>
 														<SelectItem value="none">
-															{t("domain.certNone")}
+															<DeployBoxText text={"None"} />
 														</SelectItem>
 														<SelectItem value={"letsencrypt"}>
-															{t("domain.certLetsencrypt")}
+															Let's Encrypt
 														</SelectItem>
 													</SelectContent>
 												</Select>
@@ -356,7 +333,7 @@ export const AddPreviewDomain = ({
 
 					<DialogFooter>
 						<Button isLoading={isPending} form="hook-form" type="submit">
-							{domainId ? t("domain.submitUpdate") : t("domain.submitCreate")}
+							{dictionary.submit}
 						</Button>
 					</DialogFooter>
 				</Form>

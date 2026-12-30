@@ -1,9 +1,9 @@
-import { Loader2 } from "lucide-react";
-import dynamic from "next/dynamic";
+import { L as DeployBoxText } from "~/i18n/provider";
+import { Loader2, X } from "lucide-react";
 import type React from "react";
-import { useEffect, useState } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { Badge } from "~/components/ui/badge";
+import { Button } from "~/components/ui/button";
 import {
 	Dialog,
 	DialogContent,
@@ -12,7 +12,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
+} from "~/components/ui/dialog";
 import {
 	Select,
 	SelectContent,
@@ -21,18 +21,14 @@ import {
 	SelectLabel,
 	SelectTrigger,
 	SelectValue,
-} from "@/components/ui/select";
-import { api } from "@/utils/api";
+} from "~/components/ui/select";
+import { api } from "~/utils/api";
 import { badgeStateColor } from "../../application/logs/show";
 
-const Terminal = dynamic(
-	() =>
-		import("@/components/dashboard/docker/terminal/docker-terminal").then(
-			(e) => e.DockerTerminal,
-		),
-	{
-		ssr: false,
-	},
+const Terminal = lazy(() =>
+	import("~/components/dashboard/docker/terminal/docker-terminal").then(
+		(e) => ({ default: e.DockerTerminal }),
+	),
 );
 
 interface Props {
@@ -40,6 +36,7 @@ interface Props {
 	children?: React.ReactNode;
 	serverId?: string;
 	appType?: "stack" | "docker-compose";
+	serviceId?: string;
 }
 
 export const DockerTerminalModal = ({
@@ -47,20 +44,22 @@ export const DockerTerminalModal = ({
 	appName,
 	serverId,
 	appType,
+	serviceId,
 }: Props) => {
-	const { data, isPending } = api.docker.getContainersByAppNameMatch.useQuery(
-		{
-			appName,
-			appType,
-			serverId,
-		},
-		{
-			enabled: !!appName,
-		},
-	);
-
 	const [containerId, setContainerId] = useState<string | undefined>();
 	const [mainDialogOpen, setMainDialogOpen] = useState(false);
+	const { data, isPending, isFetching } =
+		api.docker.getContainersByAppNameMatch.useQuery(
+			{
+				appName,
+				appType,
+				serverId,
+			},
+			{
+				enabled: !!appName && mainDialogOpen,
+				staleTime: 0,
+			},
+		);
 	const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
 
 	const handleMainDialogOpenChange = (open: boolean) => {
@@ -94,16 +93,20 @@ export const DockerTerminalModal = ({
 				onEscapeKeyDown={(event) => event.preventDefault()}
 			>
 				<DialogHeader>
-					<DialogTitle>Docker Terminal</DialogTitle>
+					<DialogTitle>
+						<DeployBoxText text={"Terminal"} />
+					</DialogTitle>
 					<DialogDescription>
-						Easy way to access to docker container
+						Open a shell in one of this service's containers.
 					</DialogDescription>
 				</DialogHeader>
 				<Select onValueChange={setContainerId} value={containerId}>
 					<SelectTrigger>
 						{isPending ? (
 							<div className="flex flex-row gap-2 items-center justify-center text-sm text-muted-foreground">
-								<span>Loading...</span>
+								<span>
+									<DeployBoxText text={"Loading..."} />
+								</span>
 								<Loader2 className="animate-spin size-4" />
 							</div>
 						) : (
@@ -127,26 +130,34 @@ export const DockerTerminalModal = ({
 						</SelectGroup>
 					</SelectContent>
 				</Select>
-				<Terminal
-					serverId={serverId || ""}
-					id="terminal"
-					containerId={containerId || "select-a-container"}
-				/>
+				<Suspense>
+					<Terminal
+						serverId={serverId || ""}
+						id="terminal"
+						containerId={
+							isFetching ? undefined : containerId || "select-a-container"
+						}
+						serviceId={serviceId}
+					/>
+				</Suspense>
 				<Dialog open={confirmDialogOpen} onOpenChange={setConfirmDialogOpen}>
 					<DialogContent onEscapeKeyDown={(event) => event.preventDefault()}>
 						<DialogHeader>
 							<DialogTitle>
-								Are you sure you want to close the terminal?
+								<DeployBoxText text={"Close the terminal?"} />
 							</DialogTitle>
 							<DialogDescription>
-								By clicking the confirm button, the terminal will be closed.
+								The current shell session will end.
 							</DialogDescription>
 						</DialogHeader>
 						<DialogFooter>
-							<Button variant="outline" onClick={handleCancel}>
-								Cancel
+							<Button variant="secondary" onClick={handleCancel}>
+								<DeployBoxText text={"Cancel"} />
 							</Button>
-							<Button onClick={handleConfirm}>Confirm</Button>
+							<Button onClick={handleConfirm}>
+								<X />
+								<DeployBoxText text={"Close"} />
+							</Button>
 						</DialogFooter>
 					</DialogContent>
 				</Dialog>

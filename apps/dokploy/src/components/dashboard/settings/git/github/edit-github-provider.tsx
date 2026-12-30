@@ -1,21 +1,19 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
-import { PenBoxIcon } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { Pencil, PlugZap } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { GithubIcon } from "@/components/icons/data-tools-icons";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { Button } from "@/components/ui/button";
-import { CardContent } from "@/components/ui/card";
+import { Button } from "~/components/ui/button";
 import {
 	Dialog,
 	DialogContent,
+	DialogFooter,
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
+} from "~/components/ui/dialog";
 import {
 	Form,
 	FormControl,
@@ -23,9 +21,10 @@ import {
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { api } from "@/utils/api";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
+import { api } from "~/utils/api";
+import { FormError } from "../advanced-section";
 
 const Schema = z.object({
 	name: z.string().min(1, {
@@ -43,7 +42,6 @@ interface Props {
 }
 
 export const EditGithubProvider = ({ githubId }: Props) => {
-	const tToast = useTranslations("settingsExtraToasts");
 	const { data: github } = api.github.one.useQuery(
 		{
 			githubId,
@@ -54,7 +52,7 @@ export const EditGithubProvider = ({ githubId }: Props) => {
 	);
 	const utils = api.useUtils();
 	const [isOpen, setIsOpen] = useState(false);
-	const { mutateAsync, error, isError } = api.github.update.useMutation();
+	const { mutateAsync, error } = api.github.update.useMutation();
 	const { mutateAsync: testConnection, isPending } =
 		api.github.testConnection.useMutation();
 	const form = useForm<Schema>({
@@ -81,11 +79,11 @@ export const EditGithubProvider = ({ githubId }: Props) => {
 		})
 			.then(async () => {
 				await utils.gitProvider.getAll.invalidate();
-				toast.success(tToast("githubUpdated"));
+				toast.success("GitHub updated");
 				setIsOpen(false);
 			})
 			.catch(() => {
-				toast.error(tToast("githubUpdateError"));
+				toast.error("Error updating GitHub");
 			});
 	};
 
@@ -94,96 +92,97 @@ export const EditGithubProvider = ({ githubId }: Props) => {
 			<DialogTrigger asChild>
 				<Button
 					variant="ghost"
-					size="icon"
-					className="group hover:bg-blue-500/10 "
+					size="icon-sm"
+					className="text-muted-foreground"
+					aria-label="Edit"
 				>
-					<PenBoxIcon className="size-3.5  text-primary group-hover:text-blue-500" />
+					<Pencil className="size-3.5" />
 				</Button>
 			</DialogTrigger>
-			<DialogContent className="sm:max-w-2xl ">
+			<DialogContent className="sm:max-w-xl">
 				<DialogHeader>
-					<DialogTitle className="flex items-center gap-2">
-						Update Github <GithubIcon className="size-5" />
-					</DialogTitle>
+					<DialogTitle>Edit GitHub</DialogTitle>
 				</DialogHeader>
 
-				{isError && <AlertBlock type="error">{error?.message}</AlertBlock>}
 				<Form {...form}>
 					<form
-						id="hook-form-add-github"
+						id="hook-form-edit-github"
 						onSubmit={form.handleSubmit(onSubmit)}
-						className="grid w-full gap-1"
+						className="grid gap-4"
 					>
-						<CardContent className="p-0">
-							<div className="flex flex-col gap-4">
-								<FormField
-									control={form.control}
-									name="name"
-									render={({ field }) => (
-										<FormItem>
-											<FormLabel>Name</FormLabel>
-											<FormControl>
-												<Input
-													placeholder="Random Name eg(my-personal-account)"
-													{...field}
-												/>
-											</FormControl>
-											<FormMessage />
-										</FormItem>
-									)}
-								/>
-								<FormField
-									control={form.control}
-									name="appName"
-									render={({ field }) => (
-										<FormItem>
-											<FormLabel>App Name</FormLabel>
-											<FormControl>
-												<Input
-													placeholder="pp Name eg(my-personal)"
-													{...field}
-												/>
-											</FormControl>
-											<FormMessage />
-										</FormItem>
-									)}
-								/>
-
-								<div className="flex w-full justify-between gap-4 mt-4">
-									<Button
-										type="button"
-										variant={"secondary"}
-										isLoading={isPending}
-										onClick={async () => {
-											await testConnection({
-												githubId,
-											})
-												.then(async (message) => {
-													toast.info(
-														tToast("providerTestConnectionMessage", {
-															message,
-														}),
-													);
-												})
-												.catch((error: unknown) => {
-													const message =
-														error instanceof Error ? error.message : "";
-													toast.error(
-														tToast("providerTestConnectionError", { message }),
-													);
-												});
-										}}
-									>
-										Test Connection
-									</Button>
-									<Button type="submit" isLoading={form.formState.isSubmitting}>
-										Update
-									</Button>
-								</div>
-							</div>
-						</CardContent>
+						<div className="grid gap-4 sm:grid-cols-2">
+							<FormField
+								control={form.control}
+								name="name"
+								render={({ field }) => (
+									<FormItem>
+										<FormLabel>Name</FormLabel>
+										<FormControl>
+											<Input placeholder="my-github" {...field} />
+										</FormControl>
+										<FormMessage />
+									</FormItem>
+								)}
+							/>
+							<FormField
+								control={form.control}
+								name="appName"
+								render={({ field }) => (
+									<FormItem>
+										<FormLabel>App name</FormLabel>
+										<FormControl>
+											<Input placeholder="my-app" {...field} />
+										</FormControl>
+										<FormMessage />
+									</FormItem>
+								)}
+							/>
+						</div>
+						<p className="text-xs text-muted-foreground">
+							GitHub URL: {github?.githubUrl ?? "-"} (fixed when the app was
+							created)
+						</p>
+						<FormError message={error?.message} />
 					</form>
 				</Form>
+
+				<DialogFooter className="sm:justify-between">
+					<Button
+						type="button"
+						variant="secondary"
+						isLoading={isPending}
+						onClick={async () => {
+							await testConnection({
+								githubId,
+							})
+								.then(async (message) => {
+									toast.info(`Message: ${message}`);
+								})
+								.catch((error) => {
+									toast.error(`Error: ${error.message}`);
+								});
+						}}
+					>
+						<PlugZap />
+						Test connection
+					</Button>
+					<div className="flex gap-2">
+						<Button
+							variant="secondary"
+							type="button"
+							onClick={() => setIsOpen(false)}
+						>
+							<DeployBoxText text={"Cancel"} />
+						</Button>
+						<Button
+							type="submit"
+							form="hook-form-edit-github"
+							isLoading={form.formState.isSubmitting}
+						>
+							<DeployBoxText text={"Save"} />
+						</Button>
+					</div>
+				</DialogFooter>
 			</DialogContent>
 		</Dialog>
 	);

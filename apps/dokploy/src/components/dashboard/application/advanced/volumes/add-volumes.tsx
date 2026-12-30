@@ -1,14 +1,13 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
-import { PlusIcon } from "lucide-react";
+import { Plus } from "lucide-react";
 import type React from "react";
-import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { CodeEditor } from "@/components/shared/code-editor";
-import { Button } from "@/components/ui/button";
+import { CodeEditor } from "~/components/shared/code-editor";
+import { Button } from "~/components/ui/button";
 import {
 	Dialog,
 	DialogContent,
@@ -16,7 +15,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "@/components/ui/dialog";
+} from "~/components/ui/dialog";
 import {
 	Form,
 	FormControl,
@@ -24,81 +23,68 @@ import {
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { cn } from "@/lib/utils";
-import { api } from "@/utils/api";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
+import { cn } from "~/lib/utils";
+import { api } from "~/utils/api";
 
 interface Props {
 	serviceId: string;
 	serviceType:
 		| "application"
-		| "postgres"
-		| "redis"
-		| "mongo"
-		| "redis"
-		| "mysql"
+		| "compose"
+		| "libsql"
 		| "mariadb"
-		| "compose";
+		| "mongo"
+		| "mysql"
+		| "postgres"
+		| "redis";
 	refetch: () => void;
 	children?: React.ReactNode;
 }
+
+const mountSchema = z.object({
+	mountPath: z.string().min(1, "Mount path required"),
+});
+
+const mySchema = z.discriminatedUnion("type", [
+	z
+		.object({
+			type: z.literal("bind"),
+			hostPath: z.string().min(1, "Host path required"),
+		})
+		.merge(mountSchema),
+	z
+		.object({
+			type: z.literal("volume"),
+			volumeName: z
+				.string()
+				.min(1, "Volume name required")
+				.regex(
+					/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/,
+					"Invalid volume name. Use letters, numbers, '._-' and start with a letter/number.",
+				),
+		})
+		.merge(mountSchema),
+	z
+		.object({
+			type: z.literal("file"),
+			filePath: z.string().min(1, "File path required"),
+			content: z.string().optional(),
+		})
+		.merge(mountSchema),
+]);
+
+type AddMount = z.infer<typeof mySchema>;
 
 export const AddVolumes = ({
 	serviceId,
 	serviceType,
 	refetch,
-	children = <PlusIcon className="h-4 w-4" />,
+	children = "Add volume",
 }: Props) => {
-	const t = useTranslations("applicationAdvancedVolumes.add");
-	const tCommon = useTranslations("common");
 	const [isOpen, setIsOpen] = useState(false);
 	const { mutateAsync } = api.mounts.create.useMutation();
-
-	const mountSchema = useMemo(
-		() =>
-			z.object({
-				mountPath: z.string().min(1, t("validation.mountPath")),
-			}),
-		[t],
-	);
-
-	const mySchema = useMemo(
-		() =>
-			z.discriminatedUnion("type", [
-				z
-					.object({
-						type: z.literal("bind"),
-						hostPath: z.string().min(1, t("validation.hostPath")),
-					})
-					.merge(mountSchema),
-				z
-					.object({
-						type: z.literal("volume"),
-						volumeName: z
-							.string()
-							.min(1, t("validation.volumeName"))
-							.regex(
-								/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/,
-								t("validation.volumeNameInvalid"),
-							),
-					})
-					.merge(mountSchema),
-				z
-					.object({
-						type: z.literal("file"),
-						filePath: z.string().min(1, t("validation.filePath")),
-						content: z.string().optional(),
-					})
-					.merge(mountSchema),
-			]),
-		[t, mountSchema],
-	);
-
-	type AddMount = z.infer<typeof mySchema>;
-
 	const form = useForm<AddMount>({
 		defaultValues: {
 			type: serviceType === "compose" ? "file" : "bind",
@@ -123,11 +109,11 @@ export const AddVolumes = ({
 				serviceType,
 			})
 				.then(() => {
-					toast.success(t("toast.created"));
+					toast.success("Mount Created");
 					setIsOpen(false);
 				})
 				.catch(() => {
-					toast.error(t("toast.errorBind"));
+					toast.error("Error creating the Bind mount");
 				});
 		} else if (data.type === "volume") {
 			await mutateAsync({
@@ -138,11 +124,11 @@ export const AddVolumes = ({
 				serviceType,
 			})
 				.then(() => {
-					toast.success(t("toast.created"));
+					toast.success("Mount Created");
 					setIsOpen(false);
 				})
 				.catch(() => {
-					toast.error(t("toast.errorVolume"));
+					toast.error("Error creating the Volume mount");
 				});
 		} else if (data.type === "file") {
 			await mutateAsync({
@@ -154,244 +140,179 @@ export const AddVolumes = ({
 				serviceType,
 			})
 				.then(() => {
-					toast.success(t("toast.created"));
+					toast.success("Mount Created");
 					setIsOpen(false);
 				})
 				.catch(() => {
-					toast.error(t("toast.errorFile"));
+					toast.error("Error creating the File mount");
 				});
 		}
 
 		refetch();
 	};
 
+	const kinds = [
+		{ value: "bind", label: "Bind mount", hidden: serviceType === "compose" },
+		{ value: "volume", label: "Volume", hidden: serviceType === "compose" },
+		{ value: "file", label: "File" },
+	] as const;
+
 	return (
 		<Dialog open={isOpen} onOpenChange={setIsOpen}>
-			<DialogTrigger className="" asChild>
-				<Button>{children}</Button>
+			<DialogTrigger asChild>
+				<Button size="sm">
+					<Plus className="size-3.5" />
+					{children}
+				</Button>
 			</DialogTrigger>
-			<DialogContent className="sm:max-w-3xl">
+			<DialogContent className="sm:max-w-xl">
 				<DialogHeader>
-					<DialogTitle>{t("dialogTitle")}</DialogTitle>
+					<DialogTitle>Add mount</DialogTitle>
 				</DialogHeader>
-
 				<Form {...form}>
 					<form
 						id="hook-form-volume"
 						onSubmit={form.handleSubmit(onSubmit)}
-						className="grid w-full gap-8 "
+						className="grid w-full gap-4"
 					>
-						{type === "bind" && (
-							<AlertBlock>
-								<div className="space-y-2">
-									<p>{t("alertBind")}</p>
-									<p className="text-sm text-muted-foreground">
-										<strong>{t("clusterWarning")}</strong> {t("alertCluster")}
-									</p>
-								</div>
-							</AlertBlock>
+						{serviceType !== "compose" && (
+							<FormField
+								control={form.control}
+								name="type"
+								render={({ field }) => (
+									<div className="flex w-fit gap-1 rounded-lg border border-border p-1">
+										{kinds
+											.filter((kind) => !("hidden" in kind && kind.hidden))
+											.map((kind) => (
+												<button
+													key={kind.value}
+													type="button"
+													onClick={() => field.onChange(kind.value)}
+													className={cn(
+														"flex h-8 items-center rounded-md px-3 text-sm transition-colors",
+														field.value === kind.value
+															? "bg-foreground/10 font-medium text-foreground ring-1 ring-muted-foreground/30"
+															: "text-muted-foreground hover:bg-foreground/5",
+													)}
+												>
+													{kind.label}
+												</button>
+											))}
+									</div>
+								)}
+							/>
 						)}
-						<FormField
-							control={form.control}
-							defaultValue={form.control._defaultValues.type}
-							name="type"
-							render={({ field }) => (
-								<FormItem className="space-y-3">
-									<FormLabel className="text-muted-foreground">
-										{t("mountTypeLabel")}
-									</FormLabel>
-									<FormControl>
-										<RadioGroup
-											onValueChange={field.onChange}
-											defaultValue={field.value}
-											className="grid w-full grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4"
-										>
-											{serviceType !== "compose" && (
-												<FormItem className="flex items-center space-x-3 space-y-0">
-													<FormControl className="w-full">
-														<div>
-															<RadioGroupItem
-																value="bind"
-																id="bind"
-																className="peer sr-only"
-															/>
-															<Label
-																htmlFor="bind"
-																className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary cursor-pointer"
-															>
-																{t("bindMount")}
-															</Label>
-														</div>
-													</FormControl>
-												</FormItem>
-											)}
-
-											{serviceType !== "compose" && (
-												<FormItem className="flex items-center space-x-3 space-y-0">
-													<FormControl className="w-full">
-														<div>
-															<RadioGroupItem
-																value="volume"
-																id="volume"
-																className="peer sr-only"
-															/>
-															<Label
-																htmlFor="volume"
-																className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary cursor-pointer"
-															>
-																{t("volumeMount")}
-															</Label>
-														</div>
-													</FormControl>
-												</FormItem>
-											)}
-
-											<FormItem
-												className={cn(
-													serviceType === "compose" && "col-span-3",
-													"flex items-center space-x-3 space-y-0",
-												)}
-											>
-												<FormControl className="w-full">
-													<div>
-														<RadioGroupItem
-															value="file"
-															id="file"
-															className="peer sr-only"
-														/>
-														<Label
-															htmlFor="file"
-															className="flex flex-col items-center justify-between rounded-md border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary cursor-pointer"
-														>
-															{t("fileMount")}
-														</Label>
-													</div>
-												</FormControl>
-											</FormItem>
-										</RadioGroup>
-									</FormControl>
-									<FormMessage />
-								</FormItem>
-							)}
-						/>
-						<div className="flex flex-col gap-4">
-							<FormLabel className="text-lg font-semibold leading-none tracking-tight">
-								{t("fillFields")}
-							</FormLabel>
-							<div className="flex flex-col gap-2">
-								{type === "bind" && (
-									<FormField
-										control={form.control}
-										name="hostPath"
-										render={({ field }) => (
-											<FormItem>
-												<FormLabel>{t("hostPath")}</FormLabel>
-												<FormControl>
-													<Input
-														placeholder={t("placeholderHost")}
-														{...field}
-													/>
-												</FormControl>
-
-												<FormMessage />
-											</FormItem>
-										)}
-									/>
+						{type === "bind" && (
+							<FormField
+								control={form.control}
+								name="hostPath"
+								render={({ field }) => (
+									<FormItem>
+										<FormLabel>Host path</FormLabel>
+										<FormControl>
+											<Input placeholder="/opt/data" {...field} />
+										</FormControl>
+										<p className="text-xs text-yellow-600 dark:text-yellow-500">
+											Must exist on the host, and on every node when using a
+											cluster.
+										</p>
+										<FormMessage />
+									</FormItem>
 								)}
-								{type === "volume" && (
-									<FormField
-										control={form.control}
-										name="volumeName"
-										render={({ field }) => (
-											<FormItem>
-												<FormLabel>{t("volumeName")}</FormLabel>
-												<FormControl>
-													<Input
-														placeholder={t("placeholderVolume")}
-														{...field}
-														value={field.value || ""}
-													/>
-												</FormControl>
-												<FormMessage />
-											</FormItem>
-										)}
-									/>
+							/>
+						)}
+						{type === "volume" && (
+							<FormField
+								control={form.control}
+								name="volumeName"
+								render={({ field }) => (
+									<FormItem>
+										<FormLabel>Volume name</FormLabel>
+										<FormControl>
+											<Input
+												placeholder="my-data"
+												{...field}
+												value={field.value || ""}
+											/>
+										</FormControl>
+										<FormMessage />
+									</FormItem>
 								)}
-
-								{type === "file" && (
-									<>
-										<FormField
-											control={form.control}
-											name="content"
-											render={({ field }) => (
-												<FormItem className="max-w-full max-w-[45rem]">
-													<FormLabel>{t("content")}</FormLabel>
-													<FormControl>
-														<FormControl>
-															<CodeEditor
-																language="properties"
-																placeholder={`NODE_ENV=production
-PORT=3000
-`}
-																className="h-96 font-mono "
-																{...field}
-															/>
-														</FormControl>
-													</FormControl>
-													<FormMessage />
-												</FormItem>
-											)}
-										/>
-										<FormField
-											control={form.control}
-											name="filePath"
-											render={({ field }) => (
-												<FormItem>
-													<FormLabel>{t("filePath")}</FormLabel>
-													<FormControl>
-														<FormControl>
-															<Input
-																placeholder={t("filePathPlaceholder")}
-																{...field}
-															/>
-														</FormControl>
-													</FormControl>
-													<FormMessage />
-												</FormItem>
-											)}
-										/>
-									</>
+							/>
+						)}
+						{type === "file" && (
+							<>
+								<FormField
+									control={form.control}
+									name="filePath"
+									render={({ field }) => (
+										<FormItem>
+											<FormLabel>File name</FormLabel>
+											<FormControl>
+												<Input
+													placeholder="config.env"
+													{...field}
+													value={field.value || ""}
+												/>
+											</FormControl>
+											<FormMessage />
+										</FormItem>
+									)}
+								/>
+								<FormField
+									control={form.control}
+									name="content"
+									render={({ field }) => (
+										<FormItem>
+											<FormLabel>
+												<DeployBoxText text={"Content"} />
+											</FormLabel>
+											<FormControl>
+												<CodeEditor
+													language="properties"
+													placeholder={"NODE_ENV=production\nPORT=3000"}
+													wrapperClassName="h-64 font-mono"
+													{...field}
+												/>
+											</FormControl>
+											<FormMessage />
+										</FormItem>
+									)}
+								/>
+							</>
+						)}
+						{serviceType !== "compose" && (
+							<FormField
+								control={form.control}
+								name="mountPath"
+								render={({ field }) => (
+									<FormItem>
+										<FormLabel>Mount path</FormLabel>
+										<FormControl>
+											<Input placeholder="/app/data" {...field} />
+										</FormControl>
+										<FormMessage />
+									</FormItem>
 								)}
-								{serviceType !== "compose" && (
-									<FormField
-										control={form.control}
-										name="mountPath"
-										render={({ field }) => (
-											<FormItem>
-												<FormLabel>{t("mountPath")}</FormLabel>
-												<FormControl>
-													<Input
-														placeholder={t("placeholderMount")}
-														{...field}
-													/>
-												</FormControl>
-
-												<FormMessage />
-											</FormItem>
-										)}
-									/>
-								)}
-							</div>
-						</div>
+							/>
+						)}
 					</form>
 
 					<DialogFooter>
+						<Button
+							type="button"
+							variant="secondary"
+							onClick={() => setIsOpen(false)}
+						>
+							<DeployBoxText text={"Cancel"} />
+						</Button>
 						<Button
 							isLoading={form.formState.isSubmitting}
 							form="hook-form-volume"
 							type="submit"
 						>
-							{tCommon("create")}
+							<Plus />
+							Add mount
 						</Button>
 					</DialogFooter>
 				</Form>

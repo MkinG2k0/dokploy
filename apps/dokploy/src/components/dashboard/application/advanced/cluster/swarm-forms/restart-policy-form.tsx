@@ -1,28 +1,27 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
-import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { Button } from "@/components/ui/button";
+import { Button } from "~/components/ui/button";
 import {
 	Form,
 	FormControl,
-	FormDescription,
 	FormField,
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
 import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@/components/ui/select";
-import { api } from "@/utils/api";
+} from "~/components/ui/select";
+import { api } from "~/utils/api";
 
 export const restartPolicyFormSchema = z.object({
 	Condition: z.string().optional(),
@@ -33,11 +32,17 @@ export const restartPolicyFormSchema = z.object({
 
 interface RestartPolicyFormProps {
 	id: string;
-	type: "postgres" | "mariadb" | "mongo" | "mysql" | "redis" | "application";
+	type:
+		| "postgres"
+		| "mariadb"
+		| "mongo"
+		| "mysql"
+		| "redis"
+		| "application"
+		| "libsql";
 }
 
 export const RestartPolicyForm = ({ id, type }: RestartPolicyFormProps) => {
-	const t = useTranslations("applicationAdvancedSwarmForms");
 	const [isLoading, setIsLoading] = useState(false);
 
 	const queryMap = {
@@ -50,6 +55,7 @@ export const RestartPolicyForm = ({ id, type }: RestartPolicyFormProps) => {
 		application: () =>
 			api.application.one.useQuery({ applicationId: id }, { enabled: !!id }),
 		mongo: () => api.mongo.one.useQuery({ mongoId: id }, { enabled: !!id }),
+		libsql: () => api.libsql.one.useQuery({ libsqlId: id }, { enabled: !!id }),
 	};
 	const { data, refetch } = queryMap[type]
 		? queryMap[type]()
@@ -62,6 +68,7 @@ export const RestartPolicyForm = ({ id, type }: RestartPolicyFormProps) => {
 		mariadb: () => api.mariadb.update.useMutation(),
 		application: () => api.application.update.useMutation(),
 		mongo: () => api.mongo.update.useMutation(),
+		libsql: () => api.libsql.update.useMutation(),
 	};
 
 	const { mutateAsync } = mutationMap[type]
@@ -80,11 +87,14 @@ export const RestartPolicyForm = ({ id, type }: RestartPolicyFormProps) => {
 
 	useEffect(() => {
 		if (data?.restartPolicySwarm) {
+			const policy = data.restartPolicySwarm;
 			form.reset({
-				Condition: data.restartPolicySwarm.Condition,
-				Delay: data.restartPolicySwarm.Delay,
-				MaxAttempts: data.restartPolicySwarm.MaxAttempts,
-				Window: data.restartPolicySwarm.Window,
+				Condition: policy.Condition,
+				Delay:
+					typeof policy.Delay === "number" ? policy.Delay / 1e9 : undefined,
+				MaxAttempts: policy.MaxAttempts,
+				Window:
+					typeof policy.Window === "number" ? policy.Window / 1e9 : undefined,
 			});
 		}
 	}, [data, form]);
@@ -105,13 +115,26 @@ export const RestartPolicyForm = ({ id, type }: RestartPolicyFormProps) => {
 				mysqlId: id || "",
 				mariadbId: id || "",
 				mongoId: id || "",
-				restartPolicySwarm: hasAnyValue ? formData : null,
+				libsqlId: id || "",
+				restartPolicySwarm: hasAnyValue
+					? {
+							...formData,
+							Delay:
+								formData.Delay === undefined
+									? undefined
+									: Math.round(formData.Delay * 1e9),
+							Window:
+								formData.Window === undefined
+									? undefined
+									: Math.round(formData.Window * 1e9),
+						}
+					: null,
 			});
 
-			toast.success(t("restartPolicy.toastSuccess"));
+			toast.success("Restart policy updated");
 			refetch();
 		} catch {
-			toast.error(t("restartPolicy.toastError"));
+			toast.error("Couldn't update restart policy");
 		} finally {
 			setIsLoading(false);
 		}
@@ -119,90 +142,109 @@ export const RestartPolicyForm = ({ id, type }: RestartPolicyFormProps) => {
 
 	return (
 		<Form {...form}>
-			<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-				<FormField
-					control={form.control}
-					name="Condition"
-					render={({ field }) => (
-						<FormItem>
-							<FormLabel>{t("restartPolicy.condition")}</FormLabel>
-							<FormDescription>
-								{t("restartPolicy.conditionDesc")}
-							</FormDescription>
-							<Select onValueChange={field.onChange} value={field.value}>
+			<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+				<div className="grid gap-4 sm:grid-cols-2">
+					<FormField
+						control={form.control}
+						name="Condition"
+						render={({ field }) => (
+							<FormItem>
+								<FormLabel>Condition</FormLabel>
+								<Select onValueChange={field.onChange} value={field.value}>
+									<FormControl>
+										<SelectTrigger>
+											<SelectValue placeholder="Docker default" />
+										</SelectTrigger>
+									</FormControl>
+									<SelectContent>
+										<SelectItem value="none">
+											<DeployBoxText text={"None"} />
+										</SelectItem>
+										<SelectItem value="on-failure">On failure</SelectItem>
+										<SelectItem value="any">Any</SelectItem>
+									</SelectContent>
+								</Select>
+								<FormMessage />
+							</FormItem>
+						)}
+					/>
+
+					<FormField
+						control={form.control}
+						name="MaxAttempts"
+						render={({ field }) => (
+							<FormItem>
+								<FormLabel>Max attempts</FormLabel>
 								<FormControl>
-									<SelectTrigger>
-										<SelectValue
-											placeholder={t("restartPolicy.placeholderCondition")}
-										/>
-									</SelectTrigger>
+									<Input
+										type="number"
+										placeholder="3"
+										{...field}
+										value={field.value ?? ""}
+									/>
 								</FormControl>
-								<SelectContent>
-									<SelectItem value="none">
-										{t("restartPolicy.none")}
-									</SelectItem>
-									<SelectItem value="on-failure">
-										{t("restartPolicy.onFailure")}
-									</SelectItem>
-									<SelectItem value="any">{t("restartPolicy.any")}</SelectItem>
-								</SelectContent>
-							</Select>
-							<FormMessage />
-						</FormItem>
-					)}
-				/>
+								<FormMessage />
+							</FormItem>
+						)}
+					/>
 
-				<FormField
-					control={form.control}
-					name="Delay"
-					render={({ field }) => (
-						<FormItem>
-							<FormLabel>{t("restartPolicy.delay")}</FormLabel>
-							<FormDescription>{t("restartPolicy.delayDesc")}</FormDescription>
-							<FormControl>
-								<Input type="number" placeholder="10000000000" {...field} />
-							</FormControl>
-							<FormMessage />
-						</FormItem>
-					)}
-				/>
+					<FormField
+						control={form.control}
+						name="Delay"
+						render={({ field }) => (
+							<FormItem>
+								<FormLabel>Delay</FormLabel>
+								<div className="relative">
+									<FormControl>
+										<Input
+											type="number"
+											step="any"
+											placeholder="5"
+											className="pr-8"
+											{...field}
+											value={field.value ?? ""}
+										/>
+									</FormControl>
+									<span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground">
+										s
+									</span>
+								</div>
+								<FormMessage />
+							</FormItem>
+						)}
+					/>
 
-				<FormField
-					control={form.control}
-					name="MaxAttempts"
-					render={({ field }) => (
-						<FormItem>
-							<FormLabel>{t("restartPolicy.maxAttempts")}</FormLabel>
-							<FormDescription>
-								{t("restartPolicy.maxAttemptsDesc")}
-							</FormDescription>
-							<FormControl>
-								<Input type="number" placeholder="3" {...field} />
-							</FormControl>
-							<FormMessage />
-						</FormItem>
-					)}
-				/>
-
-				<FormField
-					control={form.control}
-					name="Window"
-					render={({ field }) => (
-						<FormItem>
-							<FormLabel>{t("restartPolicy.window")}</FormLabel>
-							<FormDescription>{t("restartPolicy.windowDesc")}</FormDescription>
-							<FormControl>
-								<Input type="number" placeholder="10000000000" {...field} />
-							</FormControl>
-							<FormMessage />
-						</FormItem>
-					)}
-				/>
+					<FormField
+						control={form.control}
+						name="Window"
+						render={({ field }) => (
+							<FormItem>
+								<FormLabel>Window</FormLabel>
+								<div className="relative">
+									<FormControl>
+										<Input
+											type="number"
+											step="any"
+											placeholder="120"
+											className="pr-8"
+											{...field}
+											value={field.value ?? ""}
+										/>
+									</FormControl>
+									<span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground">
+										s
+									</span>
+								</div>
+								<FormMessage />
+							</FormItem>
+						)}
+					/>
+				</div>
 
 				<div className="flex justify-end gap-2">
 					<Button
 						type="button"
-						variant="outline"
+						variant="ghost"
 						onClick={() => {
 							form.reset({
 								Condition: undefined,
@@ -212,10 +254,10 @@ export const RestartPolicyForm = ({ id, type }: RestartPolicyFormProps) => {
 							});
 						}}
 					>
-						{t("actions.clear")}
+						Clear
 					</Button>
 					<Button type="submit" isLoading={isLoading}>
-						{t("actions.saveRestartPolicy")}
+						<DeployBoxText text={"Save"} />
 					</Button>
 				</div>
 			</form>

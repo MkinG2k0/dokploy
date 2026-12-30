@@ -1,22 +1,23 @@
+import { L as DeployBoxText } from "~/i18n/provider";
+import { VALID_BRANCH_REGEX } from "@dokploy/server/utils/git-branch-validation";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { CheckIcon, ChevronsUpDown, HelpCircle, Plus, X } from "lucide-react";
-import Link from "next/link";
-import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { GitlabIcon } from "@/components/icons/data-tools-icons";
-import { AlertBlock } from "@/components/shared/alert-block";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { GitlabIcon } from "~/components/icons/data-tools-icons";
+import { AlertBlock } from "~/components/shared/alert-block";
+import { Badge } from "~/components/ui/badge";
+import { Button } from "~/components/ui/button";
 import {
 	Command,
 	CommandEmpty,
 	CommandGroup,
 	CommandInput,
 	CommandItem,
-} from "@/components/ui/command";
+	CommandList,
+} from "~/components/ui/command";
 import {
 	Form,
 	FormControl,
@@ -24,67 +25,56 @@ import {
 	FormItem,
 	FormLabel,
 	FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
 import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
-} from "@/components/ui/popover";
-import { ScrollArea } from "@/components/ui/scroll-area";
+} from "~/components/ui/popover";
 import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
+} from "~/components/ui/select";
+import { Switch } from "~/components/ui/switch";
 import {
 	Tooltip,
 	TooltipContent,
 	TooltipProvider,
 	TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
-import { api } from "@/utils/api";
+} from "~/components/ui/tooltip";
+import { cn } from "~/lib/utils";
+import { api } from "~/utils/api";
 
-const createGitlabProviderSchema = (
-	t: ReturnType<typeof useTranslations<"applicationGeneralForms">>,
-) =>
-	z.object({
-		buildPath: z.string().min(1, t("shared.pathRequired")).default("/"),
-		repository: z
-			.object({
-				repo: z.string().min(1, t("shared.repoRequired")),
-				owner: z.string().min(1, t("shared.ownerRequired")),
-				gitlabPathNamespace: z
-					.string()
-					.min(1, t("gitlab.validation.pathNamespaceRequired")),
-				id: z.number().nullable(),
-			})
-			.required(),
-		branch: z.string().min(1, t("shared.branchRequired")),
-		gitlabId: z.string().min(1, t("gitlab.validation.gitlabProviderRequired")),
-		watchPaths: z.array(z.string()).optional(),
-		enableSubmodules: z.boolean().default(false),
-	});
+const GitlabProviderSchema = z.object({
+	buildPath: z.string().min(1, "Path is required").default("/"),
+	repository: z
+		.object({
+			repo: z.string().min(1, "Repo is required"),
+			owner: z.string().min(1, "Owner is required"),
+			gitlabPathNamespace: z.string().min(1),
+			id: z.number().nullable(),
+		})
+		.required(),
+	branch: z
+		.string()
+		.min(1, "Branch is required")
+		.regex(VALID_BRANCH_REGEX, "Invalid branch name"),
+	gitlabId: z.string().min(1, "Gitlab Provider is required"),
+	watchPaths: z.array(z.string()).optional(),
+	enableSubmodules: z.boolean().default(false),
+});
 
-type GitlabProvider = z.infer<ReturnType<typeof createGitlabProviderSchema>>;
+type GitlabProvider = z.infer<typeof GitlabProviderSchema>;
 
 interface Props {
 	applicationId: string;
 }
 
 export const SaveGitlabProvider = ({ applicationId }: Props) => {
-	const t = useTranslations("applicationGeneralForms");
-	const tCommon = useTranslations("common");
-	const gitlabProviderSchema = useMemo(
-		() => createGitlabProviderSchema(t),
-		[t],
-	);
-	const gitlabWatchPathInputRef = useRef<HTMLInputElement>(null);
-
 	const { data: gitlabProviders } = api.gitlab.gitlabProviders.useQuery();
 	const { data, refetch } = api.application.one.useQuery({ applicationId });
 
@@ -104,7 +94,7 @@ export const SaveGitlabProvider = ({ applicationId }: Props) => {
 			branch: "",
 			enableSubmodules: false,
 		},
-		resolver: zodResolver(gitlabProviderSchema),
+		resolver: zodResolver(GitlabProviderSchema),
 	});
 
 	const repository = form.watch("repository");
@@ -181,11 +171,11 @@ export const SaveGitlabProvider = ({ applicationId }: Props) => {
 			enableSubmodules: data.enableSubmodules,
 		})
 			.then(async () => {
-				toast.success(t("shared.providerSaved"));
+				toast.success("Service Provider Saved");
 				await refetch();
 			})
 			.catch(() => {
-				toast.error(t("gitlab.toastError"));
+				toast.error("Error saving the gitlab provider");
 			});
 	};
 
@@ -203,9 +193,12 @@ export const SaveGitlabProvider = ({ applicationId }: Props) => {
 							name="gitlabId"
 							render={({ field }) => (
 								<FormItem className="md:col-span-2 flex flex-col">
-									<FormLabel>{t("gitlab.gitlabAccount")}</FormLabel>
+									<FormLabel>Gitlab Account</FormLabel>
 									<Select
 										onValueChange={(value) => {
+											if (!value) {
+												return;
+											}
 											field.onChange(value);
 											form.setValue("repository", {
 												owner: "",
@@ -215,14 +208,11 @@ export const SaveGitlabProvider = ({ applicationId }: Props) => {
 											});
 											form.setValue("branch", "");
 										}}
-										defaultValue={field.value}
 										value={field.value}
 									>
 										<FormControl>
 											<SelectTrigger>
-												<SelectValue
-													placeholder={t("gitlab.selectGitlabAccount")}
-												/>
+												<SelectValue placeholder="Select a Gitlab Account" />
 											</SelectTrigger>
 										</FormControl>
 										<SelectContent>
@@ -247,17 +237,19 @@ export const SaveGitlabProvider = ({ applicationId }: Props) => {
 							render={({ field }) => (
 								<FormItem className="md:col-span-2 flex flex-col">
 									<div className="flex items-center justify-between">
-										<FormLabel>{t("shared.repository")}</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Repository"} />
+										</FormLabel>
 										{field.value.gitlabPathNamespace && (
-											<Link
+											<a
 												href={`${gitlabUrl}/${field.value.gitlabPathNamespace}`}
 												target="_blank"
 												rel="noopener noreferrer"
 												className="flex items-center gap-1 text-sm text-muted-foreground hover:text-primary"
 											>
 												<GitlabIcon className="h-4 w-4" />
-												<span>{t("shared.viewRepository")}</span>
-											</Link>
+												<span>View Repository</span>
+											</a>
 										)}
 									</div>
 									<Popover>
@@ -266,47 +258,46 @@ export const SaveGitlabProvider = ({ applicationId }: Props) => {
 												<Button
 													variant="outline"
 													className={cn(
-														"w-full justify-between !bg-input",
+														"w-full justify-between",
 														!field.value && "text-muted-foreground",
 													)}
 												>
 													{!field.value.owner
-														? t("shared.selectRepository")
+														? "Select repository"
 														: isLoadingRepositories
-															? t("shared.loadingShort")
+															? "Loading...."
 															: (repositories?.find(
 																	(repo) => repo.name === field.value.repo,
-																)?.name ?? t("shared.selectRepository"))}
+																)?.name ?? field.value.repo)}
 
 													<ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
 												</Button>
 											</FormControl>
 										</PopoverTrigger>
-										<PopoverContent className="p-0" align="start">
+										<PopoverContent
+											className="w-[var(--radix-popover-trigger-width)] p-0"
+											align="start"
+										>
 											<Command>
 												<CommandInput
-													placeholder={t("shared.searchRepository")}
+													placeholder="Search repository..."
 													className="h-9"
 												/>
 												{!gitlabId ? (
 													<span className="py-6 text-center text-sm text-muted-foreground">
-														{t("shared.selectGitlabAccountFirst")}
+														<DeployBoxText
+															text={"Select a GitLab account first"}
+														/>
 													</span>
 												) : isLoadingRepositories ? (
 													<span className="py-6 text-center text-sm">
-														{t("shared.loadingRepos")}
+														<DeployBoxText text={"Loading Repositories...."} />
 													</span>
-												) : null}
-												<CommandEmpty>
-													{t("shared.noRepositoriesFound")}
-												</CommandEmpty>
-												<ScrollArea className="h-96">
+												) : (
+													<CommandEmpty>No repositories found.</CommandEmpty>
+												)}
+												<CommandList className="max-h-96">
 													<CommandGroup>
-														{repositories && repositories.length === 0 && (
-															<CommandEmpty>
-																{t("shared.noRepositoriesFound")}
-															</CommandEmpty>
-														)}
 														{repositories?.map((repo) => {
 															return (
 																<CommandItem
@@ -322,8 +313,10 @@ export const SaveGitlabProvider = ({ applicationId }: Props) => {
 																		form.setValue("branch", "");
 																	}}
 																>
-																	<span className="flex items-center gap-2">
-																		<span>{repo.name}</span>
+																	<span className="flex min-w-0 items-center gap-2">
+																		<span className="truncate">
+																			{repo.name}
+																		</span>
 																		<span className="text-muted-foreground text-xs">
 																			{repo.owner.username}
 																		</span>
@@ -341,13 +334,13 @@ export const SaveGitlabProvider = ({ applicationId }: Props) => {
 															);
 														})}
 													</CommandGroup>
-												</ScrollArea>
+												</CommandList>
 											</Command>
 										</PopoverContent>
 									</Popover>
 									{form.formState.errors.repository && (
 										<p className={cn("text-sm font-medium text-destructive")}>
-											{t("shared.repositoryRequired")}
+											<DeployBoxText text={"Repository is required"} />
 										</p>
 									)}
 								</FormItem>
@@ -358,49 +351,52 @@ export const SaveGitlabProvider = ({ applicationId }: Props) => {
 							name="branch"
 							render={({ field }) => (
 								<FormItem className="block w-full">
-									<FormLabel>{t("shared.branch")}</FormLabel>
+									<FormLabel>
+										<DeployBoxText text={"Branch"} />
+									</FormLabel>
 									<Popover>
 										<PopoverTrigger asChild>
 											<FormControl>
 												<Button
 													variant="outline"
 													className={cn(
-														" w-full justify-between !bg-input",
+														" w-full justify-between",
 														!field.value && "text-muted-foreground",
 													)}
 												>
 													{status === "pending" && fetchStatus === "fetching"
-														? t("shared.loadingShort")
+														? "Loading...."
 														: field.value
 															? branches?.find(
 																	(branch) => branch.name === field.value,
 																)?.name
-															: t("shared.selectBranch")}
+															: "Select branch"}
 													<ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
 												</Button>
 											</FormControl>
 										</PopoverTrigger>
-										<PopoverContent className="p-0" align="start">
+										<PopoverContent
+											className="w-[var(--radix-popover-trigger-width)] p-0"
+											align="start"
+										>
 											<Command>
 												<CommandInput
-													placeholder={t("shared.searchBranch")}
+													placeholder="Search branch..."
 													className="h-9"
 												/>
-												{status === "pending" && fetchStatus === "fetching" && (
+												{!repository?.owner ? (
 													<span className="py-6 text-center text-sm text-muted-foreground">
-														{t("shared.loadingBranches")}
+														<DeployBoxText text={"Select a repository"} />
 													</span>
-												)}
-												{!repository?.owner && (
+												) : status === "pending" &&
+													fetchStatus === "fetching" ? (
 													<span className="py-6 text-center text-sm text-muted-foreground">
-														{t("shared.selectRepositoryFirst")}
+														<DeployBoxText text={"Loading Branches...."} />
 													</span>
+												) : (
+													<CommandEmpty>No branch found.</CommandEmpty>
 												)}
-												<ScrollArea className="h-96">
-													<CommandEmpty>
-														{t("shared.noBranchFound")}
-													</CommandEmpty>
-
+												<CommandList className="max-h-96">
 													<CommandGroup>
 														{branches?.map((branch) => (
 															<CommandItem
@@ -410,7 +406,7 @@ export const SaveGitlabProvider = ({ applicationId }: Props) => {
 																	form.setValue("branch", branch.name);
 																}}
 															>
-																{branch.name}
+																<span className="truncate">{branch.name}</span>
 																<CheckIcon
 																	className={cn(
 																		"ml-auto h-4 w-4",
@@ -422,7 +418,7 @@ export const SaveGitlabProvider = ({ applicationId }: Props) => {
 															</CommandItem>
 														))}
 													</CommandGroup>
-												</ScrollArea>
+												</CommandList>
 											</Command>
 										</PopoverContent>
 
@@ -436,7 +432,7 @@ export const SaveGitlabProvider = ({ applicationId }: Props) => {
 							name="buildPath"
 							render={({ field }) => (
 								<FormItem>
-									<FormLabel>{t("shared.buildPath")}</FormLabel>
+									<FormLabel>Build Path</FormLabel>
 									<FormControl>
 										<Input placeholder="/" {...field} />
 									</FormControl>
@@ -458,8 +454,11 @@ export const SaveGitlabProvider = ({ applicationId }: Props) => {
 												</TooltipTrigger>
 												<TooltipContent>
 													<p>
-														Add paths to watch for changes. When files in these
-														paths change, a new deployment will be triggered.
+														<DeployBoxText
+															text={
+																"Add paths to watch for changes. When files in these paths change, a new deployment will be triggered."
+															}
+														/>
 													</p>
 												</TooltipContent>
 											</Tooltip>
@@ -473,22 +472,25 @@ export const SaveGitlabProvider = ({ applicationId }: Props) => {
 												className="flex items-center gap-1"
 											>
 												{path}
-												<X
-													className="size-3 cursor-pointer hover:text-destructive"
+												<button
+													type="button"
+													aria-label="Remove watch path"
+													className="inline-flex items-center focus-visible:ring-2"
 													onClick={() => {
 														const newPaths = [...(field.value || [])];
 														newPaths.splice(index, 1);
 														field.onChange(newPaths);
 													}}
-												/>
+												>
+													<X className="size-3 cursor-pointer hover:text-destructive" />
+												</button>
 											</Badge>
 										))}
 									</div>
 									<div className="flex gap-2">
 										<FormControl>
 											<Input
-												ref={gitlabWatchPathInputRef}
-												placeholder={t("shared.watchPathsPlaceholder")}
+												placeholder="Enter a path to watch (e.g., src/**, dist/*.js)"
 												onKeyDown={(e) => {
 													if (e.key === "Enter") {
 														e.preventDefault();
@@ -507,8 +509,9 @@ export const SaveGitlabProvider = ({ applicationId }: Props) => {
 											variant="outline"
 											size="icon"
 											onClick={() => {
-												const input = gitlabWatchPathInputRef.current;
-												if (!input) return;
+												const input = document.querySelector(
+													'input[placeholder*="Enter a path"]',
+												) as HTMLInputElement;
 												const path = input.value.trim();
 												if (path) {
 													field.onChange([...(field.value || []), path]);
@@ -527,16 +530,14 @@ export const SaveGitlabProvider = ({ applicationId }: Props) => {
 							control={form.control}
 							name="enableSubmodules"
 							render={({ field }) => (
-								<FormItem className="flex items-center space-x-2">
+								<FormItem className="flex flex-row items-center space-x-2 space-y-0">
 									<FormControl>
 										<Switch
 											checked={field.value}
 											onCheckedChange={field.onChange}
 										/>
 									</FormControl>
-									<FormLabel className="!mt-0">
-										{t("shared.enableSubmodules")}
-									</FormLabel>
+									<FormLabel>Enable Submodules</FormLabel>
 								</FormItem>
 							)}
 						/>
@@ -547,7 +548,7 @@ export const SaveGitlabProvider = ({ applicationId }: Props) => {
 							type="submit"
 							className="w-fit"
 						>
-							{tCommon("save")}
+							<DeployBoxText text={"Save"} />
 						</Button>
 					</div>
 				</form>
