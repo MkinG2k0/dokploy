@@ -26,11 +26,11 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter dokploy run typecheck
+      - run: pnpm --dir apps/dokploy run typecheck
         env:
           NODE_OPTIONS: --max-old-space-size=6144
-      - run: pnpm --filter dokploy exec vitest run --config __test__/deploybox/vitest.config.ts
-      - run: pnpm --filter dokploy run build
+      - run: pnpm --dir apps/dokploy exec vitest run --config __test__/deploybox/vitest.config.ts
+      - run: pnpm --dir apps/dokploy run build
   candidate-image:
     needs: verify
     if: github.event_name == 'workflow_dispatch' && inputs.publish_candidate && github.repository == 'MkinG2k0/dokploy'
