@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Plus } from "lucide-react";
 import type React from "react";
@@ -263,7 +264,9 @@ export const AddVolumes = ({
 									name="content"
 									render={({ field }) => (
 										<FormItem>
-											<FormLabel>Content</FormLabel>
+											<FormLabel>
+												<DeployBoxText text={"Content"} />
+											</FormLabel>
 											<FormControl>
 												<CodeEditor
 													language="properties"
@@ -301,7 +304,7 @@ export const AddVolumes = ({
 							variant="secondary"
 							onClick={() => setIsOpen(false)}
 						>
-							Cancel
+							<DeployBoxText text={"Cancel"} />
 						</Button>
 						<Button
 							isLoading={form.formState.isSubmitting}

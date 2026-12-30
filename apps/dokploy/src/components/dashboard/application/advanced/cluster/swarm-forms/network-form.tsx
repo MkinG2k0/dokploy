@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -192,7 +193,9 @@ export const NetworkForm = ({ id, type }: NetworkFormProps) => {
 										name={`networks.${index}.Target`}
 										render={({ field }) => (
 											<FormItem>
-												<FormLabel>Network</FormLabel>
+												<FormLabel>
+													<DeployBoxText text={"Network"} />
+												</FormLabel>
 												<FormControl>
 													<Input {...field} placeholder="my-network" />
 												</FormControl>
@@ -317,7 +320,7 @@ export const NetworkForm = ({ id, type }: NetworkFormProps) => {
 						Clear
 					</Button>
 					<Button type="submit" isLoading={isLoading}>
-						Save
+						<DeployBoxText text={"Save"} />
 					</Button>
 				</div>
 			</form>

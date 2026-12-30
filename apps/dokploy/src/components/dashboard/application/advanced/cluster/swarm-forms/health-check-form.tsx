@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { normalizeSwarmHealthCheck } from "@dokploy/server/utils/docker/health-check";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Plus, Trash2 } from "lucide-react";
@@ -182,7 +183,7 @@ export const HealthCheckForm = ({ id, type }: HealthCheckFormProps) => {
 							onClick={() => form.setValue("Test", [...testCommands, ""])}
 						>
 							<Plus />
-							Add argument
+							<DeployBoxText text={"Add argument"} />
 						</Button>
 					</div>
 					{testCommands.map((cmd: string, index: number) => (
@@ -277,7 +278,7 @@ export const HealthCheckForm = ({ id, type }: HealthCheckFormProps) => {
 						Clear
 					</Button>
 					<Button type="submit" isLoading={isLoading}>
-						Save
+						<DeployBoxText text={"Save"} />
 					</Button>
 				</div>
 			</form>

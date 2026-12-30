@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { format } from "date-fns";
 import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -80,7 +81,9 @@ export const AddGithubProviderForm = ({ onClose }: { onClose: () => void }) => {
 			<div className="rounded-lg border border-border divide-y divide-border">
 				<div className="flex items-center justify-between gap-4 px-4 py-2.5">
 					<div className="min-w-0">
-						<p className="text-sm font-medium">Organization</p>
+						<p className="text-sm font-medium">
+							<DeployBoxText text={"Organization"} />
+						</p>
 						<p className="text-xs text-muted-foreground">
 							Create the app on a GitHub organization
 						</p>
@@ -122,7 +125,7 @@ export const AddGithubProviderForm = ({ onClose }: { onClose: () => void }) => {
 
 			<DialogFooter>
 				<Button variant="secondary" type="button" onClick={onClose}>
-					Cancel
+					<DeployBoxText text={"Cancel"} />
 				</Button>
 				<Button
 					disabled={

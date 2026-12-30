@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -73,7 +74,9 @@ export const useNodeActions = (environmentId: string) => {
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>
-						<AlertDialogCancel>Cancel</AlertDialogCancel>
+						<AlertDialogCancel>
+							<DeployBoxText text={"Cancel"} />
+						</AlertDialogCancel>
 						<AlertDialogAction
 							variant={confirm?.action === "stop" ? "destructive" : "default"}
 							onClick={() =>

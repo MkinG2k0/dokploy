@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { FilePlus, Plus } from "lucide-react";
 import { useState } from "react";
 import { CodeEditor } from "~/components/shared/code-editor";
@@ -60,7 +61,9 @@ export const CreateFileDialog = ({
 					}}
 				>
 					<DialogHeader>
-						<DialogTitle>Create file</DialogTitle>
+						<DialogTitle>
+							<DeployBoxText text={"Create file"} />
+						</DialogTitle>
 						<DialogDescription>
 							{folderPath ? `New file in ${folderPath}/` : "New file in root"}
 						</DialogDescription>
@@ -76,7 +79,9 @@ export const CreateFileDialog = ({
 							/>
 						</div>
 						<div className="space-y-2">
-							<Label>Content</Label>
+							<Label>
+								<DeployBoxText text={"Content"} />
+							</Label>
 							<div className="h-[200px] rounded-md border">
 								<CodeEditor
 									value={content}
@@ -91,13 +96,13 @@ export const CreateFileDialog = ({
 					<DialogFooter>
 						<DialogClose asChild>
 							<Button variant="secondary" type="button">
-								Cancel
+								<DeployBoxText text={"Cancel"} />
 							</Button>
 						</DialogClose>
 						<DialogClose asChild>
 							<Button type="submit" disabled={!filename.trim()}>
 								<Plus />
-								Create
+								<DeployBoxText text={"Create"} />
 							</Button>
 						</DialogClose>
 					</DialogFooter>

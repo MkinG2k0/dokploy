@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import {
 	Box,
 	Clock,
@@ -98,11 +99,17 @@ export const ShowServerContainers = ({
 								<TableRow>
 									<Head icon={<Box className="size-4" />}>Name</Head>
 									<Head icon={<Cpu className="size-4" />}>CPU</Head>
-									<Head icon={<MemoryStick className="size-4" />}>Memory</Head>
+									<Head icon={<MemoryStick className="size-4" />}>
+										<DeployBoxText text={"Memory"} />
+									</Head>
 									<Head icon={<Network className="size-4" />}>Net</Head>
 									<Head icon={<ShieldCheck className="size-4" />}>Health</Head>
-									<Head icon={<Layers className="size-4" />}>Image</Head>
-									<Head icon={<Hourglass className="size-4" />}>Status</Head>
+									<Head icon={<Layers className="size-4" />}>
+										<DeployBoxText text={"Image"} />
+									</Head>
+									<Head icon={<Hourglass className="size-4" />}>
+										<DeployBoxText text={"Status"} />
+									</Head>
 									<Head icon={<Clock className="size-4" />}>Updated</Head>
 								</TableRow>
 							</TableHeader>

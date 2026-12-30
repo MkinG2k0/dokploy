@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import type { IUpdateData } from "@dokploy/server/index";
 import {
 	ArrowUpRight,
@@ -106,7 +107,7 @@ export const UpdateServer = ({
 										</span>
 									) : (
 										<span className="font-medium truncate group-data-[collapsible=icon]:hidden">
-											Check for updates
+											<DeployBoxText text={"Check for updates"} />
 										</span>
 									)}
 									{updateData && (
@@ -128,7 +129,9 @@ export const UpdateServer = ({
 			</DialogTrigger>
 			<DialogContent className="gap-0 p-0 sm:max-w-[520px]">
 				<DialogHeader className="gap-1.5 p-5 pb-4">
-					<DialogTitle>Web Server Update</DialogTitle>
+					<DialogTitle>
+						<DeployBoxText text={"Web Server Update"} />
+					</DialogTitle>
 					<DialogDescription>
 						Check for new Dokploy releases and update this server.
 					</DialogDescription>
@@ -137,7 +140,9 @@ export const UpdateServer = ({
 				<div className="flex flex-col gap-4 px-5 pb-5">
 					<div className="divide-y divide-border rounded-lg border border-border bg-card">
 						<div className="flex items-center justify-between gap-3 px-3.5 py-3">
-							<span className="app-label">Current</span>
+							<span className="app-label">
+								<DeployBoxText text={"Current"} />
+							</span>
 							<span className="flex items-center gap-2 text-sm font-medium">
 								{dokployVersion ?? "—"}
 								{(releaseTag === "canary" || releaseTag === "feature") && (
@@ -183,7 +188,7 @@ export const UpdateServer = ({
 								rel="noopener"
 								className="inline-flex items-center gap-0.5 text-foreground underline underline-offset-3 hover:text-foreground/80"
 							>
-								release notes
+								<DeployBoxText text={"release notes"} />
 								<ArrowUpRight className="size-3" />
 							</a>{" "}
 							for breaking changes before updating.
@@ -204,7 +209,7 @@ export const UpdateServer = ({
 					<ToggleAutoCheckUpdates disabled={isPending} />
 					<div className="flex items-center justify-end gap-2">
 						<Button variant="secondary" onClick={() => onOpenChange?.(false)}>
-							Cancel
+							<DeployBoxText text={"Cancel"} />
 						</Button>
 						{isUpdateAvailable ? (
 							<UpdateWebServer latestVersion={latestVersion} />

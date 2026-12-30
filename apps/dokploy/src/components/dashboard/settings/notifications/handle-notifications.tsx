@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import {
 	ChevronRight,
@@ -1654,7 +1655,9 @@ export const HandleNotifications = ({ notificationId }: Props) => {
 							name="projectIds"
 							render={({ field }) => (
 								<FormItem className="flex flex-col gap-2">
-									<span className="app-label">Projects</span>
+									<span className="app-label">
+										<DeployBoxText text={"Projects"} />
+									</span>
 									<ProjectScope value={field.value} onChange={field.onChange} />
 									<FormMessage />
 								</FormItem>
@@ -1682,7 +1685,7 @@ export const HandleNotifications = ({ notificationId }: Props) => {
 							type="button"
 							onClick={() => setVisible(false)}
 						>
-							Cancel
+							<DeployBoxText text={"Cancel"} />
 						</Button>
 						<Button
 							isLoading={form.formState.isSubmitting}

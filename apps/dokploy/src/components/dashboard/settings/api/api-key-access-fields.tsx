@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import {
 	type ApiKeyAccess,
 	apiKeyCapabilitiesSchema,
@@ -130,7 +131,9 @@ const RoleField = () => {
 			render={({ field }) => (
 				<FormItem>
 					<div className="flex min-h-7 items-center justify-between gap-4">
-						<FormLabel>Role</FormLabel>
+						<FormLabel>
+							<DeployBoxText text={"Role"} />
+						</FormLabel>
 						{canCreateRoles && (
 							<HandleCustomRole
 								onSuccess={async (role) => {

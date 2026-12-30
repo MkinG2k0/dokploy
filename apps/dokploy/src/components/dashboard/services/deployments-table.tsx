@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Link } from "@tanstack/react-router";
 import { formatDistanceToNow } from "date-fns";
 import type { RouterOutputs } from "~/utils/api";
@@ -43,9 +44,15 @@ export const DeploymentsTable = ({
 		<table className="w-full min-w-[760px] border-collapse text-sm">
 			<thead>
 				<tr className="text-left">
-					<th className={TH}>Service</th>
-					<th className={TH}>Deployment</th>
-					<th className={TH}>Status</th>
+					<th className={TH}>
+						<DeployBoxText text={"Service"} />
+					</th>
+					<th className={TH}>
+						<DeployBoxText text={"Deployment"} />
+					</th>
+					<th className={TH}>
+						<DeployBoxText text={"Status"} />
+					</th>
 					<th className={TH}>Duration</th>
 					<th className={`${TH} text-right`}>When</th>
 				</tr>

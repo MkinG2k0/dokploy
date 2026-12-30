@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { useId } from "react";
 import { Checkbox } from "~/components/ui/checkbox";
 import { Label } from "~/components/ui/label";
@@ -65,12 +66,18 @@ export const CapabilityFields = ({ value, onChange }: Props) => {
 	return (
 		<div className="flex flex-col gap-6">
 			<div className="flex flex-col gap-2">
-				<span className="text-sm font-medium">Resources</span>
+				<span className="text-sm font-medium">
+					<DeployBoxText text={"Resources"} />
+				</span>
 				<div className="overflow-hidden rounded-lg border">
 					<div className="grid grid-cols-[1fr_72px_72px] border-b bg-muted/40 px-4 py-2 text-xs text-muted-foreground">
 						<span />
-						<span className="text-center">Create</span>
-						<span className="text-center">Delete</span>
+						<span className="text-center">
+							<DeployBoxText text={"Create"} />
+						</span>
+						<span className="text-center">
+							<DeployBoxText text={"Delete"} />
+						</span>
 					</div>
 					{RESOURCE_CAPABILITIES.map((row) => (
 						<div

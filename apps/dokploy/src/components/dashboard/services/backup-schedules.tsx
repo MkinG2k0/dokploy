@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { formatDistanceToNow } from "date-fns";
 import { useState } from "react";
 import {
@@ -56,7 +57,11 @@ export const BackupSchedules = ({
 									<span className="font-mono text-xs text-muted-foreground">
 										{schedule.schedule}
 									</span>
-									{!schedule.enabled && <StatusPill>Paused</StatusPill>}
+									{!schedule.enabled && (
+										<StatusPill>
+											<DeployBoxText text={"Paused"} />
+										</StatusPill>
+									)}
 								</div>
 							</td>
 							<td className={cn(LIST_TD, "text-muted-foreground")}>
@@ -86,7 +91,9 @@ export const BackupSchedules = ({
 										})}
 									</div>
 								) : (
-									<span className="text-muted-foreground">Never</span>
+									<span className="text-muted-foreground">
+										<DeployBoxText text={"Never"} />
+									</span>
 								)}
 							</td>
 						</tr>

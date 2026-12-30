@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import type { ServiceType } from "@dokploy/server/db/schema";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { ArrowRightLeft } from "lucide-react";
@@ -222,7 +223,7 @@ export const TransferService = ({ id, type, serverId }: Props) => {
 					)}
 					<DialogFooter>
 						<Button variant="secondary" onClick={() => setIsOpen(false)}>
-							Cancel
+							<DeployBoxText text={"Cancel"} />
 						</Button>
 						{targets.length > 0 && (
 							<Button

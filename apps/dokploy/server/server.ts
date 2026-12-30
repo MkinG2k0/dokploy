@@ -1,3 +1,4 @@
+import { isDeployBoxBilling } from "@dokploy/server/billing/config";
 import "./env";
 import { AsyncLocalStorage } from "node:async_hooks";
 import fs from "node:fs";
@@ -83,6 +84,7 @@ const staticApiRoutes: Record<string, ApiRoute> = {
 	"/api/health": () => import("./routes/health"),
 	"/api/agent/metrics": () => import("./routes/agent/metrics"),
 	"/api/deploy/github": () => import("./routes/deploy/github"),
+	"/api/webhooks/tinkoff": () => import("./routes/deploybox/tinkoff"),
 	"/api/stripe/webhook": () => import("./routes/stripe/webhook"),
 	"/api/providers/github/setup": () =>
 		import("./routes/providers/github/setup"),
@@ -410,12 +412,16 @@ const main = async () => {
 	await initEnterpriseBackupCronJobs();
 	initAgentMetricsJob();
 	if (IS_CLOUD) {
+		const { initChargeSubscriptionsCronJobs } = await import(
+			"@dokploy/server/jobs/charge-subscriptions"
+		);
+		initChargeSubscriptionsCronJobs();
 		initOnboardingEmailJobs();
-		initInactiveAccountsJob();
+		if (!isDeployBoxBilling()) initInactiveAccountsJob();
 		const { initCloudServerCrons } = await import(
 			"@/server/utils/cloud-server-billing"
 		);
-		initCloudServerCrons();
+		if (!isDeployBoxBilling()) initCloudServerCrons();
 	}
 	if (!IS_CLOUD) {
 		console.log("Starting Deployment Worker");

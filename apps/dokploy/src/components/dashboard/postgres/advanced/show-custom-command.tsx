@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { getPostgresDataPath } from "@dokploy/server/utils/databases/mount-path";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Plus, Trash2 } from "lucide-react";
@@ -182,7 +183,9 @@ export const ShowCustomCommand = ({ id, type }: Props) => {
 									name="command"
 									render={({ field }) => (
 										<FormItem>
-											<FormLabel>Command</FormLabel>
+											<FormLabel>
+												<DeployBoxText text={"Command"} />
+											</FormLabel>
 											<FormControl>
 												<Input
 													placeholder={
@@ -210,7 +213,7 @@ export const ShowCustomCommand = ({ id, type }: Props) => {
 											onClick={() => append({ value: "" })}
 										>
 											<Plus className="size-3.5" />
-											Add
+											<DeployBoxText text={"Add"} />
 										</Button>
 									</div>
 
@@ -256,7 +259,7 @@ export const ShowCustomCommand = ({ id, type }: Props) => {
 										isLoading={form.formState.isSubmitting}
 										type="submit"
 									>
-										Save
+										<DeployBoxText text={"Save"} />
 									</Button>
 								</div>
 							</form>

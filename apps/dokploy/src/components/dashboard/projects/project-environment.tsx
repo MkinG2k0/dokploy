@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -188,10 +189,10 @@ PORT=3000
 											variant="secondary"
 											onClick={() => setIsOpen(false)}
 										>
-											Cancel
+											<DeployBoxText text={"Cancel"} />
 										</Button>
 										<Button isLoading={isPending} type="submit">
-											Save
+											<DeployBoxText text={"Save"} />
 										</Button>
 									</DialogFooter>
 								)}

@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import type {
 	TelemetryProviderType,
 	TelemetrySignal,
@@ -383,7 +384,9 @@ export const HandleTelemetryProvider = ({ telemetryProviderId }: Props) => {
 								name="providerType"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>Provider</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Provider"} />
+										</FormLabel>
 										<Select
 											value={field.value}
 											onValueChange={(value) => {
@@ -564,7 +567,7 @@ export const HandleTelemetryProvider = ({ telemetryProviderId }: Props) => {
 							variant="secondary"
 							onClick={() => setIsOpen(false)}
 						>
-							Cancel
+							<DeployBoxText text={"Cancel"} />
 						</Button>
 						<Button
 							type="submit"

@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Wand2 } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
@@ -86,7 +87,7 @@ export const PassphraseFields = ({
 					}}
 				>
 					<Wand2 className="size-3" />
-					Generate
+					<DeployBoxText text={"Generate"} />
 				</Button>
 			}
 		/>

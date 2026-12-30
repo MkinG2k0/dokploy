@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Loader2, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -73,7 +74,9 @@ export const DeleteServerModal = ({
 				onCloseAutoFocus={(e) => e.preventDefault()}
 			>
 				<DialogHeader>
-					<DialogTitle>Delete Server</DialogTitle>
+					<DialogTitle>
+						<DeployBoxText text={"Delete Server"} />
+					</DialogTitle>
 					<DialogDescription>
 						This will permanently delete "{serverName}" and all associated data.
 					</DialogDescription>
@@ -91,7 +94,8 @@ export const DeleteServerModal = ({
 				) : (
 					<div className="flex flex-col gap-3">
 						<AlertBlock type="warning">
-							This server has {services?.length} service
+							This server has {services?.length}{" "}
+							<DeployBoxText text={"service"} />
 							{services?.length === 1 ? "" : "s"} associated. Delete them before
 							removing the server.
 						</AlertBlock>
@@ -105,7 +109,7 @@ export const DeleteServerModal = ({
 
 				<DialogFooter>
 					<Button variant="secondary" onClick={() => setOpen(false)}>
-						Cancel
+						<DeployBoxText text={"Cancel"} />
 					</Button>
 					<Button
 						variant="destructive"
@@ -113,7 +117,7 @@ export const DeleteServerModal = ({
 						onClick={handleDeleteServer}
 					>
 						<Trash2 />
-						Delete Server
+						<DeployBoxText text={"Delete Server"} />
 					</Button>
 				</DialogFooter>
 			</DialogContent>

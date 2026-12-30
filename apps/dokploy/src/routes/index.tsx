@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -298,7 +299,9 @@ function Home() {
 						name="email"
 						render={({ field }) => (
 							<FormItem>
-								<FormLabel>Email</FormLabel>
+								<FormLabel>
+									<DeployBoxText text={"Email"} />
+								</FormLabel>
 								<FormControl>
 									<Input
 										placeholder="you@example.com"
@@ -315,7 +318,9 @@ function Home() {
 						name="password"
 						render={({ field }) => (
 							<FormItem>
-								<FormLabel>Password</FormLabel>
+								<FormLabel>
+									<DeployBoxText text={"Password"} />
+								</FormLabel>
 								<FormControl>
 									<Input
 										type="password"
@@ -524,7 +529,7 @@ function Home() {
 							type="submit"
 							isLoading={isTwoFactorLoading}
 						>
-							Verify
+							<DeployBoxText text={"Verify"} />
 						</Button>
 						<button
 							type="button"
@@ -573,10 +578,10 @@ function Home() {
 											setBackupCode("");
 										}}
 									>
-										Cancel
+										<DeployBoxText text={"Cancel"} />
 									</Button>
 									<Button type="submit" isLoading={isBackupCodeLoading}>
-										Verify
+										<DeployBoxText text={"Verify"} />
 									</Button>
 								</div>
 							</form>

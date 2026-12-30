@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Link } from "@tanstack/react-router";
 import {
 	ClipboardList,
@@ -126,7 +127,9 @@ export const ShowBackups = ({
 	return (
 		<Card>
 			<CardHeader className="flex flex-row items-center justify-between gap-4">
-				<CardTitle>Backups</CardTitle>
+				<CardTitle>
+					<DeployBoxText text={"Backups"} />
+				</CardTitle>
 				{!!postgres?.backups?.length && actions}
 			</CardHeader>
 			<CardContent>
@@ -181,7 +184,13 @@ export const ShowBackups = ({
 										</span>
 									}
 									meta={<span className="font-mono">{meta.join(" · ")}</span>}
-									status={!backup.enabled && <StatusPill>Paused</StatusPill>}
+									status={
+										!backup.enabled && (
+											<StatusPill>
+												<DeployBoxText text={"Paused"} />
+											</StatusPill>
+										)
+									}
 									actions={
 										<>
 											<ShowDeploymentsModal

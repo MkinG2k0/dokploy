@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { ChevronRight, Database, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -460,7 +461,9 @@ export const AddDatabase = ({
 								name="appName"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>Service name</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Service name"} />
+										</FormLabel>
 										<FormControl>
 											<Input
 												placeholder="my-app"
@@ -481,7 +484,9 @@ export const AddDatabase = ({
 									name="serverId"
 									render={({ field }) => (
 										<FormItem>
-											<FormLabel>Server</FormLabel>
+											<FormLabel>
+												<DeployBoxText text={"Server"} />
+											</FormLabel>
 											<Select
 												onValueChange={field.onChange}
 												defaultValue={
@@ -530,7 +535,9 @@ export const AddDatabase = ({
 													<SelectValue placeholder="Primary" />
 												</SelectTrigger>
 												<SelectContent>
-													<SelectItem value="primary">Primary</SelectItem>
+													<SelectItem value="primary">
+														<DeployBoxText text={"Primary"} />
+													</SelectItem>
 													<SelectItem value="replica">Replica</SelectItem>
 												</SelectContent>
 											</Select>
@@ -575,7 +582,9 @@ export const AddDatabase = ({
 										name="databaseUser"
 										render={({ field }) => (
 											<FormItem>
-												<FormLabel>User</FormLabel>
+												<FormLabel>
+													<DeployBoxText text={"User"} />
+												</FormLabel>
 												<FormControl>
 													<Input
 														placeholder={databasesUserDefaultPlaceholder[type]}
@@ -596,7 +605,9 @@ export const AddDatabase = ({
 										name="databaseName"
 										render={({ field }) => (
 											<FormItem>
-												<FormLabel>Database</FormLabel>
+												<FormLabel>
+													<DeployBoxText text={"Database"} />
+												</FormLabel>
 												<FormControl>
 													<Input placeholder={type} {...field} />
 												</FormControl>
@@ -610,7 +621,9 @@ export const AddDatabase = ({
 									name="databasePassword"
 									render={({ field }) => (
 										<FormItem>
-											<FormLabel>Password</FormLabel>
+											<FormLabel>
+												<DeployBoxText text={"Password"} />
+											</FormLabel>
 											<FormControl>
 												<Input
 													type="password"
@@ -630,7 +643,9 @@ export const AddDatabase = ({
 										name="databaseRootPassword"
 										render={({ field }) => (
 											<FormItem>
-												<FormLabel>Root password</FormLabel>
+												<FormLabel>
+													<DeployBoxText text={"Root password"} />
+												</FormLabel>
 												<FormControl>
 													<Input
 														type="password"
@@ -715,7 +730,7 @@ export const AddDatabase = ({
 							type="submit"
 						>
 							<Plus />
-							Create
+							<DeployBoxText text={"Create"} />
 						</Button>
 					</DialogFooter>
 				</Form>

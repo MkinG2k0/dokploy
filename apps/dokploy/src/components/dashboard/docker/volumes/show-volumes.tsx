@@ -1,5 +1,6 @@
 "use client";
 
+import { L as DeployBoxText } from "~/i18n/provider";
 import {
 	type ColumnDef,
 	flexRender,
@@ -127,7 +128,9 @@ const ShowVolumeConfig = ({
 					<AlertBlock type="error">{error.message}</AlertBlock>
 				) : isLoading ? (
 					<div className="flex flex-row gap-2 items-center justify-center py-10 text-sm text-muted-foreground">
-						<span>Loading...</span>
+						<span>
+							<DeployBoxText text={"Loading..."} />
+						</span>
 						<Loader2 className="animate-spin size-4" />
 					</div>
 				) : (
@@ -366,8 +369,8 @@ export const ShowVolumes = ({ serverId }: Props) => {
 					{table.getPageCount() > 1 && (
 						<div className="flex items-center justify-end gap-4">
 							<span className="text-sm text-muted-foreground">
-								Page {table.getState().pagination.pageIndex + 1} of{" "}
-								{table.getPageCount()}
+								Page {table.getState().pagination.pageIndex + 1}{" "}
+								<DeployBoxText text={"of"} /> {table.getPageCount()}
 							</span>
 							<div className="flex gap-2">
 								<Button
@@ -377,7 +380,7 @@ export const ShowVolumes = ({ serverId }: Props) => {
 									disabled={!table.getCanPreviousPage()}
 								>
 									<ChevronLeft />
-									Previous
+									<DeployBoxText text={"Previous"} />
 								</Button>
 								<Button
 									variant="outline"

@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import copy from "copy-to-clipboard";
 import { Clipboard, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -31,7 +32,9 @@ export const ShowSecurity = ({ applicationId }: Props) => {
 	return (
 		<Card>
 			<CardHeader className="flex flex-row items-center justify-between gap-4">
-				<CardTitle>Security</CardTitle>
+				<CardTitle>
+					<DeployBoxText text={"Security"} />
+				</CardTitle>
 				{!!data?.security.length && addButton}
 			</CardHeader>
 			<CardContent className="flex flex-col gap-3">

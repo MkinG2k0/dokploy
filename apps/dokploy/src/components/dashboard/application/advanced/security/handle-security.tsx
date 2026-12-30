@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Pencil, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -137,7 +138,9 @@ export const HandleSecurity = ({
 								name="username"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>Username</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Username"} />
+										</FormLabel>
 										<FormControl>
 											<Input placeholder="admin" {...field} />
 										</FormControl>
@@ -151,7 +154,9 @@ export const HandleSecurity = ({
 								name="password"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>Password</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Password"} />
+										</FormLabel>
 										<FormControl>
 											<Input
 												placeholder="************"
@@ -180,7 +185,7 @@ export const HandleSecurity = ({
 							type="button"
 							onClick={() => setIsOpen(false)}
 						>
-							Cancel
+							<DeployBoxText text={"Cancel"} />
 						</Button>
 						<Button
 							isLoading={isPending}

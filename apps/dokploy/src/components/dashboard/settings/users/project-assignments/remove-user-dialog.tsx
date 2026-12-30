@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Loader2, Search } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
@@ -146,7 +147,7 @@ export const RemoveUserDialog = ({
 				{!canSeeAllProjects ? null : isPending ? (
 					<div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
 						<Loader2 className="size-4 animate-spin" />
-						Loading...
+						<DeployBoxText text={"Loading..."} />
 					</div>
 				) : (
 					hasAssignedItems && (
@@ -202,7 +203,7 @@ export const RemoveUserDialog = ({
 							onClose?.();
 						}}
 					>
-						Cancel
+						<DeployBoxText text={"Cancel"} />
 					</Button>
 					<Button
 						variant="destructive"

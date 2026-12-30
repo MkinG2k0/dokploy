@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Loader2, Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -73,7 +74,9 @@ export const EditPatchDialog = ({
 			</DialogTrigger>
 			<DialogContent className="sm:max-w-4xl max-h-[85vh] flex flex-col p-0">
 				<DialogHeader className="px-6 pt-6 pb-4">
-					<DialogTitle>Edit patch</DialogTitle>
+					<DialogTitle>
+						<DeployBoxText text={"Edit patch"} />
+					</DialogTitle>
 					<DialogDescription>
 						{patch ? `Editing: ${patch.filePath}` : "Loading patch..."}
 					</DialogDescription>
@@ -95,10 +98,12 @@ export const EditPatchDialog = ({
 				)}
 				<DialogFooter className="px-6 pb-6">
 					<DialogClose asChild>
-						<Button variant="secondary">Cancel</Button>
+						<Button variant="secondary">
+							<DeployBoxText text={"Cancel"} />
+						</Button>
 					</DialogClose>
 					<Button onClick={handleSave} isLoading={updatePatch.isPending}>
-						Save
+						<DeployBoxText text={"Save"} />
 					</Button>
 				</DialogFooter>
 			</DialogContent>

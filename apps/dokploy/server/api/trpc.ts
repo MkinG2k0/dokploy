@@ -1,3 +1,4 @@
+import { isDeployBoxBilling } from "@dokploy/server/billing/config";
 /**
  * YOU PROBABLY DON'T NEED TO EDIT THIS FILE, UNLESS:
  * 1. You want to modify request context (see Part 1).
@@ -361,7 +362,12 @@ const restrictedApiKeyProcedure = delegatedAccessProcedure.use(
 	},
 );
 
-const ROUTERS_WITHOUT_PLAN = ["stripe.", "cloudServer.", "sensitiveAction."];
+const ROUTERS_WITHOUT_PLAN = [
+	"deployboxBilling.",
+	"stripe.",
+	"cloudServer.",
+	"sensitiveAction.",
+];
 
 const PATHS_WITHOUT_PLAN = new Set([
 	"user.get",
@@ -421,6 +427,15 @@ const signInRequirementProcedure = restrictedApiKeyProcedure.use(
 
 const planProcedure = signInRequirementProcedure.use(
 	async ({ ctx, path, type, next }) => {
+		if (
+			isDeployBoxBilling() &&
+			type === "mutation" &&
+			(path.startsWith("stripe.") || path.startsWith("cloudServer."))
+		)
+			throw new TRPCError({
+				code: "FORBIDDEN",
+				message: "Stripe billing is disabled on DeployBox",
+			});
 		if (
 			!IS_CLOUD ||
 			!ctx.user?.ownerId ||

@@ -1,5 +1,6 @@
 "use client";
 
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Loader2, Unlink } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -112,7 +113,7 @@ export function LinkingAccount() {
 			{accountsLoading ? (
 				<div className="flex items-center gap-2 px-4 py-3 text-sm text-muted-foreground">
 					<Loader2 className="size-3.5 animate-spin" />
-					Loading…
+					<DeployBoxText text={"Loading…"} />
 				</div>
 			) : (
 				socialAccounts.map((acc) => (

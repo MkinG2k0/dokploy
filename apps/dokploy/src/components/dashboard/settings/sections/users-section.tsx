@@ -1,3 +1,5 @@
+import { DeployBoxAdmin } from "~/components/dashboard/settings/users/deploybox-admin";
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Link, useParams } from "@tanstack/react-router";
 import copy from "copy-to-clipboard";
 import { format, formatDistanceToNowStrict } from "date-fns";
@@ -95,7 +97,12 @@ export function UsersSection() {
 				))}
 			</nav>
 			<div key={active}>
-				{active === "members" && <MembersTable />}
+				{active === "members" && (
+					<>
+						<MembersTable />
+						<DeployBoxAdmin />
+					</>
+				)}
 				{active === "invitations" && <InvitationsTable />}
 				{active === "access" && <ShowProjectAssignments />}
 				{active === "roles" && <ManageCustomRoles />}
@@ -457,7 +464,7 @@ function InvitationsTable() {
 												className="cursor-pointer text-destructive focus:text-destructive"
 												onSelect={() => remove(invitation.id)}
 											>
-												Remove
+												<DeployBoxText text={"Remove"} />
 											</DropdownMenuItem>
 										</DropdownMenuContent>
 									</DropdownMenu>

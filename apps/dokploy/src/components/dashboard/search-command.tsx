@@ -1,5 +1,6 @@
 "use client";
 
+import { L as DeployBoxText } from "~/i18n/provider";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import {
 	Boxes,
@@ -211,7 +212,7 @@ export const SearchCommand = () => {
 				<CommandGroup heading="Go to">
 					<CommandItem onSelect={() => go(() => navigate({ to: "/projects" }))}>
 						<FolderIcon className="size-4 shrink-0 text-muted-foreground" />
-						Projects
+						<DeployBoxText text={"Projects"} />
 					</CommandItem>
 					{(permissions?.service.read ||
 						permissions?.domain.read ||
@@ -222,7 +223,7 @@ export const SearchCommand = () => {
 							onSelect={() => go(() => navigate({ to: "/services" }))}
 						>
 							<Boxes className="size-4 shrink-0 text-muted-foreground" />
-							Services
+							<DeployBoxText text={"Services"} />
 						</CommandItem>
 					)}
 					{permissions?.deployment.read && (
@@ -237,7 +238,7 @@ export const SearchCommand = () => {
 							}
 						>
 							<RocketIcon className="size-4 shrink-0 text-muted-foreground" />
-							Deployments
+							<DeployBoxText text={"Deployments"} />
 						</CommandItem>
 					)}
 					{(permissions?.docker.read ||
@@ -248,7 +249,7 @@ export const SearchCommand = () => {
 							onSelect={() => go(() => navigate({ to: "/infrastructure" }))}
 						>
 							<ServerIcon className="size-4 shrink-0 text-muted-foreground" />
-							Infrastructure
+							<DeployBoxText text={"Infrastructure"} />
 						</CommandItem>
 					)}
 					<CommandItem
@@ -262,7 +263,7 @@ export const SearchCommand = () => {
 						}
 					>
 						<SettingsIcon className="size-4 shrink-0 text-muted-foreground" />
-						Settings
+						<DeployBoxText text={"Settings"} />
 					</CommandItem>
 				</CommandGroup>
 			</CommandList>

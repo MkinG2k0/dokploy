@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Trash2, Waypoints } from "lucide-react";
 import { toast } from "sonner";
 import { DialogAction } from "~/components/shared/dialog-action";
@@ -31,7 +32,9 @@ export const ShowRedirects = ({ applicationId }: Props) => {
 	return (
 		<Card>
 			<CardHeader className="flex flex-row items-center justify-between gap-4">
-				<CardTitle>Redirects</CardTitle>
+				<CardTitle>
+					<DeployBoxText text={"Redirects"} />
+				</CardTitle>
 				{!!data?.redirects.length && addButton}
 			</CardHeader>
 			<CardContent className="flex flex-col gap-3">

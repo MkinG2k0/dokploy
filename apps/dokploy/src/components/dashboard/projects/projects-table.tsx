@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Link } from "@tanstack/react-router";
 import { DateTooltip } from "~/components/shared/date-tooltip";
 import { TagBadge } from "~/components/shared/tag-badge";
@@ -17,12 +18,22 @@ export const ProjectsTable = ({ rows }: Props) => (
 		<table className="w-full min-w-[760px] border-collapse text-sm">
 			<thead>
 				<tr className="text-left">
-					<th className={TH}>Project</th>
-					<th className={TH}>Services</th>
-					<th className={TH}>Environments</th>
-					<th className={`${TH} text-right`}>Created</th>
 					<th className={TH}>
-						<span className="sr-only">Actions</span>
+						<DeployBoxText text={"Project"} />
+					</th>
+					<th className={TH}>
+						<DeployBoxText text={"Services"} />
+					</th>
+					<th className={TH}>
+						<DeployBoxText text={"Environments"} />
+					</th>
+					<th className={`${TH} text-right`}>
+						<DeployBoxText text={"Created"} />
+					</th>
+					<th className={TH}>
+						<span className="sr-only">
+							<DeployBoxText text={"Actions"} />
+						</span>
 					</th>
 				</tr>
 			</thead>

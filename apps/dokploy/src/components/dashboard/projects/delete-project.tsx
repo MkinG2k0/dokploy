@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -37,7 +38,7 @@ export const DeleteProject = ({ projectId, hasServices }: Props) => {
 					className="cursor-pointer gap-3 text-destructive focus:text-destructive"
 					onSelect={(e) => e.preventDefault()}
 				>
-					Delete
+					<DeployBoxText text={"Delete"} />
 				</DropdownMenuItem>
 			</AlertDialogTrigger>
 			<AlertDialogContent>
@@ -50,14 +51,16 @@ export const DeleteProject = ({ projectId, hasServices }: Props) => {
 						</div>
 					) : (
 						<AlertDialogDescription>
-							This action cannot be undone.
+							<DeployBoxText text={"This action cannot be undone."} />
 						</AlertDialogDescription>
 					)}
 				</AlertDialogHeader>
 				<AlertDialogFooter>
-					<AlertDialogCancel>Cancel</AlertDialogCancel>
+					<AlertDialogCancel>
+						<DeployBoxText text={"Cancel"} />
+					</AlertDialogCancel>
 					<AlertDialogAction disabled={hasServices} onClick={onDelete}>
-						Delete
+						<DeployBoxText text={"Delete"} />
 					</AlertDialogAction>
 				</AlertDialogFooter>
 			</AlertDialogContent>

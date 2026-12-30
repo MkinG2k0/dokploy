@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Download, Pencil, Plus } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
@@ -203,7 +204,9 @@ export const HandleSSHKeys = ({ sshKeyId, trigger, onCreated }: Props) => {
 								name="description"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>Description</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Description"} />
+										</FormLabel>
 										<FormControl>
 											<Input placeholder="Hetzner VPS" {...field} />
 										</FormControl>
@@ -221,7 +224,7 @@ export const HandleSSHKeys = ({ sshKeyId, trigger, onCreated }: Props) => {
 										<FormLabel>Private key</FormLabel>
 										{!sshKeyId && (
 											<div className="flex items-center gap-1 text-xs text-muted-foreground">
-												Generate
+												<DeployBoxText text={"Generate"} />
 												{(["rsa", "ed25519"] as const).map((type) => (
 													<Button
 														key={type}
@@ -298,7 +301,7 @@ export const HandleSSHKeys = ({ sshKeyId, trigger, onCreated }: Props) => {
 							variant="secondary"
 							onClick={() => setIsOpen(false)}
 						>
-							Cancel
+							<DeployBoxText text={"Cancel"} />
 						</Button>
 						<Button
 							isLoading={isPending}

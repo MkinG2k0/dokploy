@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Pencil, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -215,7 +216,9 @@ export const HandleCertificate = ({ certificateId }: Props) => {
 									name="serverId"
 									render={({ field }) => (
 										<FormItem>
-											<FormLabel>Server</FormLabel>
+											<FormLabel>
+												<DeployBoxText text={"Server"} />
+											</FormLabel>
 											<Select
 												onValueChange={field.onChange}
 												defaultValue={
@@ -228,7 +231,7 @@ export const HandleCertificate = ({ certificateId }: Props) => {
 												<SelectContent>
 													{!isCloud && (
 														<SelectItem value="dokploy">
-															Dokploy server
+															<DeployBoxText text={"Dokploy server"} />
 														</SelectItem>
 													)}
 													{servers?.map((server) => (
@@ -295,7 +298,7 @@ export const HandleCertificate = ({ certificateId }: Props) => {
 							variant="secondary"
 							onClick={() => setOpen(false)}
 						>
-							Cancel
+							<DeployBoxText text={"Cancel"} />
 						</Button>
 						<Button
 							isLoading={isPending}

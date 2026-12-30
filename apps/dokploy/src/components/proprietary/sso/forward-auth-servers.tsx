@@ -1,5 +1,6 @@
 "use client";
 
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Copy, Dices, Settings, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -359,7 +360,9 @@ export const ForwardAuthServers = () => {
 												<SelectValue />
 											</SelectTrigger>
 											<SelectContent>
-												<SelectItem value="none">None</SelectItem>
+												<SelectItem value="none">
+													<DeployBoxText text={"None"} />
+												</SelectItem>
 												<SelectItem value="letsencrypt">
 													Let's Encrypt
 												</SelectItem>
@@ -462,7 +465,7 @@ export const ForwardAuthServers = () => {
 
 					<DialogFooter>
 						<Button variant="secondary" onClick={closeDialog}>
-							Cancel
+							<DeployBoxText text={"Cancel"} />
 						</Button>
 						<Button
 							isLoading={isSaving || isDeploying}

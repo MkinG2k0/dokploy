@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Pencil, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -232,7 +233,7 @@ export const HandleTag = ({ tagId, onCreated }: HandleTagProps) => {
 						type="button"
 						onClick={() => setIsOpen(false)}
 					>
-						Cancel
+						<DeployBoxText text={"Cancel"} />
 					</Button>
 					<Button
 						isLoading={form.formState.isSubmitting}

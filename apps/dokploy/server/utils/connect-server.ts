@@ -1,3 +1,4 @@
+import { isDeployBoxBilling } from "@dokploy/server/billing/config";
 import { open } from "node:fs/promises";
 import {
 	type ConnectTokenPayload,
@@ -32,7 +33,12 @@ export const canOwnerCreateMoreServers = async (ownerId: string) => {
 	if (!IS_CLOUD) return true;
 	const owner = await findUserById(ownerId);
 	const servers = await findPlanServersByUserId(owner.id);
-	return servers.length < owner.serversQuantity;
+	return (
+		servers.filter((s) => s.provisionSource !== "test").length <
+		(isDeployBoxBilling()
+			? Math.max(1, owner.serversQuantity)
+			: owner.serversQuantity)
+	);
 };
 
 export const createServerWithSideEffects = async ({

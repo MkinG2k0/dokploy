@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Cloud, CloudOff, Plus, XIcon } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -230,7 +231,9 @@ export const DnsRecordPanel = ({
 						name="type"
 						render={({ field }) => (
 							<FormItem>
-								<FormLabel>Type</FormLabel>
+								<FormLabel>
+									<DeployBoxText text={"Type"} />
+								</FormLabel>
 								<Select onValueChange={field.onChange} value={field.value}>
 									<FormControl>
 										<SelectTrigger>
@@ -408,7 +411,7 @@ export const DnsRecordPanel = ({
 					/>
 					<div className="flex flex-row justify-end gap-2">
 						<Button type="button" variant="secondary" onClick={onClose}>
-							Cancel
+							<DeployBoxText text={"Cancel"} />
 						</Button>
 						<Button type="submit" isLoading={isPending}>
 							{!record && <Plus />}

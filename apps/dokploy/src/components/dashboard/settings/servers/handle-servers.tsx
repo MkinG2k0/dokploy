@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Link } from "@tanstack/react-router";
 import { Plus, PlusIcon } from "lucide-react";
@@ -301,7 +302,9 @@ export const HandleServers = ({
 							name="ipAddress"
 							render={({ field }) => (
 								<FormItem>
-									<FormLabel>IP address</FormLabel>
+									<FormLabel>
+										<DeployBoxText text={"IP address"} />
+									</FormLabel>
 									<FormControl>
 										<Input
 											placeholder="192.168.1.100"
@@ -319,7 +322,9 @@ export const HandleServers = ({
 							name="port"
 							render={({ field }) => (
 								<FormItem>
-									<FormLabel>Port</FormLabel>
+									<FormLabel>
+										<DeployBoxText text={"Port"} />
+									</FormLabel>
 									<FormControl>
 										<Input
 											placeholder="22"
@@ -348,7 +353,9 @@ export const HandleServers = ({
 							name="username"
 							render={({ field }) => (
 								<FormItem>
-									<FormLabel>Username</FormLabel>
+									<FormLabel>
+										<DeployBoxText text={"Username"} />
+									</FormLabel>
 									<FormControl>
 										<Input
 											placeholder="root"
@@ -412,7 +419,7 @@ export const HandleServers = ({
 								e.preventDefault();
 							}}
 						>
-							Edit Server
+							<DeployBoxText text={"Edit Server"} />
 						</DropdownMenuItem>
 					</DialogTrigger>
 				) : (

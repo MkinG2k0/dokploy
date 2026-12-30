@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { AddApplication } from "~/components/dashboard/project/add-application";
@@ -36,7 +37,7 @@ export const CreateServiceMenu = ({
 			<DropdownMenuTrigger asChild>
 				<Button className="h-9 gap-2 px-4 font-semibold">
 					<PlusIcon className="size-4" />
-					Create
+					<DeployBoxText text={"Create"} />
 				</Button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align={align} className="w-60 space-y-1">

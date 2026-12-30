@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { PenBoxIcon } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -132,7 +133,9 @@ export const UpdateLibsql = ({ libsqlId }: Props) => {
 									name="description"
 									render={({ field }) => (
 										<FormItem>
-											<FormLabel>Description</FormLabel>
+											<FormLabel>
+												<DeployBoxText text={"Description"} />
+											</FormLabel>
 											<FormControl>
 												<Textarea
 													placeholder="Optional"
@@ -151,14 +154,14 @@ export const UpdateLibsql = ({ libsqlId }: Props) => {
 										variant="secondary"
 										onClick={() => setIsOpen(false)}
 									>
-										Cancel
+										<DeployBoxText text={"Cancel"} />
 									</Button>
 									<Button
 										isLoading={isPending}
 										form="hook-form-update-libsql"
 										type="submit"
 									>
-										Save
+										<DeployBoxText text={"Save"} />
 									</Button>
 								</DialogFooter>
 							</form>

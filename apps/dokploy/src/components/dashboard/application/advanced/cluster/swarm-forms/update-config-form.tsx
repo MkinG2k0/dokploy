@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -251,7 +252,9 @@ export const UpdateConfigForm = ({ id, type }: UpdateConfigFormProps) => {
 										</SelectTrigger>
 									</FormControl>
 									<SelectContent>
-										<SelectItem value="pause">Pause</SelectItem>
+										<SelectItem value="pause">
+											<DeployBoxText text={"Pause"} />
+										</SelectItem>
 										<SelectItem value="continue">Continue</SelectItem>
 										<SelectItem value="rollback">Rollback</SelectItem>
 									</SelectContent>
@@ -302,7 +305,7 @@ export const UpdateConfigForm = ({ id, type }: UpdateConfigFormProps) => {
 						Clear
 					</Button>
 					<Button type="submit" isLoading={isLoading}>
-						Save
+						<DeployBoxText text={"Save"} />
 					</Button>
 				</div>
 			</form>

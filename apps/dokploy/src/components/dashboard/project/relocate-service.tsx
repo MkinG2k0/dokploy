@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowRightLeft, Copy } from "lucide-react";
 import { useState } from "react";
@@ -144,7 +145,7 @@ export const RelocateServiceDialog = ({
 				</div>
 				<DialogFooter>
 					<Button variant="secondary" onClick={() => onOpenChange(false)}>
-						Cancel
+						<DeployBoxText text={"Cancel"} />
 					</Button>
 					<Button
 						onClick={onSubmit}

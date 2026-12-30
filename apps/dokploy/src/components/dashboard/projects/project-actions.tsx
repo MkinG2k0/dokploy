@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { MoreHorizontal } from "lucide-react";
 import { ExportProject } from "~/components/dashboard/project/export-import/export-project";
 import { HandleProject } from "~/components/dashboard/projects/handle-project";
@@ -45,7 +46,9 @@ export const ProjectActions = ({ project, hasServices }: Props) => {
 				</Button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end" className="w-52">
-				<DropdownMenuLabel className="app-label">Actions</DropdownMenuLabel>
+				<DropdownMenuLabel className="app-label">
+					<DeployBoxText text={"Actions"} />
+				</DropdownMenuLabel>
 				<ProjectEnvironment projectId={project.projectId} />
 				{permissions?.project.create && (
 					<HandleProject projectId={project.projectId} />

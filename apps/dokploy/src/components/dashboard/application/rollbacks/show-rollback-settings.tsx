@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -141,7 +142,9 @@ export const ShowRollbackSettings = ({ applicationId, children }: Props) => {
 								name="rollbackRegistryId"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>Registry</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Registry"} />
+										</FormLabel>
 										<Select
 											onValueChange={field.onChange}
 											value={field.value || "none"}
@@ -152,7 +155,9 @@ export const ShowRollbackSettings = ({ applicationId, children }: Props) => {
 												</SelectTrigger>
 											</FormControl>
 											<SelectContent>
-												<SelectItem value="none">None</SelectItem>
+												<SelectItem value="none">
+													<DeployBoxText text={"None"} />
+												</SelectItem>
 												{registries?.map((registry) => (
 													<SelectItem
 														key={registry.registryId}
@@ -192,10 +197,10 @@ export const ShowRollbackSettings = ({ applicationId, children }: Props) => {
 								variant="secondary"
 								onClick={() => setIsOpen(false)}
 							>
-								Cancel
+								<DeployBoxText text={"Cancel"} />
 							</Button>
 							<Button type="submit" isLoading={isPending}>
-								Save
+								<DeployBoxText text={"Save"} />
 							</Button>
 						</DialogFooter>
 					</form>

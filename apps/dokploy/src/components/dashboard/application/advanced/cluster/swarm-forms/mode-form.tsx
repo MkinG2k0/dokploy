@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -152,7 +153,9 @@ export const ModeForm = ({ id, type }: ModeFormProps) => {
 						name="type"
 						render={({ field }) => (
 							<FormItem>
-								<FormLabel>Mode</FormLabel>
+								<FormLabel>
+									<DeployBoxText text={"Mode"} />
+								</FormLabel>
 								<Select onValueChange={field.onChange} value={field.value}>
 									<FormControl>
 										<SelectTrigger>
@@ -161,7 +164,9 @@ export const ModeForm = ({ id, type }: ModeFormProps) => {
 									</FormControl>
 									<SelectContent>
 										<SelectItem value="Replicated">Replicated</SelectItem>
-										<SelectItem value="Global">Global</SelectItem>
+										<SelectItem value="Global">
+											<DeployBoxText text={"Global"} />
+										</SelectItem>
 									</SelectContent>
 								</Select>
 								<FormMessage />
@@ -175,7 +180,9 @@ export const ModeForm = ({ id, type }: ModeFormProps) => {
 							name="Replicas"
 							render={({ field }) => (
 								<FormItem>
-									<FormLabel>Replicas</FormLabel>
+									<FormLabel>
+										<DeployBoxText text={"Replicas"} />
+									</FormLabel>
 									<FormControl>
 										<Input
 											type="number"
@@ -205,7 +212,7 @@ export const ModeForm = ({ id, type }: ModeFormProps) => {
 						Clear
 					</Button>
 					<Button type="submit" isLoading={isLoading}>
-						Save
+						<DeployBoxText text={"Save"} />
 					</Button>
 				</div>
 			</form>

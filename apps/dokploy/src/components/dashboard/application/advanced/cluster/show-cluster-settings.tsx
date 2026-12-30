@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
@@ -144,7 +145,9 @@ export const ShowClusterSettings = ({ id, type }: Props) => {
 							name="replicas"
 							render={({ field }) => (
 								<FormItem className="flex flex-row items-center justify-between gap-3 space-y-0">
-									<FormLabel>Replicas</FormLabel>
+									<FormLabel>
+										<DeployBoxText text={"Replicas"} />
+									</FormLabel>
 									<div className="w-24 shrink-0">
 										<FormControl>
 											<Input
@@ -183,7 +186,9 @@ export const ShowClusterSettings = ({ id, type }: Props) => {
 									name="registryId"
 									render={({ field }) => (
 										<FormItem className="flex flex-row items-center justify-between gap-3 space-y-0">
-											<FormLabel>Registry</FormLabel>
+											<FormLabel>
+												<DeployBoxText text={"Registry"} />
+											</FormLabel>
 											<Select
 												onValueChange={field.onChange}
 												value={field.value}
@@ -201,7 +206,9 @@ export const ShowClusterSettings = ({ id, type }: Props) => {
 																{registry.registryName}
 															</SelectItem>
 														))}
-														<SelectItem value={"none"}>None</SelectItem>
+														<SelectItem value={"none"}>
+															<DeployBoxText text={"None"} />
+														</SelectItem>
 														<SelectLabel>
 															Registries ({registries?.length})
 														</SelectLabel>
@@ -215,7 +222,7 @@ export const ShowClusterSettings = ({ id, type }: Props) => {
 
 						<div className="flex justify-end">
 							<Button isLoading={isPending} type="submit" size="sm">
-								Save
+								<DeployBoxText text={"Save"} />
 							</Button>
 						</div>
 					</form>

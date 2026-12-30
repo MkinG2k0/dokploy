@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -118,13 +119,17 @@ export const EnvironmentVariables = ({ environmentId, children }: Props) => {
 						className="w-full cursor-pointer"
 						onSelect={(e) => e.preventDefault()}
 					>
-						<span>Environment Variables</span>
+						<span>
+							<DeployBoxText text={"Environment Variables"} />
+						</span>
 					</DropdownMenuItem>
 				)}
 			</DialogTrigger>
 			<DialogContent className="sm:max-w-6xl">
 				<DialogHeader>
-					<DialogTitle>Environment variables</DialogTitle>
+					<DialogTitle>
+						<DeployBoxText text={"Environment variables"} />
+					</DialogTitle>
 				</DialogHeader>
 				{isError && (
 					<div className="app-error">
@@ -195,10 +200,10 @@ API_KEY=your-api-key-here
 											variant="secondary"
 											onClick={() => setIsOpen(false)}
 										>
-											Cancel
+											<DeployBoxText text={"Cancel"} />
 										</Button>
 										<Button isLoading={isPending} type="submit">
-											Save
+											<DeployBoxText text={"Save"} />
 										</Button>
 									</DialogFooter>
 								)}

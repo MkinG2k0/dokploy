@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import copy from "copy-to-clipboard";
 import {
@@ -269,7 +270,9 @@ export const Configure2FA = () => {
 									name="password"
 									render={({ field }) => (
 										<FormItem>
-											<FormLabel>Password</FormLabel>
+											<FormLabel>
+												<DeployBoxText text={"Password"} />
+											</FormLabel>
 											<FormControl>
 												<Input
 													type="password"
@@ -290,7 +293,7 @@ export const Configure2FA = () => {
 										variant="secondary"
 										onClick={() => setIsDialogOpen(false)}
 									>
-										Cancel
+										<DeployBoxText text={"Cancel"} />
 									</Button>
 									<Button type="submit" isLoading={isRegenerating}>
 										Continue
@@ -358,7 +361,7 @@ export const Configure2FA = () => {
 									onClick={() => setIsDialogOpen(false)}
 								>
 									<X />
-									Close
+									<DeployBoxText text={"Close"} />
 								</Button>
 							</div>
 						</div>
@@ -399,7 +402,7 @@ export const Configure2FA = () => {
 									className="flex-1"
 								>
 									<CopyIcon className="size-4 mr-2" />
-									Copy
+									<DeployBoxText text={"Copy"} />
 								</Button>
 							</div>
 
@@ -410,7 +413,7 @@ export const Configure2FA = () => {
 								</Button>
 								<Button onClick={() => setIsDialogOpen(false)}>
 									<Check />
-									Done
+									<DeployBoxText text={"Done"} />
 								</Button>
 							</div>
 						</div>
@@ -424,7 +427,9 @@ export const Configure2FA = () => {
 			>
 				<AlertDialogContent>
 					<AlertDialogHeader>
-						<AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+						<AlertDialogTitle>
+							<DeployBoxText text={"Are you absolutely sure?"} />
+						</AlertDialogTitle>
 						<AlertDialogDescription>
 							This will permanently disable Two-Factor Authentication for your
 							account. Your account will be less secure without 2FA enabled.
@@ -433,7 +438,9 @@ export const Configure2FA = () => {
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>
-						<AlertDialogCancel>Cancel</AlertDialogCancel>
+						<AlertDialogCancel>
+							<DeployBoxText text={"Cancel"} />
+						</AlertDialogCancel>
 						<AlertDialogAction
 							onClick={handleDisable2FA}
 							className="bg-destructive text-destructive-foreground hover:bg-destructive/90"

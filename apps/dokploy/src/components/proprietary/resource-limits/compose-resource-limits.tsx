@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AlertBlock } from "~/components/shared/alert-block";
@@ -131,7 +132,7 @@ export const ComposeResourceLimits = ({ composeId }: Props) => {
 						)}
 						<div className="flex justify-end">
 							<Button isLoading={isPending} onClick={onSave}>
-								Save
+								<DeployBoxText text={"Save"} />
 							</Button>
 						</div>
 					</>

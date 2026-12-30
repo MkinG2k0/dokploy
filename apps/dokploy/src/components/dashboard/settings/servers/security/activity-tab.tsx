@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import {
@@ -200,7 +201,8 @@ export const ActivityTab = ({ serverId, canEdit }: Props) => {
 						<div className="flex items-center justify-between text-xs text-muted-foreground">
 							<span className="tabular-nums">
 								{filteredFailedLogins.length.toLocaleString()} IPs · Page{" "}
-								{currentFailedPage + 1} of {failedPageCount}
+								{currentFailedPage + 1} <DeployBoxText text={"of"} />{" "}
+								{failedPageCount}
 							</span>
 							<div className="flex gap-1">
 								<Button

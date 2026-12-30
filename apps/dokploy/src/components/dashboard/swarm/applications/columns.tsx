@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import type { ColumnDef } from "@tanstack/react-table";
 import { ArrowUpDown, MoreHorizontal } from "lucide-react";
 import { StatusPill } from "~/components/shared/list-states";
@@ -70,7 +71,7 @@ export const columns: ColumnDef<ApplicationList>[] = [
 					variant="ghost"
 					onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
 				>
-					Image
+					<DeployBoxText text={"Image"} />
 					<ArrowUpDown className="ml-2 h-4 w-4" />
 				</Button>
 			);
@@ -88,7 +89,7 @@ export const columns: ColumnDef<ApplicationList>[] = [
 					variant="ghost"
 					onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
 				>
-					Mode
+					<DeployBoxText text={"Mode"} />
 					<ArrowUpDown className="ml-2 h-4 w-4" />
 				</Button>
 			);
@@ -161,7 +162,7 @@ export const columns: ColumnDef<ApplicationList>[] = [
 					variant="ghost"
 					onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
 				>
-					Replicas
+					<DeployBoxText text={"Replicas"} />
 					<ArrowUpDown className="ml-2 h-4 w-4" />
 				</Button>
 			);
@@ -180,7 +181,7 @@ export const columns: ColumnDef<ApplicationList>[] = [
 					variant="ghost"
 					onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
 				>
-					Ports
+					<DeployBoxText text={"Ports"} />
 					<ArrowUpDown className="ml-2 h-4 w-4" />
 				</Button>
 			);
@@ -198,7 +199,7 @@ export const columns: ColumnDef<ApplicationList>[] = [
 					variant="ghost"
 					onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
 				>
-					Errors
+					<DeployBoxText text={"Errors"} />
 					<ArrowUpDown className="ml-2 h-4 w-4" />
 				</Button>
 			);
@@ -211,7 +212,11 @@ export const columns: ColumnDef<ApplicationList>[] = [
 		accessorKey: "Logs",
 		accessorFn: (row) => row.Error,
 		header: () => {
-			return <span>Logs</span>;
+			return (
+				<span>
+					<DeployBoxText text={"Logs"} />
+				</span>
+			);
 		},
 		cell: ({ row }) => {
 			return (
@@ -219,17 +224,21 @@ export const columns: ColumnDef<ApplicationList>[] = [
 					<DropdownMenu>
 						<DropdownMenuTrigger asChild>
 							<Button variant="ghost" className="h-8 w-8 p-0">
-								<span className="sr-only">Open menu</span>
+								<span className="sr-only">
+									<DeployBoxText text={"Open menu"} />
+								</span>
 								<MoreHorizontal className="h-4 w-4" />
 							</Button>
 						</DropdownMenuTrigger>
 						<DropdownMenuContent align="end">
-							<DropdownMenuLabel>Actions</DropdownMenuLabel>
+							<DropdownMenuLabel>
+								<DeployBoxText text={"Actions"} />
+							</DropdownMenuLabel>
 							<ShowDockerModalStackLogs
 								containerId={row.original.ID}
 								serverId={row.original.serverId}
 							>
-								View Logs
+								<DeployBoxText text={"View Logs"} />
 							</ShowDockerModalStackLogs>
 						</DropdownMenuContent>
 					</DropdownMenu>

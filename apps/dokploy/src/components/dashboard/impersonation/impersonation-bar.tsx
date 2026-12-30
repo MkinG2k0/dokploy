@@ -1,5 +1,6 @@
 "use client";
 
+import { L as DeployBoxText } from "~/i18n/provider";
 import copy from "copy-to-clipboard";
 import { format } from "date-fns";
 import {
@@ -266,7 +267,7 @@ export const ImpersonationBar = () => {
 									className="flex-1"
 								>
 									<Shield className="size-4" />
-									Impersonate
+									<DeployBoxText text={"Impersonate"} />
 								</Button>
 								<DeleteAccountByEmail />
 							</div>
@@ -338,7 +339,7 @@ export const ImpersonationBar = () => {
 							</dl>
 							<Button onClick={handleStopImpersonating} variant="secondary">
 								<XIcon className="size-4" />
-								Stop impersonating
+								<DeployBoxText text={"Stop impersonating"} />
 							</Button>
 						</div>
 					)}

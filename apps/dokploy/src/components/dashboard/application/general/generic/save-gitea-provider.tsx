@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { VALID_BRANCH_REGEX } from "@dokploy/server/utils/git-branch-validation";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { CheckIcon, ChevronsUpDown, HelpCircle, Plus, X } from "lucide-react";
@@ -239,7 +240,9 @@ export const SaveGiteaProvider = ({ applicationId }: Props) => {
 							render={({ field }) => (
 								<FormItem className="md:col-span-2 flex flex-col">
 									<div className="flex items-center justify-between">
-										<FormLabel>Repository</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Repository"} />
+										</FormLabel>
 										{field.value.owner && field.value.repo && (
 											<a
 												href={`${giteaUrl}/${field.value.owner}/${field.value.repo}`}
@@ -288,11 +291,13 @@ export const SaveGiteaProvider = ({ applicationId }: Props) => {
 												/>
 												{!giteaId ? (
 													<span className="py-6 text-center text-sm text-muted-foreground">
-														Select a Gitea account first
+														<DeployBoxText
+															text={"Select a Gitea account first"}
+														/>
 													</span>
 												) : isLoadingRepositories ? (
 													<span className="py-6 text-center text-sm">
-														Loading Repositories....
+														<DeployBoxText text={"Loading Repositories...."} />
 													</span>
 												) : (
 													<CommandEmpty>No repositories found.</CommandEmpty>
@@ -340,7 +345,7 @@ export const SaveGiteaProvider = ({ applicationId }: Props) => {
 									</Popover>
 									{form.formState.errors.repository && (
 										<p className={cn("text-sm font-medium text-destructive")}>
-											Repository is required
+											<DeployBoxText text={"Repository is required"} />
 										</p>
 									)}
 								</FormItem>
@@ -351,7 +356,9 @@ export const SaveGiteaProvider = ({ applicationId }: Props) => {
 							name="branch"
 							render={({ field }) => (
 								<FormItem className="block w-full">
-									<FormLabel>Branch</FormLabel>
+									<FormLabel>
+										<DeployBoxText text={"Branch"} />
+									</FormLabel>
 									<Popover>
 										<PopoverTrigger asChild>
 											<FormControl>
@@ -385,12 +392,12 @@ export const SaveGiteaProvider = ({ applicationId }: Props) => {
 												/>
 												{!repository?.owner ? (
 													<span className="py-6 text-center text-sm text-muted-foreground">
-														Select a repository
+														<DeployBoxText text={"Select a repository"} />
 													</span>
 												) : status === "pending" &&
 													fetchStatus === "fetching" ? (
 													<span className="py-6 text-center text-sm text-muted-foreground">
-														Loading Branches....
+														<DeployBoxText text={"Loading Branches...."} />
 													</span>
 												) : (
 													<CommandEmpty>No branch found.</CommandEmpty>
@@ -457,8 +464,11 @@ export const SaveGiteaProvider = ({ applicationId }: Props) => {
 												</TooltipTrigger>
 												<TooltipContent>
 													<p>
-														Add paths to watch for changes. When files in these
-														paths change, a new deployment will be triggered.
+														<DeployBoxText
+															text={
+																"Add paths to watch for changes. When files in these paths change, a new deployment will be triggered."
+															}
+														/>
 													</p>
 												</TooltipContent>
 											</Tooltip>
@@ -548,7 +558,7 @@ export const SaveGiteaProvider = ({ applicationId }: Props) => {
 							type="submit"
 							className="w-fit"
 						>
-							Save
+							<DeployBoxText text={"Save"} />
 						</Button>
 					</div>
 				</form>

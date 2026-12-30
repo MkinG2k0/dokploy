@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
@@ -122,7 +123,9 @@ export const AddCommandCompose = ({ composeId }: Props) => {
 								name="command"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>Command</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Command"} />
+										</FormLabel>
 										<FormControl>
 											<Input
 												placeholder={defaultCommand || "Custom command"}
@@ -141,7 +144,7 @@ export const AddCommandCompose = ({ composeId }: Props) => {
 						</div>
 						<div className="flex justify-end">
 							<Button isLoading={isPending} type="submit" size="sm">
-								Save
+								<DeployBoxText text={"Save"} />
 							</Button>
 						</div>
 					</form>

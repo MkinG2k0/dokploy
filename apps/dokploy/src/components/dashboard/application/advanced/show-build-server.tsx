@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Link } from "@tanstack/react-router";
 import { useEffect } from "react";
@@ -135,7 +136,9 @@ export const ShowBuildServer = ({ applicationId }: Props) => {
 								name="buildServerId"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>Server</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Server"} />
+										</FormLabel>
 										<Select
 											onValueChange={(value) => {
 												field.onChange(value);
@@ -152,7 +155,9 @@ export const ShowBuildServer = ({ applicationId }: Props) => {
 											</FormControl>
 											<SelectContent>
 												<SelectGroup>
-													<SelectItem value="none">None</SelectItem>
+													<SelectItem value="none">
+														<DeployBoxText text={"None"} />
+													</SelectItem>
 													{buildServers?.map((server) => (
 														<SelectItem
 															key={server.serverId}
@@ -182,7 +187,9 @@ export const ShowBuildServer = ({ applicationId }: Props) => {
 								name="buildRegistryId"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>Registry</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Registry"} />
+										</FormLabel>
 										<Select
 											onValueChange={(value) => {
 												field.onChange(value);
@@ -199,7 +206,9 @@ export const ShowBuildServer = ({ applicationId }: Props) => {
 											</FormControl>
 											<SelectContent>
 												<SelectGroup>
-													<SelectItem value="none">None</SelectItem>
+													<SelectItem value="none">
+														<DeployBoxText text={"None"} />
+													</SelectItem>
 													{registries?.map((registry) => (
 														<SelectItem
 															key={registry.registryId}
@@ -222,7 +231,7 @@ export const ShowBuildServer = ({ applicationId }: Props) => {
 
 						<div className="flex justify-end">
 							<Button isLoading={isPending} type="submit" size="sm">
-								Save
+								<DeployBoxText text={"Save"} />
 							</Button>
 						</div>
 					</form>

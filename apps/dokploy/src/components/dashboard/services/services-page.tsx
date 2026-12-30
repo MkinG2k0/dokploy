@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Boxes } from "lucide-react";
 import { HeaderTitle } from "~/components/layouts/header";
@@ -61,7 +62,9 @@ export const ServicesPage = () => {
 
 	return (
 		<div className="flex w-full flex-1 flex-col p-4">
-			<HeaderTitle>Services</HeaderTitle>
+			<HeaderTitle>
+				<DeployBoxText text={"Services"} />
+			</HeaderTitle>
 			<SectionCard
 				icon={Boxes}
 				title="Services"

@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Link } from "@tanstack/react-router";
 import { BookIcon } from "lucide-react";
 import { DateTooltip } from "~/components/shared/date-tooltip";
@@ -57,7 +58,7 @@ export const ProjectCard = ({ project, serviceCount }: ProjectRow) => {
 					date={project.createdAt}
 					className="relative z-10 truncate text-[13px]"
 				>
-					Created
+					<DeployBoxText text={"Created"} />
 				</DateTooltip>
 				<span className="flex-none">{summary}</span>
 			</div>

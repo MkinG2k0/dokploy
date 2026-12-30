@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Code2, FolderOpen, Globe2, HardDrive, Import, X } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -175,18 +176,29 @@ export const ShowImport = ({ composeId }: Props) => {
 									onClick={handleLoadTemplate}
 								>
 									<FolderOpen />
-									Load
+									<DeployBoxText text={"Load"} />
 								</Button>
 							</div>
 							<Dialog open={showModal} onOpenChange={setShowModal}>
 								<DialogContent className="sm:max-w-3xl max-h-[85vh] flex flex-col">
 									<DialogHeader>
-										<DialogTitle>Template Information</DialogTitle>
+										<DialogTitle>
+											<DeployBoxText text={"Template Information"} />
+										</DialogTitle>
 										<DialogDescription className="space-y-2">
-											<p>Review the template information before importing</p>
+											<p>
+												<DeployBoxText
+													text={
+														"Review the template information before importing"
+													}
+												/>
+											</p>
 											<AlertBlock type="warning">
-												Warning: This will remove all existing environment
-												variables, mounts, and domains from this service.
+												<DeployBoxText
+													text={
+														"Warning: This will remove all existing environment variables, mounts, and domains from this service."
+													}
+												/>
 											</AlertBlock>
 										</DialogDescription>
 									</DialogHeader>
@@ -216,7 +228,9 @@ export const ShowImport = ({ composeId }: Props) => {
 												<div className="space-y-4">
 													<div className="flex items-center gap-2">
 														<Globe2 className="h-5 w-5 text-primary" />
-														<h3 className="text-lg font-semibold">Domains</h3>
+														<h3 className="text-lg font-semibold">
+															<DeployBoxText text={"Domains"} />
+														</h3>
 													</div>
 													<div className="grid grid-cols-1 gap-3">
 														{templateInfo.template.domains.map(
@@ -229,7 +243,10 @@ export const ShowImport = ({ composeId }: Props) => {
 																		{domain.serviceName}
 																	</div>
 																	<div className="text-sm text-muted-foreground space-y-1">
-																		<div>Port: {domain.port}</div>
+																		<div>
+																			<DeployBoxText text={"Port:"} />{" "}
+																			{domain.port}
+																		</div>
 																		{domain.host && (
 																			<div>Host: {domain.host}</div>
 																		)}
@@ -250,7 +267,7 @@ export const ShowImport = ({ composeId }: Props) => {
 													<div className="flex items-center gap-2">
 														<Code2 className="h-5 w-5 text-primary" />
 														<h3 className="text-lg font-semibold">
-															Environment Variables
+															<DeployBoxText text={"Environment Variables"} />
 														</h3>
 													</div>
 													<div className="grid grid-cols-1 gap-2">
@@ -271,7 +288,9 @@ export const ShowImport = ({ composeId }: Props) => {
 												<div className="space-y-4">
 													<div className="flex items-center gap-2">
 														<HardDrive className="h-5 w-5 text-primary" />
-														<h3 className="text-lg font-semibold">Mounts</h3>
+														<h3 className="text-lg font-semibold">
+															<DeployBoxText text={"Mounts"} />
+														</h3>
 													</div>
 													<div className="grid grid-cols-1 gap-2">
 														{templateInfo.template.mounts.map(
@@ -295,7 +314,7 @@ export const ShowImport = ({ composeId }: Props) => {
 											variant="secondary"
 											onClick={() => setShowModal(false)}
 										>
-											Cancel
+											<DeployBoxText text={"Cancel"} />
 										</Button>
 										<Button
 											isLoading={isImporting}
@@ -304,7 +323,7 @@ export const ShowImport = ({ composeId }: Props) => {
 											className="w-fit"
 										>
 											<Import />
-											Import
+											<DeployBoxText text={"Import"} />
 										</Button>
 									</div>
 								</DialogContent>
@@ -320,7 +339,9 @@ export const ShowImport = ({ composeId }: Props) => {
 						<DialogTitle className="text-xl font-bold">
 							{selectedMount?.filePath}
 						</DialogTitle>
-						<DialogDescription>Mount File Content</DialogDescription>
+						<DialogDescription>
+							<DeployBoxText text={"Mount File Content"} />
+						</DialogDescription>
 					</DialogHeader>
 
 					<ScrollArea className="h-[45vh] pr-4">
@@ -335,7 +356,7 @@ export const ShowImport = ({ composeId }: Props) => {
 					<div className="flex justify-end gap-2 pt-4">
 						<Button onClick={() => setShowMountContent(false)}>
 							<X />
-							Close
+							<DeployBoxText text={"Close"} />
 						</Button>
 					</div>
 				</DialogContent>

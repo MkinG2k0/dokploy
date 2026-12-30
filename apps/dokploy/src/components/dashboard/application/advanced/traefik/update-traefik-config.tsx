@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -130,7 +131,7 @@ export const UpdateTraefikConfig = ({ applicationId }: Props) => {
 				<DialogTrigger asChild>
 					<Button variant="outline" size="sm" isLoading={isPending}>
 						<Pencil />
-						Edit
+						<DeployBoxText text={"Edit"} />
 					</Button>
 				</DialogTrigger>
 			)}
@@ -206,14 +207,14 @@ routers:
 							variant="secondary"
 							onClick={() => setOpen(false)}
 						>
-							Cancel
+							<DeployBoxText text={"Cancel"} />
 						</Button>
 						<Button
 							isLoading={isPending}
 							form="hook-form-update-traefik-config"
 							type="submit"
 						>
-							Save
+							<DeployBoxText text={"Save"} />
 						</Button>
 					</DialogFooter>
 				</Form>

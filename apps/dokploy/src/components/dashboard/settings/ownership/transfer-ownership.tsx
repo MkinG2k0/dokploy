@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import copy from "copy-to-clipboard";
 import { ArrowRightLeft, CheckIcon, ChevronsUpDown, Copy } from "lucide-react";
@@ -239,7 +240,9 @@ export const TransferOwnership = () => {
 															className="h-9"
 														/>
 														<CommandList className="max-h-42">
-															<CommandEmpty>No users found.</CommandEmpty>
+															<CommandEmpty>
+																<DeployBoxText text={"No users found."} />
+															</CommandEmpty>
 															<CommandGroup>
 																{recipients?.map((user) => (
 																	<CommandItem
@@ -349,7 +352,7 @@ export const TransferOwnership = () => {
 						</div>
 						<AlertDialogFooter>
 							<AlertDialogCancel type="button" disabled={isCreating}>
-								Cancel
+								<DeployBoxText text={"Cancel"} />
 							</AlertDialogCancel>
 							<Button
 								type="submit"

@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -156,7 +157,9 @@ export const RestartPolicyForm = ({ id, type }: RestartPolicyFormProps) => {
 										</SelectTrigger>
 									</FormControl>
 									<SelectContent>
-										<SelectItem value="none">None</SelectItem>
+										<SelectItem value="none">
+											<DeployBoxText text={"None"} />
+										</SelectItem>
 										<SelectItem value="on-failure">On failure</SelectItem>
 										<SelectItem value="any">Any</SelectItem>
 									</SelectContent>
@@ -254,7 +257,7 @@ export const RestartPolicyForm = ({ id, type }: RestartPolicyFormProps) => {
 						Clear
 					</Button>
 					<Button type="submit" isLoading={isLoading}>
-						Save
+						<DeployBoxText text={"Save"} />
 					</Button>
 				</div>
 			</form>

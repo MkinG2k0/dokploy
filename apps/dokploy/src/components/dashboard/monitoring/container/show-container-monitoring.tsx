@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Activity, Loader2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { EmptyState } from "~/components/shared/list-states";
@@ -142,7 +143,7 @@ export const ContainerMonitoring = ({
 			<div className="mt-5 flex min-h-[55vh] w-full items-center justify-center p-4">
 				<div className="max-w-xl text-center">
 					<p className="mb-2 text-base font-medium leading-none text-muted-foreground">
-						Error fetching metrics for{" "}
+						<DeployBoxText text={"Error fetching metrics for"} />{" "}
 						<strong className="text-primary">{appName}</strong>
 					</p>
 					<p className="whitespace-pre-line text-sm text-destructive">

@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import {
 	Link,
 	useLocation,
@@ -391,7 +392,9 @@ function PowerControls({
 	if (powerState === "off") {
 		return (
 			<>
-				<StatusPill>Stopped</StatusPill>
+				<StatusPill>
+					<DeployBoxText text={"Stopped"} />
+				</StatusPill>
 				<Tooltip>
 					<TooltipTrigger asChild>
 						<Button
@@ -472,7 +475,7 @@ function ContactLink() {
 			rel="noreferrer"
 			className="underline underline-offset-4 hover:text-foreground"
 		>
-			Contact us
+			<DeployBoxText text={"Contact us"} />
 		</a>
 	);
 }
@@ -506,7 +509,9 @@ function DetailItem({
 								<Copy className="size-3" />
 							</Button>
 						</TooltipTrigger>
-						<TooltipContent>Copy {label}</TooltipContent>
+						<TooltipContent>
+							<DeployBoxText text={"Copy"} /> {label}
+						</TooltipContent>
 					</Tooltip>
 				)}
 			</span>
@@ -696,7 +701,9 @@ function FirewallDialog({ cloudServerId }: { cloudServerId: string }) {
 							<div className="divide-y divide-border overflow-hidden rounded-lg border border-border">
 								<div className="app-label grid grid-cols-[72px_120px_1fr_32px] gap-2 px-3 py-2.5">
 									<span>Protocol</span>
-									<span>Ports</span>
+									<span>
+										<DeployBoxText text={"Ports"} />
+									</span>
 									<span>Sources</span>
 									<span />
 								</div>
@@ -802,7 +809,7 @@ function FirewallDialog({ cloudServerId }: { cloudServerId: string }) {
 						</div>
 						<div className="flex gap-2">
 							<Button variant="secondary" onClick={() => setOpen(false)}>
-								Close
+								<DeployBoxText text={"Close"} />
 							</Button>
 							<Button
 								isLoading={update.isPending}
@@ -940,7 +947,7 @@ function UpgradeServerDialog({ cloudServerId }: { cloudServerId: string }) {
 
 					<DialogFooter>
 						<Button variant="secondary" onClick={() => setOpen(false)}>
-							Cancel
+							<DeployBoxText text={"Cancel"} />
 						</Button>
 						<Button
 							isLoading={upgrade.isPending}
@@ -1020,7 +1027,8 @@ function TerminateServerDialog({
 					) : hasServices ? (
 						<div className="flex flex-col gap-3">
 							<AlertBlock type="warning">
-								This server has {services?.length} service
+								This server has {services?.length}{" "}
+								<DeployBoxText text={"service"} />
 								{services?.length === 1 ? "" : "s"}. Delete them or move them to
 								another server before terminating it.
 							</AlertBlock>
@@ -1057,7 +1065,7 @@ function TerminateServerDialog({
 					)}
 					<DialogFooter>
 						<Button variant="secondary" onClick={() => setOpen(false)}>
-							Cancel
+							<DeployBoxText text={"Cancel"} />
 						</Button>
 						<Button
 							variant="destructive"
@@ -1205,7 +1213,7 @@ function CloudServerRow({
 											to="/infrastructure/$serverId"
 											params={{ serverId: s.serverId ?? LOCAL_SERVER }}
 										>
-											Terminal
+											<DeployBoxText text={"Terminal"} />
 										</Link>
 									</Button>
 								</TooltipTrigger>

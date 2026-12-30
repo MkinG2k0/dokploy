@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import type { ApiKeyResources } from "@dokploy/server/lib/api-key-access";
 import { Checkbox } from "~/components/ui/checkbox";
 import { cn } from "~/lib/utils";
@@ -116,7 +117,11 @@ export const ApiKeyResourcePicker = ({ value, onChange }: Props) => {
 	};
 
 	if (!isPending && projects.length === 0) {
-		return <p className="text-sm text-muted-foreground">No projects found</p>;
+		return (
+			<p className="text-sm text-muted-foreground">
+				<DeployBoxText text={"No projects found"} />
+			</p>
+		);
 	}
 
 	return (

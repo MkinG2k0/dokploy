@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import {
 	ArrowUpRight,
 	GlobeIcon,
@@ -181,7 +182,9 @@ export const ShowDomains = ({ id, type }: Props) => {
 	return (
 		<Card>
 			<CardHeader className="flex flex-row items-center justify-between gap-4">
-				<CardTitle>Domains</CardTitle>
+				<CardTitle>
+					<DeployBoxText text={"Domains"} />
+				</CardTitle>
 				{!!data?.length && addButton}
 			</CardHeader>
 			<CardContent className="flex flex-col gap-3">

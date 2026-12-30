@@ -1,5 +1,6 @@
 "use client";
 
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Link } from "@tanstack/react-router";
 import { KeyRound, Loader2, Lock, Mail } from "lucide-react";
 import { Button } from "~/components/ui/button";
@@ -41,7 +42,7 @@ export function EnterpriseFeatureLocked({
 			</div>
 			<div className="flex max-w-md flex-col items-center gap-1.5">
 				<span className="text-[12px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
-					Enterprise
+					<DeployBoxText text={"Enterprise"} />
 				</span>
 				<span
 					className={cn(

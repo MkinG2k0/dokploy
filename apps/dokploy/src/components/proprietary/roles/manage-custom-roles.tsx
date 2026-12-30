@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import {
 	ChevronRight,
@@ -955,7 +956,7 @@ export function HandleCustomRole({
 						type="button"
 						onClick={() => setOpen(false)}
 					>
-						Cancel
+						<DeployBoxText text={"Cancel"} />
 					</Button>
 					<Button
 						isLoading={isEdit ? isUpdating : isCreating}
@@ -1035,7 +1036,7 @@ const DefaultRoleSection = ({ customRoles }: { customRoles: string[] }) => {
 					disabled={value === currentRole}
 					onClick={onSave}
 				>
-					Save
+					<DeployBoxText text={"Save"} />
 				</Button>
 			</div>
 		</div>

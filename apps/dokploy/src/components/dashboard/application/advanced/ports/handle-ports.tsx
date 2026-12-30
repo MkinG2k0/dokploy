@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Pencil, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -204,7 +205,9 @@ export const HandlePorts = ({
 								render={({ field }) => {
 									return (
 										<FormItem>
-											<FormLabel>Mode</FormLabel>
+											<FormLabel>
+												<DeployBoxText text={"Mode"} />
+											</FormLabel>
 											<Select
 												onValueChange={field.onChange}
 												value={field.value}
@@ -272,7 +275,7 @@ export const HandlePorts = ({
 							type="button"
 							onClick={() => setIsOpen(false)}
 						>
-							Cancel
+							<DeployBoxText text={"Cancel"} />
 						</Button>
 						<Button
 							isLoading={isPending}

@@ -1,3 +1,4 @@
+import { DeployBoxWizard } from "~/components/dashboard/onboarding/deploybox-wizard";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ImpersonationBar } from "~/components/dashboard/impersonation/impersonation-bar";
@@ -24,9 +25,11 @@ export const Route = createFileRoute("/onboarding")({
 		search: Record<string, unknown>,
 	): {
 		onboarding?: string;
+		aeza?: string;
 		signup?: string;
 		error?: string;
 	} & PricingSearch => ({
+		aeza: typeof search.aeza === "string" ? search.aeza : undefined,
 		onboarding:
 			typeof search.onboarding === "string" ? search.onboarding : undefined,
 		signup: typeof search.signup === "string" ? search.signup : undefined,
@@ -71,7 +74,8 @@ export const Route = createFileRoute("/onboarding")({
 
 function Onboarding() {
 	const navigate = useNavigate();
-	const { onboarding, plan } = Route.useSearch();
+	const { onboarding, plan, aeza } = Route.useSearch();
+	const { data: deployboxEnabled } = api.deployboxOnboarding.enabled.useQuery();
 	const { data } = api.project.onboardingStatus.useQuery();
 	const { data: isCloud } = api.settings.isCloud.useQuery();
 	const { data: permissions } = api.user.getPermissions.useQuery();
@@ -135,11 +139,18 @@ function Onboarding() {
 		setWizardStep(null);
 	};
 
-	if (!data || isCloud === undefined) return null;
+	if (!data || isCloud === undefined || deployboxEnabled === undefined)
+		return null;
 
 	return (
 		<>
-			{isCloud ? (
+			{deployboxEnabled ? (
+				<DeployBoxWizard
+					onClose={closeWizard}
+					initialStep={data.onboardingStep}
+					aezaId={aeza}
+				/>
+			) : isCloud ? (
 				<CloudOnboarding
 					key={wizardStep ?? "saved"}
 					initialStep={wizardStep ?? data.onboardingStep}

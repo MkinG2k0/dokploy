@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import copy from "copy-to-clipboard";
 import { Check, Copy, Loader2, Search, X } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -344,7 +345,9 @@ export const ShowDeployment = ({
 		<Dialog open={open} onOpenChange={(next) => !next && onClose()}>
 			<DialogContent className="sm:max-w-5xl">
 				<DialogHeader className="flex-row items-center justify-between gap-2 pr-8">
-					<DialogTitle>Deployment logs</DialogTitle>
+					<DialogTitle>
+						<DeployBoxText text={"Deployment logs"} />
+					</DialogTitle>
 					<div className="flex items-center gap-1">
 						{serverId && <ExtraLogsToggle {...state} />}
 						<span className="mr-1 text-xs tabular-nums text-muted-foreground">

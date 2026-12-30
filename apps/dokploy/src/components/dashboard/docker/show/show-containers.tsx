@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import {
 	type ColumnFiltersState,
 	flexRender,
@@ -114,10 +115,12 @@ export const ShowContainers = ({ serverId }: Props) => {
 					<CardHeader className="">
 						<CardTitle className="text-xl flex flex-row gap-2">
 							<Container className="size-6 text-muted-foreground self-center" />
-							Docker Containers
+							<DeployBoxText text={"Docker Containers"} />
 						</CardTitle>
 						<CardDescription>
-							See all the containers of your dokploy server
+							<DeployBoxText
+								text={"See all the containers of your dokploy server"}
+							/>
 						</CardDescription>
 					</CardHeader>
 					<CardContent className="space-y-2 py-8 border-t px-3 sm:px-6">
@@ -174,12 +177,15 @@ export const ShowContainers = ({ serverId }: Props) => {
 										<RefreshCw
 											className={`h-4 w-4 ${isRefetching ? "animate-spin" : ""}`}
 										/>
-										<span className="sr-only">Refresh</span>
+										<span className="sr-only">
+											<DeployBoxText text={"Refresh"} />
+										</span>
 									</Button>
 									<DropdownMenu>
 										<DropdownMenuTrigger asChild>
 											<Button variant="outline" className="max-sm:w-full">
-												Columns <ChevronDown className="ml-2 h-4 w-4" />
+												<DeployBoxText text={"Columns"} />{" "}
+												<ChevronDown className="ml-2 h-4 w-4" />
 											</Button>
 										</DropdownMenuTrigger>
 										<DropdownMenuContent align="end">
@@ -277,7 +283,7 @@ export const ShowContainers = ({ serverId }: Props) => {
 												disabled={!table.getCanPreviousPage()}
 											>
 												<ChevronLeft />
-												Previous
+												<DeployBoxText text={"Previous"} />
 											</Button>
 											<Button
 												variant="outline"

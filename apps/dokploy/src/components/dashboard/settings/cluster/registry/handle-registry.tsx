@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { ChevronRight, FlaskConical, Pencil, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -285,7 +286,9 @@ export const HandleRegistry = ({ registryId }: Props) => {
 			name="serverId"
 			render={({ field }) => (
 				<FormItem className="sm:col-span-2">
-					<FormLabel>Server</FormLabel>
+					<FormLabel>
+						<DeployBoxText text={"Server"} />
+					</FormLabel>
 					<Select onValueChange={field.onChange} defaultValue={field.value}>
 						<FormControl>
 							<SelectTrigger className="w-full">
@@ -316,7 +319,9 @@ export const HandleRegistry = ({ registryId }: Props) => {
 								</SelectGroup>
 							)}
 							<SelectGroup>
-								<SelectItem value="none">None</SelectItem>
+								<SelectItem value="none">
+									<DeployBoxText text={"None"} />
+								</SelectItem>
 							</SelectGroup>
 						</SelectContent>
 					</Select>
@@ -401,7 +406,9 @@ export const HandleRegistry = ({ registryId }: Props) => {
 								name="username"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>Username</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Username"} />
+										</FormLabel>
 										<FormControl>
 											<Input
 												placeholder="username"
@@ -418,7 +425,9 @@ export const HandleRegistry = ({ registryId }: Props) => {
 								name="password"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>Password</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Password"} />
+										</FormLabel>
 										<FormControl>
 											<Input
 												placeholder={
@@ -487,7 +496,7 @@ export const HandleRegistry = ({ registryId }: Props) => {
 							type="button"
 							onClick={() => setIsOpen(false)}
 						>
-							Cancel
+							<DeployBoxText text={"Cancel"} />
 						</Button>
 						<Button
 							isLoading={form.formState.isSubmitting}

@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import {
 	Code2,
@@ -252,7 +253,8 @@ export const AddImport = ({
 												<Tooltip>
 													<TooltipTrigger asChild>
 														<FormLabel className="break-all w-fit flex flex-row gap-1 items-center">
-															Select a Server {!isCloud ? "(Optional)" : ""}
+															<DeployBoxText text={"Select a Server"} />{" "}
+															{!isCloud ? "(Optional)" : ""}
 															<HelpCircle className="size-4 text-muted-foreground" />
 														</FormLabel>
 													</TooltipTrigger>
@@ -289,7 +291,7 @@ export const AddImport = ({
 																<span className="flex items-center gap-2 justify-between w-full">
 																	<span>Dokploy</span>
 																	<span className="text-muted-foreground text-xs self-center">
-																		Default
+																		<DeployBoxText text={"Default"} />
 																	</span>
 																</span>
 															</SelectItem>
@@ -325,7 +327,9 @@ export const AddImport = ({
 								name="appName"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>App Name</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"App Name"} />
+										</FormLabel>
 										<FormControl>
 											<Input placeholder="my-app" {...field} />
 										</FormControl>
@@ -339,7 +343,9 @@ export const AddImport = ({
 								name="base64"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>Configuration (Base64)</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Configuration (Base64)"} />
+										</FormLabel>
 										<FormControl>
 											<Textarea
 												placeholder="Paste your base64-encoded compose export here..."
@@ -359,7 +365,7 @@ export const AddImport = ({
 									isLoading={isCreating || isProcessing}
 								>
 									<FolderOpen />
-									Load
+									<DeployBoxText text={"Load"} />
 								</Button>
 							</div>
 						</form>
@@ -401,7 +407,9 @@ export const AddImport = ({
 									<div className="space-y-4">
 										<div className="flex items-center gap-2">
 											<Globe2 className="h-5 w-5 text-primary" />
-											<h3 className="text-lg font-semibold">Domains</h3>
+											<h3 className="text-lg font-semibold">
+												<DeployBoxText text={"Domains"} />
+											</h3>
 										</div>
 										<div className="grid grid-cols-1 gap-3">
 											{templateInfo.template.domains.map((domain, index) => (
@@ -413,7 +421,9 @@ export const AddImport = ({
 														{domain.serviceName}
 													</div>
 													<div className="text-sm text-muted-foreground space-y-1">
-														<div>Port: {domain.port}</div>
+														<div>
+															<DeployBoxText text={"Port:"} /> {domain.port}
+														</div>
 														{domain.host && <div>Host: {domain.host}</div>}
 														{domain.path && <div>Path: {domain.path}</div>}
 													</div>
@@ -432,7 +442,7 @@ export const AddImport = ({
 										<div className="flex items-center gap-2">
 											<Code2 className="h-5 w-5 text-primary" />
 											<h3 className="text-lg font-semibold">
-												Environment Variables
+												<DeployBoxText text={"Environment Variables"} />
 											</h3>
 										</div>
 										<div className="grid grid-cols-1 gap-2">
@@ -456,7 +466,9 @@ export const AddImport = ({
 									<div className="space-y-4">
 										<div className="flex items-center gap-2">
 											<HardDrive className="h-5 w-5 text-primary" />
-											<h3 className="text-lg font-semibold">Mounts</h3>
+											<h3 className="text-lg font-semibold">
+												<DeployBoxText text={"Mounts"} />
+											</h3>
 										</div>
 										<div className="grid grid-cols-1 gap-2">
 											{templateInfo.template.mounts.map((mount, index) => (
@@ -479,11 +491,11 @@ export const AddImport = ({
 
 					<div className="flex justify-end gap-2 pt-4">
 						<Button variant="secondary" onClick={handleCancelPreview}>
-							Cancel
+							<DeployBoxText text={"Cancel"} />
 						</Button>
 						<Button isLoading={isImporting} onClick={handleImport}>
 							<Import />
-							Import
+							<DeployBoxText text={"Import"} />
 						</Button>
 					</div>
 				</DialogContent>
@@ -496,7 +508,9 @@ export const AddImport = ({
 						<DialogTitle className="text-xl font-bold">
 							{selectedMount?.filePath}
 						</DialogTitle>
-						<DialogDescription>Mount File Content</DialogDescription>
+						<DialogDescription>
+							<DeployBoxText text={"Mount File Content"} />
+						</DialogDescription>
 					</DialogHeader>
 					<ScrollArea className="h-[45vh] pr-4">
 						<CodeEditor
@@ -509,7 +523,7 @@ export const AddImport = ({
 					<div className="flex justify-end gap-2 pt-4">
 						<Button onClick={() => setMountOpen(false)}>
 							<X />
-							Close
+							<DeployBoxText text={"Close"} />
 						</Button>
 					</div>
 				</DialogContent>

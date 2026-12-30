@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -441,7 +442,7 @@ export const AddUserPermissions = ({ userId, role, onClose }: Props) => {
 										</div>
 										{projects?.length === 0 && (
 											<p className="text-sm text-muted-foreground">
-												No projects found
+												<DeployBoxText text={"No projects found"} />
 											</p>
 										)}
 										<div className="grid md:grid-cols-1 gap-4">
@@ -920,7 +921,7 @@ export const AddUserPermissions = ({ userId, role, onClose }: Props) => {
 						size="sm"
 						onClick={() => handleOpenChange(false)}
 					>
-						Cancel
+						<DeployBoxText text={"Cancel"} />
 					</Button>
 					<Button
 						size="sm"

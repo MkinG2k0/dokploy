@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Link, Outlet, useNavigate, useSearch } from "@tanstack/react-router";
 import {
 	BoxIcon,
@@ -47,7 +48,9 @@ export const InfrastructureLayout = ({
 
 	return (
 		<div className="flex flex-1 flex-col border-t border-border group-has-data-banner/app:mt-4 min-[1181px]:flex-row">
-			<HeaderTitle>Infrastructure</HeaderTitle>
+			<HeaderTitle>
+				<DeployBoxText text={"Infrastructure"} />
+			</HeaderTitle>
 			<ServerList servers={servers} selectedId={serverId} section={active} />
 			<div className="flex min-w-0 flex-1 flex-col max-[1180px]:flex-none gap-[22px] px-8 pt-7 pb-[72px] max-sm:px-4">
 				<ServerHeader serverId={serverId} name={server?.name} />
@@ -137,7 +140,9 @@ export const NoServers = () => {
 	};
 	return (
 		<div className="flex flex-1 flex-col p-2 sm:p-4">
-			<HeaderTitle>Infrastructure</HeaderTitle>
+			<HeaderTitle>
+				<DeployBoxText text={"Infrastructure"} />
+			</HeaderTitle>
 			<div className="flex flex-1 items-center justify-center rounded-lg border border-dashed p-8">
 				<div className="flex w-full max-w-md flex-col items-center gap-5 text-center">
 					<div className="relative isolate flex size-14 items-center justify-center rounded-xl border border-border bg-card shadow-sm">

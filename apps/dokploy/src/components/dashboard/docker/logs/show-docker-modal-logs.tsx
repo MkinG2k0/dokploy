@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import type React from "react";
 import { lazy, Suspense } from "react";
 import {
@@ -38,7 +39,9 @@ export const ShowDockerModalLogs = ({
 			</DialogTrigger>
 			<DialogContent className="h-[85vh] overflow-hidden sm:max-w-7xl">
 				<DialogHeader>
-					<DialogTitle>Logs</DialogTitle>
+					<DialogTitle>
+						<DeployBoxText text={"Logs"} />
+					</DialogTitle>
 					<DialogDescription className="font-mono text-xs">
 						{containerId}
 					</DialogDescription>

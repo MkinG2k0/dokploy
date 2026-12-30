@@ -1,3 +1,4 @@
+import { isDeployBoxBilling } from "@dokploy/server/billing/config";
 import {
 	assertServiceRepositoryAllowed,
 	createApplication,
@@ -97,6 +98,7 @@ export const projectRouter = createTRPCRouter({
 
 				if (
 					IS_CLOUD &&
+					!isDeployBoxBilling() &&
 					admin.serversQuantity === 0 &&
 					!(await hasActiveCloudServers(ctx.session.activeOrganizationId))
 				) {

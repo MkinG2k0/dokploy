@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { toast } from "sonner";
 import { DialogAction } from "~/components/shared/dialog-action";
 import { Button } from "~/components/ui/button";
@@ -81,7 +82,9 @@ export const ShowStorageActions = ({ serverId }: Props) => {
 				</Button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent className="w-64" align="start">
-				<DropdownMenuLabel>Actions</DropdownMenuLabel>
+				<DropdownMenuLabel>
+					<DeployBoxText text={"Actions"} />
+				</DropdownMenuLabel>
 				<DropdownMenuSeparator />
 				<DropdownMenuGroup>
 					{actions.map((action) => (

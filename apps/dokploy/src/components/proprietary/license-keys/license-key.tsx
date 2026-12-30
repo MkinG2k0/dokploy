@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { FlaskConical, Mail, Power, PowerOff, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -74,7 +75,7 @@ export function LicenseKeySettings() {
 								rel="noreferrer"
 							>
 								<Mail />
-								Contact us
+								<DeployBoxText text={"Contact us"} />
 							</a>
 						</Button>
 					</>
@@ -171,7 +172,7 @@ export function LicenseKeySettings() {
 									>
 										<Button variant="destructive" isLoading={isDeactivating}>
 											<PowerOff />
-											Deactivate
+											<DeployBoxText text={"Deactivate"} />
 										</Button>
 									</DialogAction>
 								</>
@@ -201,7 +202,7 @@ export function LicenseKeySettings() {
 									}}
 								>
 									<Power />
-									Activate
+									<DeployBoxText text={"Activate"} />
 								</Button>
 							)}
 						</div>
@@ -216,7 +217,7 @@ export function LicenseKeySettings() {
 					rel="noreferrer"
 					className="text-foreground underline underline-offset-4"
 				>
-					Contact us
+					<DeployBoxText text={"Contact us"} />
 				</a>
 			</p>
 		</div>

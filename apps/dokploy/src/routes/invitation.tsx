@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import {
 	STRONG_PASSWORD_MESSAGE,
 	STRONG_PASSWORD_REGEX,
@@ -239,7 +240,9 @@ function Invitation() {
 							name="email"
 							render={({ field }) => (
 								<FormItem>
-									<FormLabel>Email</FormLabel>
+									<FormLabel>
+										<DeployBoxText text={"Email"} />
+									</FormLabel>
 									<FormControl>
 										<Input disabled placeholder="Email" {...field} />
 									</FormControl>
@@ -252,7 +255,9 @@ function Invitation() {
 							name="password"
 							render={({ field }) => (
 								<FormItem>
-									<FormLabel>Password</FormLabel>
+									<FormLabel>
+										<DeployBoxText text={"Password"} />
+									</FormLabel>
 									<FormControl>
 										<Input
 											type="password"

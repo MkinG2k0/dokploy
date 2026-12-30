@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -106,7 +107,9 @@ export const SignInRequirementSettings = () => {
 					<SelectValue />
 				</SelectTrigger>
 				<SelectContent>
-					<SelectItem value="none">None</SelectItem>
+					<SelectItem value="none">
+						<DeployBoxText text={"None"} />
+					</SelectItem>
 					<SelectItem value="two_factor">Two-factor authentication</SelectItem>
 					<SelectItem value="passkey">Passkey</SelectItem>
 				</SelectContent>
@@ -186,14 +189,16 @@ export const SignInRequirementSettings = () => {
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>
-						<AlertDialogCancel>Cancel</AlertDialogCancel>
+						<AlertDialogCancel>
+							<DeployBoxText text={"Cancel"} />
+						</AlertDialogCancel>
 						<AlertDialogAction
 							onClick={() => {
 								if (pending) void apply(pending);
 								setPending(null);
 							}}
 						>
-							Confirm
+							<DeployBoxText text={"Confirm"} />
 						</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>

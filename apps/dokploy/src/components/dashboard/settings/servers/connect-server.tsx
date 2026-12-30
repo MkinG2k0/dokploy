@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Link } from "@tanstack/react-router";
 import copy from "copy-to-clipboard";
@@ -138,7 +139,7 @@ export const ConnectServer = ({ session, onCompleteSetup, onClose }: Props) => {
 						}}
 					>
 						<X />
-						Close
+						<DeployBoxText text={"Close"} />
 					</Button>
 					{!pending.runSetup && (
 						<Button
@@ -312,7 +313,9 @@ export const ServerTypeField = ({
 		name="serverType"
 		render={({ field }) => (
 			<FormItem>
-				<FormLabel>Type</FormLabel>
+				<FormLabel>
+					<DeployBoxText text={"Type"} />
+				</FormLabel>
 				<div className="grid grid-cols-2 gap-1 rounded-lg border border-border p-1">
 					{(
 						[

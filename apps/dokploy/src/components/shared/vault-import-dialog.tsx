@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { DownloadIcon, Import, Loader2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Badge } from "~/components/ui/badge";
@@ -306,7 +307,8 @@ export const VaultImportDialog = ({
 						disabled={selected.size === 0}
 					>
 						<Import />
-						Import {selected.size > 0 ? selected.size : ""} secret
+						<DeployBoxText text={"Import"} />{" "}
+						{selected.size > 0 ? selected.size : ""} secret
 						{selected.size === 1 ? "" : "s"}
 					</Button>
 				</DialogFooter>

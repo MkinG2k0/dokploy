@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import {
 	STRONG_PASSWORD_MESSAGE,
 	STRONG_PASSWORD_REGEX,
@@ -203,7 +204,7 @@ function Register() {
 						target="_blank"
 						rel="noreferrer"
 					>
-						Need help?
+						<DeployBoxText text={"Need help?"} />
 					</a>
 				</>
 			}

@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Tags } from "lucide-react";
 import * as React from "react";
 import { HandleTag } from "~/components/dashboard/settings/tags/handle-tag";
@@ -62,7 +63,7 @@ export function TagFilter({
 						)}
 					>
 						<Tags className="size-3.5" />
-						Tags
+						<DeployBoxText text={"Tags"} />
 						{selectedTags.length > 0 && (
 							<span className="tabular-nums">· {selectedTags.length}</span>
 						)}

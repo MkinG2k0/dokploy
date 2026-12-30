@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Link } from "@tanstack/react-router";
 import { MoreHorizontal, Network } from "lucide-react";
 import { toast } from "sonner";
@@ -172,7 +173,7 @@ export const ShowNodes = ({ serverId }: Props) => {
 																className="text-destructive focus:text-destructive"
 																onSelect={(e) => e.preventDefault()}
 															>
-																Remove
+																<DeployBoxText text={"Remove"} />
 															</DropdownMenuItem>
 														</DialogAction>
 													)}

@@ -17,6 +17,7 @@ import { TooltipProvider } from "~/components/ui/tooltip";
 import { fetchDocumentProps } from "~/lib/api-fetch";
 import type { DocumentProps } from "~/lib/endpoints";
 import type { RouterContext } from "~/router";
+import { DeployBoxLocaleProvider } from "~/i18n/provider";
 import appCss from "../styles.css?url";
 
 const DEFAULT_DESCRIPTION =
@@ -51,12 +52,14 @@ const Providers = ({ children }: { children: ReactNode }) => {
 };
 
 const RootDocument = ({ children }: { children: ReactNode }) => (
-	<html lang="en" className="font-sans" suppressHydrationWarning>
+	<html lang="ru" className="font-sans" suppressHydrationWarning>
 		<head>
 			<HeadContent />
 		</head>
 		<body className="flex h-full w-full flex-col font-sans">
-			<Providers>{children}</Providers>
+			<DeployBoxLocaleProvider>
+				<Providers>{children}</Providers>
+			</DeployBoxLocaleProvider>
 			<Scripts />
 		</body>
 	</html>

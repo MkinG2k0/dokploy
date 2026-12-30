@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { format, formatDistanceToNowStrict } from "date-fns";
 import { ChevronLeft, ChevronRight, LogOut, Search } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -189,8 +190,8 @@ export function SessionsSection() {
 						<div className="flex items-center gap-4 px-4 py-2.5 text-xs text-muted-foreground">
 							<span className="tabular-nums">
 								{safePage * PAGE_SIZE + 1}–
-								{Math.min((safePage + 1) * PAGE_SIZE, filtered.length)} of{" "}
-								{filtered.length}
+								{Math.min((safePage + 1) * PAGE_SIZE, filtered.length)}{" "}
+								<DeployBoxText text={"of"} /> {filtered.length}
 							</span>
 							<span className="flex-1" />
 							<Button
@@ -200,7 +201,7 @@ export function SessionsSection() {
 								onClick={() => setPage(safePage - 1)}
 							>
 								<ChevronLeft />
-								Previous
+								<DeployBoxText text={"Previous"} />
 							</Button>
 							<Button
 								variant="ghost"

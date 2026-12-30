@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Loader2, X } from "lucide-react";
 import type React from "react";
 import { lazy, Suspense, useEffect, useState } from "react";
@@ -92,7 +93,9 @@ export const DockerTerminalModal = ({
 				onEscapeKeyDown={(event) => event.preventDefault()}
 			>
 				<DialogHeader>
-					<DialogTitle>Terminal</DialogTitle>
+					<DialogTitle>
+						<DeployBoxText text={"Terminal"} />
+					</DialogTitle>
 					<DialogDescription>
 						Open a shell in one of this service's containers.
 					</DialogDescription>
@@ -101,7 +104,9 @@ export const DockerTerminalModal = ({
 					<SelectTrigger>
 						{isPending ? (
 							<div className="flex flex-row gap-2 items-center justify-center text-sm text-muted-foreground">
-								<span>Loading...</span>
+								<span>
+									<DeployBoxText text={"Loading..."} />
+								</span>
 								<Loader2 className="animate-spin size-4" />
 							</div>
 						) : (
@@ -138,18 +143,20 @@ export const DockerTerminalModal = ({
 				<Dialog open={confirmDialogOpen} onOpenChange={setConfirmDialogOpen}>
 					<DialogContent onEscapeKeyDown={(event) => event.preventDefault()}>
 						<DialogHeader>
-							<DialogTitle>Close the terminal?</DialogTitle>
+							<DialogTitle>
+								<DeployBoxText text={"Close the terminal?"} />
+							</DialogTitle>
 							<DialogDescription>
 								The current shell session will end.
 							</DialogDescription>
 						</DialogHeader>
 						<DialogFooter>
 							<Button variant="secondary" onClick={handleCancel}>
-								Cancel
+								<DeployBoxText text={"Cancel"} />
 							</Button>
 							<Button onClick={handleConfirm}>
 								<X />
-								Close
+								<DeployBoxText text={"Close"} />
 							</Button>
 						</DialogFooter>
 					</DialogContent>

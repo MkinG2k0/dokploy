@@ -113,7 +113,9 @@ export const findPlanServersByUserId = async (userId: string) => {
 		},
 	});
 
-	return orgs.flatMap((org) => org.servers);
+	return orgs
+		.flatMap((org) => org.servers)
+		.filter((s) => s.provisionSource !== "test");
 };
 
 export const findServersByOrganizationForVectorAgent = async (

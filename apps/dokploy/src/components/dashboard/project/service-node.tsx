@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { format, formatDistanceToNow } from "date-fns";
 import {
 	Ban,
@@ -96,7 +97,7 @@ export const ServiceNode = ({
 						<Tooltip>
 							<TooltipTrigger asChild>
 								<span className="mt-auto max-w-full truncate text-xs text-muted-foreground">
-									Created{" "}
+									<DeployBoxText text={"Created"} />{" "}
 									{formatDistanceToNow(new Date(service.createdAt), {
 										addSuffix: true,
 									})}
@@ -123,7 +124,7 @@ export const ServiceNode = ({
 				{canDeploy && (
 					<ContextMenuItem onSelect={() => onAction("start")}>
 						<Play className="text-muted-foreground" />
-						Start
+						<DeployBoxText text={"Start"} />
 					</ContextMenuItem>
 				)}
 				{permissions?.logs.read && (
@@ -140,7 +141,7 @@ export const ServiceNode = ({
 				)}
 				<ContextMenuItem onSelect={() => onOpen("general")}>
 					<Eye className="text-muted-foreground" />
-					Open
+					<DeployBoxText text={"Open"} />
 				</ContextMenuItem>
 				{(canDeploy || permissions?.service.delete) && <ContextMenuSeparator />}
 				{canDeploy && (
@@ -149,7 +150,7 @@ export const ServiceNode = ({
 						onSelect={() => onAction("stop")}
 					>
 						<Ban />
-						Stop
+						<DeployBoxText text={"Stop"} />
 					</ContextMenuItem>
 				)}
 				{permissions?.service.delete && (
@@ -158,7 +159,7 @@ export const ServiceNode = ({
 						onSelect={() => onAction("delete")}
 					>
 						<Trash2 />
-						Delete
+						<DeployBoxText text={"Delete"} />
 					</ContextMenuItem>
 				)}
 			</ContextMenuContent>

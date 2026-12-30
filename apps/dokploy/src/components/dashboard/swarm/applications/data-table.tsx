@@ -1,5 +1,6 @@
 "use client";
 
+import { L as DeployBoxText } from "~/i18n/provider";
 import {
 	type ColumnDef,
 	type ColumnFiltersState,
@@ -86,7 +87,8 @@ export function DataTable<TData, TValue>({
 					<DropdownMenu>
 						<DropdownMenuTrigger asChild>
 							<Button variant="outline" className="sm:ml-auto max-sm:w-full">
-								Columns <ChevronDown className="ml-2 h-4 w-4" />
+								<DeployBoxText text={"Columns"} />{" "}
+								<ChevronDown className="ml-2 h-4 w-4" />
 							</Button>
 						</DropdownMenuTrigger>
 						<DropdownMenuContent align="end">
@@ -152,7 +154,7 @@ export function DataTable<TData, TValue>({
 									colSpan={columns.length}
 									className="h-24 text-center"
 								>
-									No results.
+									<DeployBoxText text={"No results."} />
 									{/* {isPending ? (
                     <div className="w-full flex-col gap-2 flex items-center justify-center h-[55vh]">
                       <span className="text-muted-foreground text-lg font-medium">
@@ -178,7 +180,7 @@ export function DataTable<TData, TValue>({
 								disabled={!table.getCanPreviousPage()}
 							>
 								<ChevronLeft />
-								Previous
+								<DeployBoxText text={"Previous"} />
 							</Button>
 							<Button
 								variant="outline"

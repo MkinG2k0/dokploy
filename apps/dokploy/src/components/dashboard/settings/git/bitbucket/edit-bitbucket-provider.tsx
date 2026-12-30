@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Pencil, PlugZap } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -144,7 +145,9 @@ export const EditBitbucketProvider = ({ bitbucketId }: Props) => {
 								name="username"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>Username</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Username"} />
+										</FormLabel>
 										<FormControl>
 											<Input placeholder="Bitbucket username" {...field} />
 										</FormControl>
@@ -157,7 +160,9 @@ export const EditBitbucketProvider = ({ bitbucketId }: Props) => {
 								name="email"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>Email</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Email"} />
+										</FormLabel>
 										<FormControl>
 											<Input
 												type="email"
@@ -194,7 +199,9 @@ export const EditBitbucketProvider = ({ bitbucketId }: Props) => {
 								name="workspaceName"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>Workspace</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Workspace"} />
+										</FormLabel>
 										<FormControl>
 											<Input
 												placeholder="For organization accounts"
@@ -264,14 +271,14 @@ export const EditBitbucketProvider = ({ bitbucketId }: Props) => {
 							type="button"
 							onClick={() => setIsOpen(false)}
 						>
-							Cancel
+							<DeployBoxText text={"Cancel"} />
 						</Button>
 						<Button
 							type="submit"
 							form="hook-form-edit-bitbucket"
 							isLoading={form.formState.isSubmitting}
 						>
-							Save
+							<DeployBoxText text={"Save"} />
 						</Button>
 					</div>
 				</DialogFooter>

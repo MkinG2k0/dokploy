@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { CheckIcon } from "lucide-react";
 import { SwitchRow } from "~/components/dashboard/application/schedules/schedule-fields";
 import { Button } from "~/components/ui/button";
@@ -89,7 +90,7 @@ export const ProjectScope = ({ value, onChange }: Props) => {
 							onChange((value ?? []).filter((id) => !unavailable.includes(id)))
 						}
 					>
-						Remove
+						<DeployBoxText text={"Remove"} />
 					</Button>
 				</div>
 			)}

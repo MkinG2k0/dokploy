@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Link } from "@tanstack/react-router";
 import { CheckCircle2, CircleIcon, Loader2, XCircle } from "lucide-react";
 import { useEffect } from "react";
@@ -49,7 +50,7 @@ export const CloudServerScreen = ({ onReady }: Props) => {
 						Setup failed
 					</span>
 					<span className="text-xs text-muted-foreground">
-						Open{" "}
+						<DeployBoxText text={"Open"} />{" "}
 						<Link
 							to="/settings/$section"
 							params={{ section: "cloud-servers" }}

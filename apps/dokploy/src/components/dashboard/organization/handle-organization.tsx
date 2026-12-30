@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 
 import { ImageIcon, PenBoxIcon, Plus, Upload, X } from "lucide-react";
@@ -232,7 +233,7 @@ export function AddOrganization({
 								<Plus className="size-4" />
 							</div>
 							<div className="font-medium text-muted-foreground">
-								Add organization
+								<DeployBoxText text={"Add organization"} />
 							</div>
 						</button>
 					)}
@@ -374,7 +375,7 @@ export function AddOrganization({
 								variant="secondary"
 								onClick={() => setOpen(false)}
 							>
-								Cancel
+								<DeployBoxText text={"Cancel"} />
 							</Button>
 							<Button type="submit" isLoading={isPending || isUploading}>
 								{!organizationId && <Plus />}

@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { format } from "date-fns";
 import {
 	ArrowDown,
@@ -137,7 +138,9 @@ export const RequestsTable = ({ dateRange }: Props) => {
 					<table className="w-full text-left text-[14px]">
 						<thead>
 							<tr>
-								<th className={cn(LIST_TH, "w-16")}>Status</th>
+								<th className={cn(LIST_TH, "w-16")}>
+									<DeployBoxText text={"Status"} />
+								</th>
 								<th className={LIST_TH}>Request</th>
 								<th className={cn(LIST_TH, "w-0 max-md:hidden")}>Client</th>
 								<th className={cn(LIST_TH, "w-0 text-right max-sm:hidden")}>
@@ -149,7 +152,7 @@ export const RequestsTable = ({ dateRange }: Props) => {
 										onClick={() => setNewestFirst((v) => !v)}
 										className="app-label inline-flex items-center gap-1 hover:text-foreground"
 									>
-										Time
+										<DeployBoxText text={"Time"} />
 										{newestFirst ? (
 											<ArrowDown className="size-3" />
 										) : (
@@ -222,7 +225,8 @@ export const RequestsTable = ({ dateRange }: Props) => {
 				<div className="flex items-center justify-end gap-2">
 					<span className="text-xs text-muted-foreground">
 						{pageIndex * PAGE_SIZE + 1}–
-						{Math.min((pageIndex + 1) * PAGE_SIZE, total)} of {total}
+						{Math.min((pageIndex + 1) * PAGE_SIZE, total)}{" "}
+						<DeployBoxText text={"of"} /> {total}
 					</span>
 					<Button
 						variant="outline"
@@ -231,7 +235,7 @@ export const RequestsTable = ({ dateRange }: Props) => {
 						disabled={pageIndex === 0}
 					>
 						<ChevronLeft />
-						Previous
+						<DeployBoxText text={"Previous"} />
 					</Button>
 					<Button
 						variant="outline"

@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import type { ColumnDef } from "@tanstack/react-table";
 import copy from "copy-to-clipboard";
 import { ArrowUpDown, MoreHorizontal } from "lucide-react";
@@ -57,7 +58,7 @@ export const columns: ColumnDef<Container>[] = [
 					className="-ml-2 h-7 px-2 text-xs font-normal text-muted-foreground"
 					onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
 				>
-					State
+					<DeployBoxText text={"State"} />
 					<ArrowUpDown className="size-3" />
 				</Button>
 			);
@@ -91,7 +92,7 @@ export const columns: ColumnDef<Container>[] = [
 					className="-ml-2 h-7 px-2 text-xs font-normal text-muted-foreground"
 					onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
 				>
-					Status
+					<DeployBoxText text={"Status"} />
 					<ArrowUpDown className="size-3" />
 				</Button>
 			);
@@ -114,7 +115,7 @@ export const columns: ColumnDef<Container>[] = [
 					className="-ml-2 h-7 px-2 text-xs font-normal text-muted-foreground"
 					onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
 				>
-					Image
+					<DeployBoxText text={"Image"} />
 					<ArrowUpDown className="size-3" />
 				</Button>
 			);
@@ -135,7 +136,7 @@ export const columns: ColumnDef<Container>[] = [
 					className="-ml-2 h-7 px-2 text-xs font-normal text-muted-foreground"
 					onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
 				>
-					Ports
+					<DeployBoxText text={"Ports"} />
 					<ArrowUpDown className="size-3" />
 				</Button>
 			);
@@ -162,12 +163,16 @@ export const columns: ColumnDef<Container>[] = [
 				<DropdownMenu>
 					<DropdownMenuTrigger asChild>
 						<Button variant="ghost" className="h-8 w-8 p-0">
-							<span className="sr-only">Open menu</span>
+							<span className="sr-only">
+								<DeployBoxText text={"Open menu"} />
+							</span>
 							<MoreHorizontal className="h-4 w-4" />
 						</Button>
 					</DropdownMenuTrigger>
 					<DropdownMenuContent align="end">
-						<DropdownMenuLabel>Actions</DropdownMenuLabel>
+						<DropdownMenuLabel>
+							<DeployBoxText text={"Actions"} />
+						</DropdownMenuLabel>
 						<DropdownMenuItem
 							onClick={() => {
 								copy(container.containerId);
@@ -180,7 +185,7 @@ export const columns: ColumnDef<Container>[] = [
 							containerId={container.containerId}
 							serverId={container.serverId}
 						>
-							View Logs
+							<DeployBoxText text={"View Logs"} />
 						</ShowDockerModalLogs>
 						<ShowContainerConfig
 							containerId={container.containerId}
@@ -198,7 +203,7 @@ export const columns: ColumnDef<Container>[] = [
 							containerId={container.containerId}
 							serverId={container.serverId || ""}
 						>
-							Terminal
+							<DeployBoxText text={"Terminal"} />
 						</DockerTerminalModal>
 						<FilesExplorerModal
 							containerId={container.containerId}

@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { FileArchive, TrashIcon } from "lucide-react";
 import { useEffect } from "react";
@@ -112,7 +113,8 @@ export const SaveDragNDrop = ({ applicationId }: Props) => {
 												{zip.name}
 											</span>
 											<span className="text-xs text-muted-foreground tabular-nums">
-												{(zip.size / 1024 / 1024).toFixed(1)} MB
+												{(zip.size / 1024 / 1024).toFixed(1)}{" "}
+												<DeployBoxText text={"MB"} />
 											</span>
 											<Button
 												type="button"

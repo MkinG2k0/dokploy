@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Pencil } from "lucide-react";
 import { useState } from "react";
@@ -138,7 +139,9 @@ export const UpdateDatabasePassword = ({
 								name="confirmPassword"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>Confirm</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Confirm"} />
+										</FormLabel>
 										<FormControl>
 											<Input
 												type="password"
@@ -157,10 +160,10 @@ export const UpdateDatabasePassword = ({
 								variant="secondary"
 								onClick={() => setIsOpen(false)}
 							>
-								Cancel
+								<DeployBoxText text={"Cancel"} />
 							</Button>
 							<Button isLoading={isPending} type="submit">
-								Save
+								<DeployBoxText text={"Save"} />
 							</Button>
 						</DialogFooter>
 					</form>

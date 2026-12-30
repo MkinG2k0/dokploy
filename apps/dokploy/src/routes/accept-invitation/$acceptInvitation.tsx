@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { createFileRoute } from "@tanstack/react-router";
 import { Check } from "lucide-react";
 import { OnboardingLayout } from "~/components/layouts/onboarding-layout";
@@ -22,7 +23,7 @@ function AcceptInvitation() {
 				}}
 			>
 				<Check />
-				Accept invitation
+				<DeployBoxText text={"Accept invitation"} />
 			</Button>
 		</OnboardingLayout>
 	);

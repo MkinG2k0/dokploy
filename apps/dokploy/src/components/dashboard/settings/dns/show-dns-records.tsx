@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import {
 	type ColumnDef,
 	flexRender,
@@ -235,7 +236,11 @@ export const ShowDnsRecords = ({ dnsProviderId, zoneId }: Props) => {
 			{
 				id: "actions",
 				enableSorting: false,
-				header: () => <span className="sr-only">Actions</span>,
+				header: () => (
+					<span className="sr-only">
+						<DeployBoxText text={"Actions"} />
+					</span>
+				),
 				cell: ({ row }) => {
 					const record = row.original;
 					const isEditable = (DNS_RECORD_TYPES as readonly string[]).includes(
@@ -384,7 +389,9 @@ export const ShowDnsRecords = ({ dnsProviderId, zoneId }: Props) => {
 											<SelectValue />
 										</SelectTrigger>
 										<SelectContent>
-											<SelectItem value="all">All types</SelectItem>
+											<SelectItem value="all">
+												<DeployBoxText text={"All types"} />
+											</SelectItem>
 											{availableTypes.map((type) => (
 												<SelectItem key={type} value={type}>
 													{type}

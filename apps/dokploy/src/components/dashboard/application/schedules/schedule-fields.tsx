@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { RefreshCw } from "lucide-react";
 import type { Control } from "react-hook-form";
 import { Button } from "~/components/ui/button";
@@ -41,7 +42,9 @@ export const ScheduleFormField = ({
 		name={name}
 		render={({ field }) => (
 			<FormItem>
-				<FormLabel>Schedule</FormLabel>
+				<FormLabel>
+					<DeployBoxText text={"Schedule"} />
+				</FormLabel>
 				<div className="flex gap-2">
 					<FormControl>
 						<Input
@@ -94,7 +97,9 @@ export const ComposeServiceField = ({
 		name="serviceName"
 		render={({ field }) => (
 			<FormItem>
-				<FormLabel>Service</FormLabel>
+				<FormLabel>
+					<DeployBoxText text={"Service"} />
+				</FormLabel>
 				<div className="flex gap-2">
 					<Select onValueChange={field.onChange} value={field.value || ""}>
 						<FormControl>

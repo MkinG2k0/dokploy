@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import type {
 	AuditAction,
 	AuditLog,
@@ -420,7 +421,7 @@ export function AuditLogList({
 							disabled={pageIndex === 0}
 						>
 							<ChevronLeft />
-							Previous
+							<DeployBoxText text={"Previous"} />
 						</Button>
 						<span className="whitespace-nowrap px-1 tabular-nums">
 							{pageIndex + 1} / {Math.max(1, pageCount)}

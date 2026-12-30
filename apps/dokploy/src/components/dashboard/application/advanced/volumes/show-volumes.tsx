@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { HardDrive, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { DialogAction } from "~/components/shared/dialog-action";
@@ -54,7 +55,9 @@ export const ShowVolumes = ({ id, type }: Props) => {
 	return (
 		<Card>
 			<CardHeader className="flex flex-row items-center justify-between gap-4">
-				<CardTitle>Volumes</CardTitle>
+				<CardTitle>
+					<DeployBoxText text={"Volumes"} />
+				</CardTitle>
 				{!!data?.mounts.length && addButton}
 			</CardHeader>
 			<CardContent>

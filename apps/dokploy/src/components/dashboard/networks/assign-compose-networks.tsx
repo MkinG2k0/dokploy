@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, ChevronsUpDown, Loader2, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -153,7 +154,7 @@ export const AssignComposeNetworks = ({ composeId }: Props) => {
 					onClick={onRetry}
 				>
 					<RefreshCw className="size-4" />
-					Refresh
+					<DeployBoxText text={"Refresh"} />
 				</Button>
 			</CardHeader>
 			<CardContent className="flex flex-col gap-4">
@@ -207,7 +208,7 @@ export const AssignComposeNetworks = ({ composeId }: Props) => {
 									disabled={!form.formState.isDirty}
 									isLoading={isPending}
 								>
-									Save
+									<DeployBoxText text={"Save"} />
 								</Button>
 							</div>
 						</form>

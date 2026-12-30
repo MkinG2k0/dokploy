@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import copy from "copy-to-clipboard";
 import { Check, ChevronRight, Copy, Plus } from "lucide-react";
@@ -205,7 +206,7 @@ export const AddApiKey = () => {
 									render={({ field }) => (
 										<FormItem>
 											<FormLabel>
-												Prefix{" "}
+												<DeployBoxText text={"Prefix"} />{" "}
 												<span className="font-normal text-muted-foreground">
 													(optional)
 												</span>
@@ -222,7 +223,9 @@ export const AddApiKey = () => {
 									name="expiresIn"
 									render={({ field }) => (
 										<FormItem>
-											<FormLabel>Expires</FormLabel>
+											<FormLabel>
+												<DeployBoxText text={"Expires"} />
+											</FormLabel>
 											<Select
 												value={field.value?.toString() || "0"}
 												onValueChange={(value) =>
@@ -253,7 +256,9 @@ export const AddApiKey = () => {
 									name="organizationId"
 									render={({ field }) => (
 										<FormItem>
-											<FormLabel>Organization</FormLabel>
+											<FormLabel>
+												<DeployBoxText text={"Organization"} />
+											</FormLabel>
 											<Select
 												value={field.value}
 												onValueChange={field.onChange}
@@ -484,7 +489,7 @@ export const AddApiKey = () => {
 									size="sm"
 									onClick={() => setOpen(false)}
 								>
-									Cancel
+									<DeployBoxText text={"Cancel"} />
 								</Button>
 								<Button
 									type="submit"
@@ -534,7 +539,7 @@ export const AddApiKey = () => {
 					<div className="flex justify-end">
 						<Button size="sm" onClick={() => setShowSuccessModal(false)}>
 							<Check />
-							Done
+							<DeployBoxText text={"Done"} />
 						</Button>
 					</div>
 				</DialogContent>

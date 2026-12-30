@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { toast } from "sonner";
 import {
 	AlertDialog,
@@ -31,15 +32,22 @@ export const ClearDeployments = ({ id, type, children }: Props) => {
 			<AlertDialogContent>
 				<AlertDialogHeader>
 					<AlertDialogTitle>
-						Are you sure you want to clear old deployments?
+						<DeployBoxText
+							text={"Are you sure you want to clear old deployments?"}
+						/>
 					</AlertDialogTitle>
 					<AlertDialogDescription>
-						This will delete all old deployment records and logs, keeping only
-						the active deployment (the most recent successful one).
+						<DeployBoxText
+							text={
+								"This will delete all old deployment records and logs, keeping only the active deployment (the most recent successful one)."
+							}
+						/>
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				<AlertDialogFooter>
-					<AlertDialogCancel>Cancel</AlertDialogCancel>
+					<AlertDialogCancel>
+						<DeployBoxText text={"Cancel"} />
+					</AlertDialogCancel>
 					<AlertDialogAction
 						onClick={async () => {
 							await mutateAsync({
@@ -58,7 +66,7 @@ export const ClearDeployments = ({ id, type, children }: Props) => {
 								});
 						}}
 					>
-						Confirm
+						<DeployBoxText text={"Confirm"} />
 					</AlertDialogAction>
 				</AlertDialogFooter>
 			</AlertDialogContent>

@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import {
 	Check,
 	ChevronsUpDown,
@@ -145,7 +146,7 @@ export const OrgSwitcher = ({ collapsed }: { collapsed: boolean }) => {
 								<span className="truncate">{activeOrganization?.name}</span>
 								{haveValidLicense && (
 									<Badge variant="blue" className="flex-none text-[11px]">
-										Enterprise
+										<DeployBoxText text={"Enterprise"} />
 									</Badge>
 								)}
 							</span>
@@ -272,7 +273,9 @@ export const OrgSwitcher = ({ collapsed }: { collapsed: boolean }) => {
 			>
 				<AlertDialogContent>
 					<AlertDialogHeader>
-						<AlertDialogTitle>Delete organization</AlertDialogTitle>
+						<AlertDialogTitle>
+							<DeployBoxText text={"Delete organization"} />
+						</AlertDialogTitle>
 						<AlertDialogDescription>
 							{orgDialog?.mode === "delete" && (
 								<>
@@ -286,7 +289,9 @@ export const OrgSwitcher = ({ collapsed }: { collapsed: boolean }) => {
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>
-						<AlertDialogCancel>Cancel</AlertDialogCancel>
+						<AlertDialogCancel>
+							<DeployBoxText text={"Cancel"} />
+						</AlertDialogCancel>
 						<AlertDialogAction
 							variant="destructive"
 							disabled={deleteOrganization.isPending}
@@ -310,7 +315,7 @@ export const OrgSwitcher = ({ collapsed }: { collapsed: boolean }) => {
 									);
 							}}
 						>
-							Delete
+							<DeployBoxText text={"Delete"} />
 						</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>

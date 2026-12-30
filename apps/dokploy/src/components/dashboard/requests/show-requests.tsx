@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import {
 	INVALID_CRON_MESSAGE,
 	isValidCron,
@@ -223,7 +224,7 @@ export const ShowRequests = () => {
 									Keeps the last 1000 entries of the access log.
 								</p>
 								<Button type="submit" size="sm" className="justify-self-end">
-									Save
+									<DeployBoxText text={"Save"} />
 								</Button>
 							</form>
 						</PopoverContent>

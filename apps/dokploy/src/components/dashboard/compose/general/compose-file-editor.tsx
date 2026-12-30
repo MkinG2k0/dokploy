@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -112,12 +113,16 @@ export const ComposeFileEditor = ({ composeId }: Props) => {
 			<div className="w-full flex flex-col gap-4 ">
 				<div className="flex items-center justify-between">
 					<div>
-						<h3 className="text-lg font-medium">Compose File</h3>
+						<h3 className="text-lg font-medium">
+							<DeployBoxText text={"Compose File"} />
+						</h3>
 						<p className="text-sm text-muted-foreground">
-							Configure your Docker Compose file for this service.
+							<DeployBoxText
+								text={"Configure your Docker Compose file for this service."}
+							/>
 							{hasUnsavedChanges && (
 								<span className="text-yellow-500 ml-2">
-									(You have unsaved changes)
+									<DeployBoxText text={"(You have unsaved changes)"} />
 								</span>
 							)}
 						</p>
@@ -173,7 +178,7 @@ services:
 							isLoading={isPending}
 							className="lg:w-fit w-full"
 						>
-							Save
+							<DeployBoxText text={"Save"} />
 						</Button>
 					)}
 				</div>

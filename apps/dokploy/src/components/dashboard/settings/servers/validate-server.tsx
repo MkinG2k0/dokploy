@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Loader2, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { BillingLink } from "~/components/shared/alert-block";
@@ -43,7 +44,7 @@ export const ValidateServer = ({ serverId }: Props) => {
 					}}
 				>
 					<RefreshCw className="size-3.5" />
-					Refresh
+					<DeployBoxText text={"Refresh"} />
 				</Button>
 			</div>
 			{isPending ? (

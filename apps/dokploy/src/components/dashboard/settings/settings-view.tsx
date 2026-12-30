@@ -1,3 +1,4 @@
+import { useLocalize } from "~/i18n/provider";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, Suspense, useEffect } from "react";
 import { HeaderTitle } from "~/components/layouts/header";
@@ -14,6 +15,8 @@ export function SettingsView({
 	children?: ReactNode;
 }) {
 	const { data: auth } = api.user.get.useQuery();
+	const { data: deployboxEnabled } = api.deployboxBilling.enabled.useQuery();
+	const t = useLocalize();
 	const { data: permissions } = api.user.getPermissions.useQuery();
 	const { data: isCloud } = api.settings.isCloud.useQuery();
 	const contentRef = useSoloCard();
@@ -21,8 +24,10 @@ export function SettingsView({
 
 	const sections = SETTINGS_SECTIONS.filter(
 		(item) =>
-			!item.isEnabled ||
-			item.isEnabled({ role: auth?.role, isCloud: !!isCloud, permissions }),
+			(!deployboxEnabled ||
+				!["invoices", "cloud-servers"].includes(item.key)) &&
+			(!item.isEnabled ||
+				item.isEnabled({ role: auth?.role, isCloud: !!isCloud, permissions })),
 	);
 	const current =
 		sections.find((item) => item.key === section) ??
@@ -51,7 +56,7 @@ export function SettingsView({
 
 	return (
 		<div className="flex flex-1 flex-col">
-			<HeaderTitle>{current.label}</HeaderTitle>
+			<HeaderTitle>{t(current.label)}</HeaderTitle>
 			<div className="flex flex-1 flex-col">
 				<div
 					key={current.key}
@@ -59,8 +64,8 @@ export function SettingsView({
 				>
 					<SectionCard
 						icon={current.icon}
-						title={current.label}
-						description={current.description}
+						title={t(current.label)}
+						description={t(current.description)}
 					>
 						<div ref={contentRef} className="app-flat p-4 sm:p-6">
 							{children ?? (

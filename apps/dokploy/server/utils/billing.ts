@@ -1,3 +1,7 @@
+import { isDeployBoxBilling } from "@dokploy/server/billing/config";
+import { db } from "@dokploy/server/db";
+import { subscription } from "@dokploy/server/db/schema";
+import { eq } from "drizzle-orm";
 import {
 	findUserById,
 	hasCloudServers,
@@ -53,6 +57,22 @@ export const getCurrentPlanForUser = async (
 	userId: string,
 ): Promise<BillingPlan | null> => {
 	if (!IS_CLOUD) return null;
+	if (isDeployBoxBilling()) {
+		const sub = await db.query.subscription.findFirst({
+			where: eq(subscription.userId, userId),
+		});
+		if (
+			sub?.status === "active" &&
+			sub.currentPeriodEnd &&
+			sub.currentPeriodEnd > new Date()
+		)
+			return sub.plan === "agency"
+				? "startup"
+				: sub.plan === "pro"
+					? "hobby"
+					: null;
+		return null;
+	}
 
 	const owner = await findUserById(userId);
 	if (!owner?.stripeCustomerId) return null;
@@ -118,7 +138,7 @@ export const hasPlanAccess = async (
 	ownerId: string,
 	organizationId: string,
 ) => {
-	if (!IS_CLOUD) return true;
+	if (!IS_CLOUD || isDeployBoxBilling()) return true;
 	const owner = await findUserById(ownerId);
 	if (owner.stripeSubscriptionId || owner.isEnterpriseCloud) return true;
 	if (await hasServers(organizationId)) return true;
@@ -139,6 +159,29 @@ export const getBillingStatus = async (
 		};
 	}
 
+	if (isDeployBoxBilling()) {
+		const sub = await db.query.subscription.findFirst({
+			where: eq(subscription.userId, userId),
+		});
+		const paid =
+			sub?.status === "active" &&
+			sub.currentPeriodEnd &&
+			sub.currentPeriodEnd > new Date();
+		return {
+			plan: paid
+				? sub.plan === "agency"
+					? "startup"
+					: sub.plan === "pro"
+						? "hobby"
+						: null
+				: null,
+			hasActiveAccess: !!paid,
+			hasPaymentIssue: sub?.status === "past_due",
+			hasPaymentMethod: !!sub?.rebillId,
+			isAnnual: false,
+			isEnterpriseCloud: false,
+		};
+	}
 	const owner = await findUserById(userId);
 	if (!owner?.stripeCustomerId) {
 		return {

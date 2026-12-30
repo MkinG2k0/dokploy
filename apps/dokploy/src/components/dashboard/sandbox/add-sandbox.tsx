@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import type { SandboxTemplateName } from "@dokploy/server/db/schema";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import {
@@ -275,7 +276,9 @@ export const AddSandbox = ({ serverId, onCreated }: Props) => {
 								name="networkMode"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>Network</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Network"} />
+										</FormLabel>
 										<Select value={field.value} onValueChange={field.onChange}>
 											<FormControl>
 												<SelectTrigger>
@@ -329,7 +332,9 @@ export const AddSandbox = ({ serverId, onCreated }: Props) => {
 									name="envVars"
 									render={({ field }) => (
 										<FormItem>
-											<FormLabel>Environment variables</FormLabel>
+											<FormLabel>
+												<DeployBoxText text={"Environment variables"} />
+											</FormLabel>
 											<FormControl>
 												<Textarea
 													placeholder={"KEY=value\nOTHER=value"}
@@ -356,7 +361,7 @@ export const AddSandbox = ({ serverId, onCreated }: Props) => {
 							type="button"
 							onClick={() => setOpen(false)}
 						>
-							Cancel
+							<DeployBoxText text={"Cancel"} />
 						</Button>
 						<Button
 							type="submit"

@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Fingerprint, KeyRound, LogIn, ShieldCheck } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
@@ -196,7 +197,9 @@ export const SensitiveActionDialog = () => {
 				</DialogHeader>
 
 				{isLoading ? (
-					<p className="text-sm text-muted-foreground">Loading...</p>
+					<p className="text-sm text-muted-foreground">
+						<DeployBoxText text={"Loading..."} />
+					</p>
 				) : isError ? (
 					<p className="text-sm text-destructive">
 						Could not load your verification methods. Try again.
@@ -211,7 +214,9 @@ export const SensitiveActionDialog = () => {
 						{methods?.password && (
 							<form onSubmit={onPasswordSubmit} className="flex flex-col gap-3">
 								<div className="flex flex-col gap-2">
-									<Label htmlFor="sensitive-action-password">Password</Label>
+									<Label htmlFor="sensitive-action-password">
+										<DeployBoxText text={"Password"} />
+									</Label>
 									<Input
 										id="sensitive-action-password"
 										type="password"
@@ -259,7 +264,7 @@ export const SensitiveActionDialog = () => {
 									}
 								>
 									<KeyRound className="size-4" />
-									Confirm
+									<DeployBoxText text={"Confirm"} />
 								</Button>
 							</form>
 						)}
@@ -320,7 +325,7 @@ export const SensitiveActionDialog = () => {
 						onClick={() => resolveSensitiveVerification(false)}
 						disabled={isRedirecting}
 					>
-						Cancel
+						<DeployBoxText text={"Cancel"} />
 					</Button>
 				</DialogFooter>
 			</DialogContent>

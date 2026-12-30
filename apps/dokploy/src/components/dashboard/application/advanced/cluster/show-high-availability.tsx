@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import {
 	CheckCircle2,
 	Loader2,
@@ -159,8 +160,9 @@ export const ShowHighAvailability = ({ applicationId }: Props) => {
 				) : failing.length > 0 ? (
 					<div className="flex flex-col gap-1.5 rounded-lg border border-border px-4 py-3">
 						<span className="text-xs text-muted-foreground">
-							{data.checks.length - failing.length} of {data.checks.length}{" "}
-							requirements met
+							{data.checks.length - failing.length}{" "}
+							<DeployBoxText text={"of"} /> {data.checks.length} requirements
+							met
 						</span>
 						<ul className="flex flex-col gap-1.5">
 							{failing.map((check) => (

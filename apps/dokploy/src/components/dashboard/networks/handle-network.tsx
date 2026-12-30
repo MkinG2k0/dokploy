@@ -1,5 +1,6 @@
 "use client";
 
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { ChevronRight, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -380,11 +381,11 @@ export const HandleNetwork = ({ serverId, children }: HandleNetworkProps) => {
 								variant="secondary"
 								onClick={() => setIsOpen(false)}
 							>
-								Cancel
+								<DeployBoxText text={"Cancel"} />
 							</Button>
 							<Button type="submit" isLoading={isPending}>
 								<Plus />
-								Create
+								<DeployBoxText text={"Create"} />
 							</Button>
 						</DialogFooter>
 					</form>

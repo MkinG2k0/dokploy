@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Check, ChevronsUpDown, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -193,7 +194,7 @@ export const EnvironmentDialog = ({
 					</div>
 					<div className="flex flex-col gap-2">
 						<Label htmlFor="environment-description">
-							Description{" "}
+							<DeployBoxText text={"Description"} />{" "}
 							<span className="text-muted-foreground/70">(optional)</span>
 						</Label>
 						<Input
@@ -208,7 +209,7 @@ export const EnvironmentDialog = ({
 							variant="secondary"
 							onClick={() => onOpenChange(false)}
 						>
-							Cancel
+							<DeployBoxText text={"Cancel"} />
 						</Button>
 						<Button type="submit" isLoading={isPending} disabled={!name.trim()}>
 							{!environment && <Plus />}

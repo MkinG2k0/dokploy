@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { useState } from "react";
 import {
 	Dialog,
@@ -77,7 +78,7 @@ export const ViewAllDialog = ({ items, title, noun, triggerLabel }: Props) => {
 					))}
 					{filtered.length === 0 && (
 						<li className="h-9 truncate px-3 text-sm leading-9 text-muted-foreground">
-							No {noun.other} match "{search.trim()}"
+							<DeployBoxText text={"No"} /> {noun.other} match "{search.trim()}"
 						</li>
 					)}
 				</ul>

@@ -1,5 +1,6 @@
 "use client";
 
+import { L as DeployBoxText } from "~/i18n/provider";
 // import { ScrollArea } from "@acme/components/ui/scroll-area";
 // import { cn } from "@acme/components/lib/utils";
 import { ChevronRight, type LucideIcon } from "lucide-react";
@@ -171,7 +172,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, TreeItemProps>(
 											<AccordionContent className="pl-6">
 												{item.children.length === 0 && (
 													<div className="text-sm text-muted-foreground pl-6">
-														No items
+														<DeployBoxText text={"No items"} />
 													</div>
 												)}
 												<TreeItem

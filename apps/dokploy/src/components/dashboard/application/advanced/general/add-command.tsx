@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Plus, Trash2 } from "lucide-react";
 import { useEffect } from "react";
@@ -102,7 +103,9 @@ export const AddCommand = ({ applicationId }: Props) => {
 								name="command"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>Command</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Command"} />
+										</FormLabel>
 										<FormControl>
 											<Input placeholder="/bin/sh" {...field} />
 										</FormControl>
@@ -123,7 +126,7 @@ export const AddCommand = ({ applicationId }: Props) => {
 										onClick={() => append({ value: "" })}
 									>
 										<Plus className="size-3.5" />
-										Add
+										<DeployBoxText text={"Add"} />
 									</Button>
 								</div>
 
@@ -163,7 +166,7 @@ export const AddCommand = ({ applicationId }: Props) => {
 						</div>
 						<div className="flex justify-end">
 							<Button isLoading={isPending} type="submit" size="sm">
-								Save
+								<DeployBoxText text={"Save"} />
 							</Button>
 						</div>
 					</form>

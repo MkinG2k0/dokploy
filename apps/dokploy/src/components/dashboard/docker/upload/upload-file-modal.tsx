@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Trash2, Upload } from "lucide-react";
 import { useState } from "react";
@@ -158,7 +159,7 @@ export const UploadFileModal = ({ children, containerId, serverId }: Props) => {
 												onClick={() => field.onChange(null)}
 											>
 												<Trash2 />
-												Remove
+												<DeployBoxText text={"Remove"} />
 											</Button>
 										</div>
 									)}
@@ -172,7 +173,7 @@ export const UploadFileModal = ({ children, containerId, serverId }: Props) => {
 								variant="secondary"
 								onClick={() => setOpen(false)}
 							>
-								Cancel
+								<DeployBoxText text={"Cancel"} />
 							</Button>
 							<Button
 								type="submit"

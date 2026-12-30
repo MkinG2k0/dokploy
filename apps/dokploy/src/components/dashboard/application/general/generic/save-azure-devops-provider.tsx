@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { VALID_BRANCH_REGEX } from "@dokploy/server/utils/git-branch-validation";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { CheckIcon, ChevronsUpDown } from "lucide-react";
@@ -202,7 +203,9 @@ export const SaveAzureDevopsProvider = ({ id, type }: Props) => {
 						name="repository"
 						render={({ field }) => (
 							<FormItem className="md:col-span-2 flex flex-col">
-								<FormLabel>Repository</FormLabel>
+								<FormLabel>
+									<DeployBoxText text={"Repository"} />
+								</FormLabel>
 								<Popover>
 									<PopoverTrigger asChild>
 										<FormControl>
@@ -279,7 +282,9 @@ export const SaveAzureDevopsProvider = ({ id, type }: Props) => {
 						name="branch"
 						render={({ field }) => (
 							<FormItem className="flex flex-col">
-								<FormLabel>Branch</FormLabel>
+								<FormLabel>
+									<DeployBoxText text={"Branch"} />
+								</FormLabel>
 								<Popover>
 									<PopoverTrigger asChild>
 										<FormControl>
@@ -378,7 +383,7 @@ export const SaveAzureDevopsProvider = ({ id, type }: Props) => {
 						type="submit"
 						className="w-fit"
 					>
-						Save
+						<DeployBoxText text={"Save"} />
 					</Button>
 				</div>
 			</form>

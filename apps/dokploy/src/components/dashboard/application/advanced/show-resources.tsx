@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { ChevronRight, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -196,7 +197,9 @@ export const ShowResources = ({ id, type }: Props) => {
 	return (
 		<Card className="bg-background">
 			<CardHeader>
-				<CardTitle>Resources</CardTitle>
+				<CardTitle>
+					<DeployBoxText text={"Resources"} />
+				</CardTitle>
 			</CardHeader>
 			<CardContent className="flex flex-col gap-4">
 				<ResourceProfileNotice id={id} type={type} />
@@ -208,9 +211,13 @@ export const ShowResources = ({ id, type }: Props) => {
 					>
 						<div className="grid grid-cols-[64px_minmax(0,1fr)_minmax(0,1fr)] items-start gap-x-3 gap-y-2">
 							<span />
-							<span className="app-label">Limit</span>
+							<span className="app-label">
+								<DeployBoxText text={"Limit"} />
+							</span>
 							<span className="app-label">Reservation</span>
-							<span className="pt-2 text-sm">Memory</span>
+							<span className="pt-2 text-sm">
+								<DeployBoxText text={"Memory"} />
+							</span>
 							<FormField
 								control={form.control}
 								name="memoryLimit"
@@ -353,7 +360,7 @@ export const ShowResources = ({ id, type }: Props) => {
 											}
 										>
 											<Plus className="h-4 w-4 mr-1" />
-											Add Ulimit
+											<DeployBoxText text={"Add Ulimit"} />
 										</Button>
 									</div>
 
@@ -369,7 +376,9 @@ export const ShowResources = ({ id, type }: Props) => {
 														name={`ulimitsSwarm.${index}.Name`}
 														render={({ field }) => (
 															<FormItem className="flex-1">
-																<FormLabel className="text-xs">Type</FormLabel>
+																<FormLabel className="text-xs">
+																	<DeployBoxText text={"Type"} />
+																</FormLabel>
 																<Select
 																	onValueChange={field.onChange}
 																	value={field.value}
@@ -400,7 +409,7 @@ export const ShowResources = ({ id, type }: Props) => {
 														render={({ field }) => (
 															<FormItem className="w-32">
 																<FormLabel className="text-xs">
-																	Soft Limit
+																	<DeployBoxText text={"Soft Limit"} />
 																</FormLabel>
 																<FormControl>
 																	<Input
@@ -428,7 +437,7 @@ export const ShowResources = ({ id, type }: Props) => {
 														render={({ field }) => (
 															<FormItem className="w-32">
 																<FormLabel className="text-xs">
-																	Hard Limit
+																	<DeployBoxText text={"Hard Limit"} />
 																</FormLabel>
 																<FormControl>
 																	<Input
@@ -473,7 +482,7 @@ export const ShowResources = ({ id, type }: Props) => {
 
 						<div className="flex w-full justify-end">
 							<Button isLoading={isPending} type="submit" size="sm">
-								Save
+								<DeployBoxText text={"Save"} />
 							</Button>
 						</div>
 					</form>

@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Pencil, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -180,7 +181,9 @@ export const HandleRedirect = ({
 				</DialogHeader>
 
 				<div className="flex flex-wrap items-center gap-2">
-					<span className="text-xs text-muted-foreground">Presets</span>
+					<span className="text-xs text-muted-foreground">
+						<DeployBoxText text={"Presets"} />
+					</span>
 					{redirectPresets.map((preset) => (
 						<button
 							key={preset.id}
@@ -263,7 +266,7 @@ export const HandleRedirect = ({
 							type="button"
 							onClick={() => setIsOpen(false)}
 						>
-							Cancel
+							<DeployBoxText text={"Cancel"} />
 						</Button>
 						<Button
 							isLoading={isPending}

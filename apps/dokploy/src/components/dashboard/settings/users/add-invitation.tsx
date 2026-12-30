@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import {
 	STRONG_PASSWORD_MESSAGE,
 	STRONG_PASSWORD_REGEX,
@@ -255,7 +256,9 @@ export const AddInvitation = () => {
 								name="email"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>Email</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Email"} />
+										</FormLabel>
 										<FormControl>
 											<Input placeholder="name@company.com" {...field} />
 										</FormControl>
@@ -268,7 +271,9 @@ export const AddInvitation = () => {
 								name="role"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>Role</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Role"} />
+										</FormLabel>
 										<Select onValueChange={field.onChange} value={field.value}>
 											<FormControl>
 												<SelectTrigger>
@@ -314,7 +319,7 @@ export const AddInvitation = () => {
 													</SelectItem>
 												))}
 												<SelectItem value="none" disabled>
-													None
+													<DeployBoxText text={"None"} />
 												</SelectItem>
 											</SelectContent>
 										</Select>
@@ -331,7 +336,9 @@ export const AddInvitation = () => {
 									name="password"
 									render={({ field }) => (
 										<FormItem>
-											<FormLabel>Password</FormLabel>
+											<FormLabel>
+												<DeployBoxText text={"Password"} />
+											</FormLabel>
 											<FormControl>
 												<Input type="password" {...field} />
 											</FormControl>
@@ -366,7 +373,7 @@ export const AddInvitation = () => {
 								type="button"
 								onClick={() => setOpen(false)}
 							>
-								Cancel
+								<DeployBoxText text={"Cancel"} />
 							</Button>
 							<Button
 								isLoading={isInviting || isCreating}

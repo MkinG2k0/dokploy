@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Loader2, Puzzle, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -50,15 +51,20 @@ export const ShowConvertedCompose = ({ composeId }: Props) => {
 			<DialogTrigger asChild>
 				<Button variant="outline" size="sm">
 					<Puzzle className="h-4 w-4" />
-					Preview Compose
+					<DeployBoxText text={"Preview Compose"} />
 				</Button>
 			</DialogTrigger>
 			<DialogContent className="sm:max-w-6xl max-h-[85vh] flex flex-col">
 				<DialogHeader>
-					<DialogTitle>Converted Compose</DialogTitle>
+					<DialogTitle>
+						<DeployBoxText text={"Converted Compose"} />
+					</DialogTitle>
 					<DialogDescription>
-						Preview your docker-compose file with added domains. Note: At least
-						one domain must be specified for this conversion to take effect.
+						<DeployBoxText
+							text={
+								"Preview your docker-compose file with added domains. Note: At least one domain must be specified for this conversion to take effect."
+							}
+						/>
 					</DialogDescription>
 				</DialogHeader>
 				{isError && <AlertBlock type="error">{error?.message}</AlertBlock>}
@@ -71,7 +77,7 @@ export const ShowConvertedCompose = ({ composeId }: Props) => {
 					<div className="border p-4 rounded-md flex flex-col items-center justify-center min-h-100">
 						<Puzzle className="h-8 w-8 text-muted-foreground mb-2" />
 						<span className="text-muted-foreground">
-							No converted compose data available.
+							<DeployBoxText text={"No converted compose data available."} />
 						</span>
 					</div>
 				) : (
@@ -93,7 +99,8 @@ export const ShowConvertedCompose = ({ composeId }: Props) => {
 										});
 								}}
 							>
-								Refresh <RefreshCw className="ml-2 h-4 w-4" />
+								<DeployBoxText text={"Refresh"} />{" "}
+								<RefreshCw className="ml-2 h-4 w-4" />
 							</Button>
 						</div>
 

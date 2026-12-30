@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import {
 	Bookmark,
 	BookText,
@@ -282,7 +283,9 @@ export const AddTemplate = ({
 						</div>
 					) : templates.length === 0 ? (
 						<div className="flex h-full flex-col items-center justify-center gap-1 text-center">
-							<p className="text-sm font-medium">No templates found</p>
+							<p className="text-sm font-medium">
+								<DeployBoxText text={"No templates found"} />
+							</p>
 							<p className="text-xs text-muted-foreground">
 								{showBookmarksOnly
 									? "Bookmark templates to find them here."
@@ -408,7 +411,7 @@ const TagFilter = ({
 		<PopoverTrigger asChild>
 			<Button variant="outline" className="shrink-0 gap-2">
 				<ListFilter className="size-4" />
-				Tags
+				<DeployBoxText text={"Tags"} />
 				{selected.length > 0 && (
 					<span className="rounded bg-muted px-1.5 text-xs">
 						{selected.length}
@@ -420,7 +423,9 @@ const TagFilter = ({
 			<Command>
 				<CommandInput placeholder="Search tag" className="h-9" />
 				<CommandList className="max-h-80">
-					<CommandEmpty>No tags found.</CommandEmpty>
+					<CommandEmpty>
+						<DeployBoxText text={"No tags found."} />
+					</CommandEmpty>
 					<CommandGroup>
 						{tags.map((tag) => (
 							<CommandItem
@@ -605,7 +610,9 @@ const DeployTemplateDialog = ({
 						)}
 						{servers && servers.length > 0 && (
 							<div className="grid gap-2">
-								<Label>Server</Label>
+								<Label>
+									<DeployBoxText text={"Server"} />
+								</Label>
 								<Select
 									onValueChange={setServerId}
 									defaultValue={!isCloud ? "dokploy" : undefined}
@@ -630,11 +637,11 @@ const DeployTemplateDialog = ({
 						)}
 						<DialogFooter>
 							<Button variant="secondary" onClick={onClose}>
-								Cancel
+								<DeployBoxText text={"Cancel"} />
 							</Button>
 							<Button isLoading={isPending} onClick={deploy}>
 								<Plus />
-								Create
+								<DeployBoxText text={"Create"} />
 							</Button>
 						</DialogFooter>
 					</>

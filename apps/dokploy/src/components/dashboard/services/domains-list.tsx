@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Link } from "@tanstack/react-router";
 import { ExternalLink, Globe, SearchX } from "lucide-react";
 import { useState } from "react";
@@ -50,7 +51,9 @@ export const DomainsList = ({ search, onSearchChange }: ListProps) => {
 				description="Domains you add to your services show up here."
 				action={
 					<Button size="sm" asChild>
-						<Link to="/projects">Go to projects</Link>
+						<Link to="/projects">
+							<DeployBoxText text={"Go to projects"} />
+						</Link>
 					</Button>
 				}
 			/>
@@ -107,7 +110,7 @@ export const DomainsList = ({ search, onSearchChange }: ListProps) => {
 								})
 							}
 						>
-							Clear filters
+							<DeployBoxText text={"Clear filters"} />
 						</Button>
 					}
 				/>

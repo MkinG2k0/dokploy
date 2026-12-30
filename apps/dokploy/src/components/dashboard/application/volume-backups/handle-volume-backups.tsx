@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { cronExpressionSchema } from "@dokploy/server/db/validations/cron";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Lock, Pencil, Plus } from "lucide-react";
@@ -380,7 +381,7 @@ export const HandleVolumeBackups = ({
 								render={({ field }) => (
 									<FormItem>
 										<FormLabel className="flex items-center gap-2">
-											Destination
+											<DeployBoxText text={"Destination"} />
 											{selectedDestination?.encryptionEnabled && (
 												<Lock
 													className="size-3 text-muted-foreground"
@@ -414,7 +415,9 @@ export const HandleVolumeBackups = ({
 								name="prefix"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>Prefix</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Prefix"} />
+										</FormLabel>
 										<FormControl>
 											<Input
 												placeholder="dokploy/"
@@ -487,7 +490,7 @@ export const HandleVolumeBackups = ({
 				</Form>
 				<DialogFooter>
 					<Button variant="secondary" onClick={() => setIsOpen(false)}>
-						Cancel
+						<DeployBoxText text={"Cancel"} />
 					</Button>
 					<Button
 						form="hook-form-volume-backup"

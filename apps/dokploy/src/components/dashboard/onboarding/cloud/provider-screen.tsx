@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { ArrowUpRightIcon, ChevronRight } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { SERVER_PROVIDERS, SERVER_REQUIREMENTS } from "~/lib/onboarding";
@@ -93,7 +94,7 @@ export const ProviderScreen = ({
 									})
 								}
 							>
-								Open {current.name}
+								<DeployBoxText text={"Open"} /> {current.name}
 								<ArrowUpRightIcon className="size-3.5" />
 							</a>
 						</Button>

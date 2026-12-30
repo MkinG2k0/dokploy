@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Clock } from "lucide-react";
 import { useState } from "react";
@@ -109,7 +110,7 @@ export const ExtendSandboxTimeout = ({
 						type="button"
 						onClick={() => setOpen(false)}
 					>
-						Cancel
+						<DeployBoxText text={"Cancel"} />
 					</Button>
 					<Button
 						type="submit"
@@ -117,7 +118,7 @@ export const ExtendSandboxTimeout = ({
 						isLoading={isPending}
 						disabled={isPending}
 					>
-						Save
+						<DeployBoxText text={"Save"} />
 					</Button>
 				</DialogFooter>
 			</DialogContent>

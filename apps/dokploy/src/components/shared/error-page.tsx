@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Link } from "@tanstack/react-router";
 import { TRPCClientError } from "@trpc/client";
 import { Logo } from "~/components/shared/logo";
@@ -97,7 +98,7 @@ export function ErrorPage({ statusCode, error, onRetry }: Props) {
 								>
 									<path d="m15 18-6-6 6-6" />
 								</svg>
-								Go to homepage
+								<DeployBoxText text={"Go to homepage"} />
 							</Link>
 						</div>
 					</div>
@@ -115,7 +116,7 @@ export function ErrorPage({ statusCode, error, onRetry }: Props) {
 									rel="noreferrer"
 									className="underline hover:text-primary transition-colors"
 								>
-									Submit Log in issue on Github
+									<DeployBoxText text={"Submit Log in issue on Github"} />
 								</a>
 							)}
 						</p>

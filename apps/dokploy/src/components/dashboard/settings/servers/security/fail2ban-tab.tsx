@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
@@ -141,14 +142,18 @@ export const Fail2banTab = ({ serverId, canEdit }: Props) => {
 					</StatusPill>
 				</div>
 				<div className="flex flex-col gap-1">
-					<span className="text-xs text-muted-foreground">Service</span>
+					<span className="text-xs text-muted-foreground">
+						<DeployBoxText text={"Service"} />
+					</span>
 					<StatusPill tone={data.active ? "success" : "error"}>
 						{data.active ? "Active" : "Inactive"}
 					</StatusPill>
 				</div>
 				{data.installed && !data.managedByDokploy && (
 					<div className="flex flex-col gap-1">
-						<span className="text-xs text-muted-foreground">Config</span>
+						<span className="text-xs text-muted-foreground">
+							<DeployBoxText text={"Config"} />
+						</span>
 						<StatusPill tone="warning">Not configured by Dokploy</StatusPill>
 					</div>
 				)}

@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Pencil, PlugZap } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -171,14 +172,14 @@ export const EditGithubProvider = ({ githubId }: Props) => {
 							type="button"
 							onClick={() => setIsOpen(false)}
 						>
-							Cancel
+							<DeployBoxText text={"Cancel"} />
 						</Button>
 						<Button
 							type="submit"
 							form="hook-form-edit-github"
 							isLoading={form.formState.isSubmitting}
 						>
-							Save
+							<DeployBoxText text={"Save"} />
 						</Button>
 					</div>
 				</DialogFooter>

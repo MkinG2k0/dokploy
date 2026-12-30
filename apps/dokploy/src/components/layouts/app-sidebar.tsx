@@ -1,3 +1,4 @@
+import { useLocalize, L } from "~/i18n/provider";
 import { Link, useLocation } from "@tanstack/react-router";
 import {
 	Boxes,
@@ -76,7 +77,9 @@ const ItemLabel = ({
 }) => (
 	<>
 		<Icon className="size-4 flex-none" aria-hidden />
-		<span className={collapsed ? "sr-only" : "truncate"}>{label}</span>
+		<span className={collapsed ? "sr-only" : "truncate"}>
+			<L text={label} />
+		</span>
 	</>
 );
 
@@ -93,7 +96,7 @@ const ItemTooltip = ({
 		<Tooltip>
 			<TooltipTrigger asChild>{children}</TooltipTrigger>
 			<TooltipContent side="right" sideOffset={6}>
-				{label}
+				<L text={label} />
 			</TooltipContent>
 		</Tooltip>
 	) : (
@@ -114,7 +117,7 @@ const Group = ({
 			<span aria-hidden className="mx-2 mb-1.5 h-px bg-sidebar-border" />
 		) : (
 			<span className="app-label px-2 pb-1.5 text-muted-foreground/70">
-				{label}
+				<L text={label} />
 			</span>
 		)}
 		{children}
@@ -160,9 +163,11 @@ const WorkspaceItems = ({ collapsed }: { collapsed: boolean }) => {
 };
 
 const SettingsGroups = ({ collapsed }: { collapsed: boolean }) => {
+	const t = useLocalize();
 	const { data: auth } = api.user.get.useQuery();
 	const { data: permissions } = api.user.getPermissions.useQuery();
 	const { data: isCloud } = api.settings.isCloud.useQuery();
+	const { data: deployboxEnabled } = api.deployboxBilling.enabled.useQuery();
 	const activeKey = useLocation({
 		select: (l) => {
 			const [root, key] = l.pathname.split("/").filter(Boolean);
@@ -181,8 +186,14 @@ const SettingsGroups = ({ collapsed }: { collapsed: boolean }) => {
 
 	const sections = SETTINGS_SECTION_META.filter(
 		(section) =>
-			!section.isEnabled ||
-			section.isEnabled({ role: auth?.role, isCloud: !!isCloud, permissions }),
+			(!deployboxEnabled ||
+				!["invoices", "cloud-servers"].includes(section.key)) &&
+			(!section.isEnabled ||
+				section.isEnabled({
+					role: auth?.role,
+					isCloud: !!isCloud,
+					permissions,
+				})),
 	);
 
 	return (
@@ -196,14 +207,14 @@ const SettingsGroups = ({ collapsed }: { collapsed: boolean }) => {
 					return (
 						<DropdownMenu key={group}>
 							<DropdownMenuTrigger
-								title={group}
+								title={t(group)}
 								className={itemProps(group === activeGroup, true).className}
 							>
 								<ItemLabel icon={icon} label={group} collapsed />
 							</DropdownMenuTrigger>
 							<DropdownMenuContent side="right" align="start" className="w-48">
 								<DropdownMenuLabel className="app-label">
-									{group}
+									<L text={group} />
 								</DropdownMenuLabel>
 								{items.map((section) => (
 									<DropdownMenuItem key={section.key} asChild>
@@ -211,7 +222,7 @@ const SettingsGroups = ({ collapsed }: { collapsed: boolean }) => {
 											to="/settings/$section"
 											params={{ section: section.key }}
 										>
-											{section.label}
+											{<L text={section.label} />}
 										</Link>
 									</DropdownMenuItem>
 								))}
@@ -252,7 +263,9 @@ const SettingsGroups = ({ collapsed }: { collapsed: boolean }) => {
 										params={{ section: section.key }}
 										{...itemProps(section.key === activeKey, false)}
 									>
-										<span className="truncate">{section.label}</span>
+										<span className="truncate">
+											{<L text={section.label} />}
+										</span>
 									</Link>
 								))}
 							</div>

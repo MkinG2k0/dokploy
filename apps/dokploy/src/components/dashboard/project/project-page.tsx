@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { BreadcrumbSeparator } from "~/components/layouts/breadcrumbs";
@@ -92,7 +93,7 @@ export const ProjectPage = () => {
 					to="/projects"
 					className="text-sm text-muted-foreground transition-colors hover:text-foreground max-sm:hidden"
 				>
-					Projects
+					<DeployBoxText text={"Projects"} />
 				</Link>
 				<BreadcrumbSeparator />
 				<ProjectSwitcher

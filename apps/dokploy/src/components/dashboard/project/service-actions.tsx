@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { MoreHorizontal, SquareTerminal } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -149,7 +150,7 @@ export const ServiceActions = ({
 								})
 							}
 						>
-							Redeploy
+							<DeployBoxText text={"Redeploy"} />
 						</DropdownMenuItem>
 					)}
 					{canDeploy && reload && (
@@ -162,7 +163,7 @@ export const ServiceActions = ({
 								})
 							}
 						>
-							Reload
+							<DeployBoxText text={"Reload"} />
 						</DropdownMenuItem>
 					)}
 					{canDeploy && (
@@ -172,7 +173,7 @@ export const ServiceActions = ({
 									run("Start", () => runServiceAction("start", service))
 								}
 							>
-								Start
+								<DeployBoxText text={"Start"} />
 							</DropdownMenuItem>
 							<DropdownMenuSeparator />
 							<DropdownMenuItem
@@ -187,7 +188,7 @@ export const ServiceActions = ({
 									})
 								}
 							>
-								Stop
+								<DeployBoxText text={"Stop"} />
 							</DropdownMenuItem>
 						</>
 					)}
@@ -267,7 +268,9 @@ export const ServiceActions = ({
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>
-						<AlertDialogCancel>Cancel</AlertDialogCancel>
+						<AlertDialogCancel>
+							<DeployBoxText text={"Cancel"} />
+						</AlertDialogCancel>
 						<AlertDialogAction
 							variant={confirm?.destructive ? "destructive" : "default"}
 							onClick={() => confirm && run(confirm.label, confirm.action)}

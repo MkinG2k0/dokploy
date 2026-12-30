@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { ShieldCheck, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -124,7 +125,7 @@ const SsoAllowlistForm = ({
 
 			<div className="flex justify-end">
 				<Button onClick={handleSave} isLoading={isPending}>
-					Save
+					<DeployBoxText text={"Save"} />
 				</Button>
 			</div>
 		</div>
@@ -274,7 +275,7 @@ export const HandleForwardAuth = ({ domainId, applicationId }: Props) => {
 				<DialogFooter>
 					<Button variant="outline" onClick={() => setIsOpen(false)}>
 						<X />
-						Close
+						<DeployBoxText text={"Close"} />
 					</Button>
 				</DialogFooter>
 			</DialogContent>

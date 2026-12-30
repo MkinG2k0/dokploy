@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Plus, Trash2 } from "lucide-react";
 import type React from "react";
@@ -248,13 +249,13 @@ export const ManageTraefikPorts = ({ children, serverId }: Props) => {
 									variant="secondary"
 									onClick={() => setOpen(false)}
 								>
-									Cancel
+									<DeployBoxText text={"Cancel"} />
 								</Button>
 								<Button
 									type="submit"
 									isLoading={isPending || isHealthCheckExecuting}
 								>
-									Save
+									<DeployBoxText text={"Save"} />
 								</Button>
 							</DialogFooter>
 						</form>

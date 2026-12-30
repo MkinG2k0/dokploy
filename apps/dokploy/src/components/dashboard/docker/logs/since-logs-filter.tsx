@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { CheckIcon, ChevronDown } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import {
@@ -110,7 +111,9 @@ export function SinceLogsFilter({
 				</Command>
 				<Separator className="my-2" />
 				<div className="p-2 flex items-center justify-between">
-					<span className="text-sm">Show timestamps</span>
+					<span className="text-sm">
+						<DeployBoxText text={"Show timestamps"} />
+					</span>
 					<Switch checked={showTimestamp} onCheckedChange={onTimestampChange} />
 				</div>
 			</PopoverContent>

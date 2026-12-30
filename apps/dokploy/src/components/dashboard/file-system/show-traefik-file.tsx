@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Loader2, Lock, LockOpen } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -123,7 +124,7 @@ export const ShowTraefikFile = ({ path, serverId }: Props) => {
 						disabled={canEdit || isLoadingFile}
 						type="submit"
 					>
-						Save
+						<DeployBoxText text={"Save"} />
 					</Button>
 				</div>
 				{isError && (

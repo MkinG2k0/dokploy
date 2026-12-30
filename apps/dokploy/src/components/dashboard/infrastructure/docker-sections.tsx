@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { ShowDiskUsage } from "~/components/dashboard/docker/disk-usage/show-disk-usage";
 import { ShowDockerEvents } from "~/components/dashboard/docker/events/show-docker-events";
 import { ShowHealth } from "~/components/dashboard/docker/health/show-health";
@@ -34,13 +35,13 @@ export const DockerSection = ({ serverId }: Props) => {
 					Images
 				</TabsTrigger>
 				<TabsTrigger className={SUB_TRIGGER} value="volumes">
-					Volumes
+					<DeployBoxText text={"Volumes"} />
 				</TabsTrigger>
 				<TabsTrigger className={SUB_TRIGGER} value="events">
 					Events
 				</TabsTrigger>
 				<TabsTrigger className={SUB_TRIGGER} value="disk-usage">
-					Disk Usage
+					<DeployBoxText text={"Disk Usage"} />
 				</TabsTrigger>
 				{canSeeHealth && (
 					<TabsTrigger className={SUB_TRIGGER} value="health">

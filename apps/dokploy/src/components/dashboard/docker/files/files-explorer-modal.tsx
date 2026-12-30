@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import {
 	ChevronRight,
 	Download,
@@ -266,7 +267,9 @@ export const FilesExplorerModal = ({
 					<div className="w-72 shrink-0 border rounded-lg overflow-y-auto max-sm:max-h-[30vh] max-sm:w-full">
 						{isLoadingEntries ? (
 							<div className="flex h-full items-center justify-center gap-2 text-sm text-muted-foreground p-4">
-								<span>Loading...</span>
+								<span>
+									<DeployBoxText text={"Loading..."} />
+								</span>
 								<Loader2 className="animate-spin size-4" />
 							</div>
 						) : entriesError ? (
@@ -346,7 +349,9 @@ export const FilesExplorerModal = ({
 							</div>
 						) : isLoadingFile ? (
 							<div className="flex flex-1 items-center justify-center gap-2 text-sm text-muted-foreground rounded-lg border">
-								<span>Loading...</span>
+								<span>
+									<DeployBoxText text={"Loading..."} />
+								</span>
 								<Loader2 className="animate-spin size-4" />
 							</div>
 						) : fileError ? (
@@ -368,7 +373,7 @@ export const FilesExplorerModal = ({
 											disabled={isBinary || file?.truncated}
 											onClick={saveFile}
 										>
-											Save
+											<DeployBoxText text={"Save"} />
 										</Button>
 									</div>
 								</div>

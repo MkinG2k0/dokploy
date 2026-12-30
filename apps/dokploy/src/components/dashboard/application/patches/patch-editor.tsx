@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import {
 	ArrowLeft,
 	ChevronRight,
@@ -276,7 +277,7 @@ export const PatchEditor = ({ id, type, repoPath, onClose }: Props) => {
 								{updatePatch.isPending && (
 									<Loader2 className="mr-2 h-4 w-4 animate-spin" />
 								)}
-								Unmark deletion
+								<DeployBoxText text={"Unmark deletion"} />
 							</Button>
 						) : (
 							<>
@@ -290,7 +291,7 @@ export const PatchEditor = ({ id, type, repoPath, onClose }: Props) => {
 										<Loader2 className="mr-2 h-4 w-4 animate-spin" />
 									)}
 									<Trash2 className="mr-2 h-4 w-4" />
-									Mark for deletion
+									<DeployBoxText text={"Mark for deletion"} />
 								</Button>
 								<Button
 									onClick={handleSave}
@@ -323,7 +324,7 @@ export const PatchEditor = ({ id, type, repoPath, onClose }: Props) => {
 										}
 									/>
 									<span className="text-xs text-muted-foreground">
-										New file in root
+										<DeployBoxText text={"New file in root"} />
 									</span>
 								</div>
 								{isDirLoading ? (
@@ -334,7 +335,7 @@ export const PatchEditor = ({ id, type, repoPath, onClose }: Props) => {
 									renderTree(directories)
 								) : (
 									<div className="text-sm text-muted-foreground p-4">
-										No files found
+										<DeployBoxText text={"No files found"} />
 									</div>
 								)}
 							</div>
@@ -355,7 +356,7 @@ export const PatchEditor = ({ id, type, repoPath, onClose }: Props) => {
 							/>
 						) : (
 							<div className="flex items-center justify-center h-full text-muted-foreground">
-								Select a file to edit
+								<DeployBoxText text={"Select a file to edit"} />
 							</div>
 						)}
 					</div>

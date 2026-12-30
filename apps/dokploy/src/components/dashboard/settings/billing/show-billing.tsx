@@ -1,3 +1,5 @@
+import { DeployBoxBilling } from "./deploybox-billing";
+import { L as DeployBoxText } from "~/i18n/provider";
 import { loadStripe } from "@stripe/stripe-js";
 import { Link, useLocation } from "@tanstack/react-router";
 import clsx from "clsx";
@@ -89,6 +91,17 @@ const navigationItems = [
 ] as const;
 
 export const ShowBilling = () => {
+	const {
+		data: enabled,
+		isPending,
+		isError,
+	} = api.deployboxBilling.enabled.useQuery();
+	if (isPending) return null;
+	if (isError) return <p role="alert">Unable to load billing configuration.</p>;
+	return enabled ? <DeployBoxBilling /> : <UpstreamBilling />;
+};
+
+const UpstreamBilling = () => {
 	const { pathname } = useLocation();
 	const { data: servers } = api.server.count.useQuery();
 	const { data: admin } = api.user.get.useQuery();
@@ -174,7 +187,9 @@ export const ShowBilling = () => {
 							<CreditCard className="h-5 w-5 text-primary shrink-0" />
 							<div className="flex flex-col">
 								<div className="flex items-center gap-2">
-									<span className="text-sm font-medium">Current plan</span>
+									<span className="text-sm font-medium">
+										<DeployBoxText text={"Current plan"} />
+									</span>
 									<Badge className="capitalize" variant="secondary">
 										{billingStatus.plan}
 									</Badge>
@@ -232,12 +247,15 @@ export const ShowBilling = () => {
 				{(admin?.user.stripeSubscriptionId || isEnterpriseCloud) && (
 					<div className="flex max-w-2xl flex-col gap-2 rounded-lg border border-border p-4">
 						<div className="flex items-baseline justify-between gap-3">
-							<span className="text-sm font-medium">Servers</span>
+							<span className="text-sm font-medium">
+								<DeployBoxText text={"Servers"} />
+							</span>
 							<span className="text-sm tabular-nums">
 								{servers}
 								<span className="text-muted-foreground">
 									{" "}
-									of {admin?.user.serversQuantity} in your plan
+									<DeployBoxText text={"of"} /> {admin?.user.serversQuantity} in
+									your plan
 								</span>
 							</span>
 						</div>
@@ -393,7 +411,7 @@ export const ShowBilling = () => {
 							{upgradeTier && (
 								<div className="flex flex-col gap-3 pt-1">
 									<span className="text-sm font-medium">
-										Servers
+										<DeployBoxText text={"Servers"} />
 										{upgradeTier === "startup" &&
 											` (min. ${STARTUP_SERVERS_INCLUDED})`}
 									</span>
@@ -552,7 +570,9 @@ export const ShowBilling = () => {
 									/>
 								</div>
 								<div className="flex items-center justify-between gap-4 px-3 py-2.5">
-									<span className="text-sm">Billing</span>
+									<span className="text-sm">
+										<DeployBoxText text={"Billing"} />
+									</span>
 									<Segmented
 										options={[
 											{ value: "monthly", label: "Monthly" },
@@ -567,7 +587,7 @@ export const ShowBilling = () => {
 								{upgradeTier && (
 									<div className="flex items-center justify-between gap-4 px-3 py-2.5">
 										<span className="text-sm">
-											Servers
+											<DeployBoxText text={"Servers"} />
 											{upgradeTier === "startup" && (
 												<span className="ml-1.5 text-xs text-muted-foreground">
 													min. {STARTUP_SERVERS_INCLUDED}
@@ -734,7 +754,7 @@ export const ShowBilling = () => {
 						</div>
 					)}
 				<p className="text-xs text-muted-foreground">
-					Need help?{" "}
+					<DeployBoxText text={"Need help?"} />{" "}
 					<a
 						href="https://discord.gg/2tBnJ3jDJc"
 						target="_blank"
@@ -754,7 +774,7 @@ export const ShowBilling = () => {
 				</p>
 				{isPending ? (
 					<span className="text-base text-muted-foreground flex flex-row gap-3 items-center justify-center min-h-[10vh]">
-						Loading...
+						<DeployBoxText text={"Loading..."} />
 						<Loader2 className="animate-spin" />
 					</span>
 				) : useNewPricing ? (
@@ -1012,7 +1032,7 @@ export const ShowBilling = () => {
 							{/* Enterprise */}
 							<section className="flex flex-col rounded-lg border border-border p-5">
 								<h3 className="text-base font-semibold text-foreground">
-									Enterprise
+									<DeployBoxText text={"Enterprise"} />
 								</h3>
 								<p className="mt-1 text-sm text-muted-foreground">
 									For large organizations who want more control
@@ -1154,7 +1174,8 @@ export const ShowBilling = () => {
 										<div className="flex flex-col gap-2 mt-4">
 											<div className="flex items-center gap-2 justify-center">
 												<span className="text-sm text-muted-foreground">
-													{hobbyServerQuantity} Servers
+													{hobbyServerQuantity}{" "}
+													<DeployBoxText text={"Servers"} />
 												</span>
 											</div>
 

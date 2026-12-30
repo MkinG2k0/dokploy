@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Eye, EyeOff, Settings2, X } from "lucide-react";
 import { type CSSProperties, useEffect, useState } from "react";
@@ -162,7 +163,7 @@ export const ShowPreviewSettings = ({ applicationId }: Props) => {
 			<DialogTrigger asChild>
 				<Button variant="outline" size="sm">
 					<Settings2 className="size-3.5" />
-					Configure
+					<DeployBoxText text={"Configure"} />
 				</Button>
 			</DialogTrigger>
 			<DialogContent className="sm:max-w-2xl w-full">
@@ -392,7 +393,9 @@ export const ShowPreviewSettings = ({ applicationId }: Props) => {
 														</SelectTrigger>
 													</FormControl>
 													<SelectContent>
-														<SelectItem value="none">None</SelectItem>
+														<SelectItem value="none">
+															<DeployBoxText text={"None"} />
+														</SelectItem>
 														<SelectItem value="letsencrypt">
 															Let's Encrypt
 														</SelectItem>
@@ -451,14 +454,14 @@ export const ShowPreviewSettings = ({ applicationId }: Props) => {
 				</Form>
 				<DialogFooter>
 					<Button variant="secondary" onClick={() => setIsOpen(false)}>
-						Cancel
+						<DeployBoxText text={"Cancel"} />
 					</Button>
 					<Button
 						isLoading={isPending}
 						form="hook-form-preview-settings"
 						type="submit"
 					>
-						Save
+						<DeployBoxText text={"Save"} />
 					</Button>
 				</DialogFooter>
 			</DialogContent>

@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Play, Trash2, UserRoundPen } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -241,7 +242,7 @@ export const ResourceActions = ({
 							onClick={() => run(() => startServices(selected.services))}
 						>
 							<Play className="size-3.5" />
-							Start
+							<DeployBoxText text={"Start"} />
 						</Button>
 						<Button
 							variant="ghost"
@@ -250,7 +251,7 @@ export const ResourceActions = ({
 							disabled={isBusy}
 							onClick={() => run(() => stopServices(selected.services))}
 						>
-							Stop
+							<DeployBoxText text={"Stop"} />
 						</Button>
 					</>
 				)}
@@ -268,7 +269,7 @@ export const ResourceActions = ({
 						disabled={count === 0 || isBusy}
 					>
 						<Trash2 className="size-3.5" />
-						Delete
+						<DeployBoxText text={"Delete"} />
 					</Button>
 				</DialogAction>
 			</div>

@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { toast } from "sonner";
 import { UpdateServerIp } from "~/components/dashboard/settings/web-server/update-server-ip";
 import { DialogAction } from "~/components/shared/dialog-action";
@@ -28,11 +29,13 @@ export const ShowDokployActions = () => {
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild disabled={isPending}>
 				<Button isLoading={isPending} variant="outline">
-					Server
+					<DeployBoxText text={"Server"} />
 				</Button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent className="w-56" align="start">
-				<DropdownMenuLabel>Actions</DropdownMenuLabel>
+				<DropdownMenuLabel>
+					<DeployBoxText text={"Actions"} />
+				</DropdownMenuLabel>
 				<DropdownMenuSeparator />
 				<DropdownMenuGroup>
 					<DropdownMenuItem
@@ -47,17 +50,21 @@ export const ShowDokployActions = () => {
 						}}
 						className="cursor-pointer"
 					>
-						<span>Reload</span>
+						<span>
+							<DeployBoxText text={"Reload"} />
+						</span>
 					</DropdownMenuItem>
 					<TerminalModal serverId="local">
-						<span>Terminal</span>
+						<span>
+							<DeployBoxText text={"Terminal"} />
+						</span>
 					</TerminalModal>
 					<ShowModalLogs appName="dokploy">
 						<DropdownMenuItem
 							className="cursor-pointer"
 							onSelect={(e) => e.preventDefault()}
 						>
-							View Logs
+							<DeployBoxText text={"View Logs"} />
 						</DropdownMenuItem>
 					</ShowModalLogs>
 					<GPUSupportModal />

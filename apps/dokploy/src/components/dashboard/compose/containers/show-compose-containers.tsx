@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import {
 	Box,
 	Loader2,
@@ -214,7 +215,7 @@ const ContainerRow = ({
 									serverId={serverId || ""}
 									serviceId={serviceId}
 								>
-									Terminal
+									<DeployBoxText text={"Terminal"} />
 								</DockerTerminalModal>
 								<ShowContainerConfig
 									containerId={container.containerId}
@@ -233,19 +234,19 @@ const ContainerRow = ({
 									disabled={actionLoading !== null}
 									onClick={() => handleAction("restart", restartMutation)}
 								>
-									Restart
+									<DeployBoxText text={"Restart"} />
 								</DropdownMenuItem>
 								<DropdownMenuItem
 									disabled={actionLoading !== null}
 									onClick={() => handleAction("start", startMutation)}
 								>
-									Start
+									<DeployBoxText text={"Start"} />
 								</DropdownMenuItem>
 								<DropdownMenuItem
 									disabled={actionLoading !== null}
 									onClick={() => handleAction("stop", stopMutation)}
 								>
-									Stop
+									<DeployBoxText text={"Stop"} />
 								</DropdownMenuItem>
 								<DropdownMenuItem
 									className="text-destructive focus:text-destructive"

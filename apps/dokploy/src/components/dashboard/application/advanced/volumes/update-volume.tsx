@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -268,7 +269,9 @@ export const UpdateVolume = ({
 										name="content"
 										render={({ field }) => (
 											<FormItem>
-												<FormLabel>Content</FormLabel>
+												<FormLabel>
+													<DeployBoxText text={"Content"} />
+												</FormLabel>
 												<FormControl>
 													<FormControl>
 														<CodeEditor
@@ -336,10 +339,10 @@ PORT=3000
 								variant="secondary"
 								onClick={() => setIsOpen(false)}
 							>
-								Cancel
+								<DeployBoxText text={"Cancel"} />
 							</Button>
 							<Button isLoading={isPending || isReadingDisk} type="submit">
-								Save
+								<DeployBoxText text={"Save"} />
 							</Button>
 						</DialogFooter>
 					</form>

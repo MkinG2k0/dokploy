@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import copy from "copy-to-clipboard";
 import { Copy, Loader2, Trash2, X } from "lucide-react";
 import { useState } from "react";
@@ -108,7 +109,8 @@ export const DeleteAccountByEmail = () => {
 						</div>
 						<div className="flex flex-col gap-2">
 							<Label htmlFor="delete-account-word">
-								Type <span className="font-mono">{CONFIRMATION_WORD}</span> to
+								<DeployBoxText text={"Type"} />{" "}
+								<span className="font-mono">{CONFIRMATION_WORD}</span> to
 								confirm
 							</Label>
 							<Input
@@ -125,7 +127,7 @@ export const DeleteAccountByEmail = () => {
 					{record ? (
 						<Button variant="outline" onClick={() => setOpen(false)}>
 							<X />
-							Close
+							<DeployBoxText text={"Close"} />
 						</Button>
 					) : (
 						<Button

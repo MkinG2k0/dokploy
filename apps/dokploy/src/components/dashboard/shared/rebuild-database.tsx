@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Hammer } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -56,7 +57,9 @@ export const RebuildDatabase = ({ id, type }: Props) => {
 	return (
 		<Card>
 			<CardHeader>
-				<CardTitle>Danger zone</CardTitle>
+				<CardTitle>
+					<DeployBoxText text={"Danger zone"} />
+				</CardTitle>
 			</CardHeader>
 			<CardContent>
 				<div className="flex items-center justify-between gap-4 rounded-lg border border-destructive/25 px-4 py-3">
@@ -87,7 +90,9 @@ export const RebuildDatabase = ({ id, type }: Props) => {
 								</AlertDialogDescription>
 							</AlertDialogHeader>
 							<AlertDialogFooter>
-								<AlertDialogCancel>Cancel</AlertDialogCancel>
+								<AlertDialogCancel>
+									<DeployBoxText text={"Cancel"} />
+								</AlertDialogCancel>
 								<AlertDialogAction
 									onClick={handleRebuild}
 									disabled={isPending}

@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, FolderKanban } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -107,7 +108,9 @@ export const ProjectsHome = () => {
 
 	return (
 		<div className="flex w-full flex-1 flex-col p-4">
-			<HeaderTitle>Projects</HeaderTitle>
+			<HeaderTitle>
+				<DeployBoxText text={"Projects"} />
+			</HeaderTitle>
 			<SectionCard
 				icon={FolderKanban}
 				title="Projects"
@@ -190,8 +193,8 @@ export const ProjectsHome = () => {
 							{pageCount > 1 && (
 								<div className="flex items-center gap-3">
 									<span className="text-sm text-muted-foreground tabular-nums">
-										{pageStart + 1}–{pageStart + pageRows.length} of{" "}
-										{shown.length}
+										{pageStart + 1}–{pageStart + pageRows.length}{" "}
+										<DeployBoxText text={"of"} /> {shown.length}
 									</span>
 									<span className="flex-1" />
 									<Button
@@ -201,7 +204,7 @@ export const ProjectsHome = () => {
 										onClick={() => setPage(currentPage - 1)}
 									>
 										<ChevronLeft className="size-4" />
-										Previous
+										<DeployBoxText text={"Previous"} />
 									</Button>
 									<Button
 										variant="outline"

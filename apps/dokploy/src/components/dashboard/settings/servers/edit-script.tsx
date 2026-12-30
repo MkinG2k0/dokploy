@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { RotateCcw } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -121,7 +122,9 @@ export const EditScript = ({ serverId }: Props) => {
 								name="command"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>Command</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Command"} />
+										</FormLabel>
 										<FormControl className="max-h-[75vh] max-w-240 overflow-y-scroll overflow-x-hidden">
 											<CodeEditor
 												language="shell"
@@ -157,7 +160,7 @@ echo "Hello world"
 						form="hook-form-delete-application"
 						type="submit"
 					>
-						Save
+						<DeployBoxText text={"Save"} />
 					</Button>
 				</DialogFooter>
 			</DialogContent>

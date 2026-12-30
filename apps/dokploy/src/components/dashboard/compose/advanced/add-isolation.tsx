@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Eye, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -108,7 +109,9 @@ export const IsolatedDeploymentTab = ({ composeId }: Props) => {
 		<Card>
 			<CardHeader className="flex flex-row items-center gap-2">
 				<CardTitle>Isolated deployment</CardTitle>
-				<Badge variant="yellow">Deprecated</Badge>
+				<Badge variant="yellow">
+					<DeployBoxText text={"Deprecated"} />
+				</Badge>
 			</CardHeader>
 			<CardContent>
 				<div className="space-y-4">
@@ -168,15 +171,20 @@ export const IsolatedDeploymentTab = ({ composeId }: Props) => {
 									size="sm"
 									isLoading={form.formState.isSubmitting}
 								>
-									Save
+									<DeployBoxText text={"Save"} />
 								</Button>
 								<Dialog open={isOpenPreview} onOpenChange={setIsOpenPreview}>
 									<DialogContent className="sm:max-w-6xl max-h-[80vh]">
 										<DialogHeader>
-											<DialogTitle>Isolated Deployment Preview</DialogTitle>
+											<DialogTitle>
+												<DeployBoxText text={"Isolated Deployment Preview"} />
+											</DialogTitle>
 											<DialogDescription>
-												Preview of the compose file with isolated deployment
-												configuration
+												<DeployBoxText
+													text={
+														"Preview of the compose file with isolated deployment configuration"
+													}
+												/>
 											</DialogDescription>
 										</DialogHeader>
 										<div className="flex flex-col gap-4 overflow-auto">
@@ -184,7 +192,9 @@ export const IsolatedDeploymentTab = ({ composeId }: Props) => {
 												<div className="flex flex-col items-center justify-center py-12 gap-4">
 													<Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
 													<p className="text-muted-foreground">
-														Generating compose preview...
+														<DeployBoxText
+															text={"Generating compose preview..."}
+														/>
 													</p>
 												</div>
 											) : (

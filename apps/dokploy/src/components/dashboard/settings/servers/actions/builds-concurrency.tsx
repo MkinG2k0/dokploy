@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Row } from "~/components/shared/list-states";
@@ -92,7 +93,7 @@ export const BuildsConcurrency = ({ serverId, label }: Props) => {
 						onClick={handleSave}
 						isLoading={isPending}
 					>
-						Save
+						<DeployBoxText text={"Save"} />
 					</Button>
 				</div>
 			}

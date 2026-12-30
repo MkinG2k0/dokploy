@@ -1,5 +1,6 @@
 "use client";
 
+import { L as DeployBoxText } from "~/i18n/provider";
 import {
 	type ColumnDef,
 	flexRender,
@@ -383,8 +384,8 @@ export const ShowDiskUsage = ({ serverId }: Props) => {
 						{table.getPageCount() > 1 && (
 							<div className="flex items-center justify-end gap-4">
 								<span className="text-sm text-muted-foreground">
-									Page {table.getState().pagination.pageIndex + 1} of{" "}
-									{table.getPageCount()}
+									Page {table.getState().pagination.pageIndex + 1}{" "}
+									<DeployBoxText text={"of"} /> {table.getPageCount()}
 								</span>
 								<div className="flex gap-2">
 									<Button
@@ -394,7 +395,7 @@ export const ShowDiskUsage = ({ serverId }: Props) => {
 										disabled={!table.getCanPreviousPage()}
 									>
 										<ChevronLeft />
-										Previous
+										<DeployBoxText text={"Previous"} />
 									</Button>
 									<Button
 										variant="outline"

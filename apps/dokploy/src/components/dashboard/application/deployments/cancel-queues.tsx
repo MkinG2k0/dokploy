@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { toast } from "sonner";
 import {
 	AlertDialog,
@@ -35,14 +36,20 @@ export const CancelQueues = ({ id, type, children }: Props) => {
 			<AlertDialogContent>
 				<AlertDialogHeader>
 					<AlertDialogTitle>
-						Are you sure to cancel the incoming deployments?
+						<DeployBoxText
+							text={"Are you sure to cancel the incoming deployments?"}
+						/>
 					</AlertDialogTitle>
 					<AlertDialogDescription>
-						This will cancel all the incoming deployments
+						<DeployBoxText
+							text={"This will cancel all the incoming deployments"}
+						/>
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				<AlertDialogFooter>
-					<AlertDialogCancel>Cancel</AlertDialogCancel>
+					<AlertDialogCancel>
+						<DeployBoxText text={"Cancel"} />
+					</AlertDialogCancel>
 					<AlertDialogAction
 						onClick={async () => {
 							await mutateAsync({
@@ -57,7 +64,7 @@ export const CancelQueues = ({ id, type, children }: Props) => {
 								});
 						}}
 					>
-						Confirm
+						<DeployBoxText text={"Confirm"} />
 					</AlertDialogAction>
 				</AlertDialogFooter>
 			</AlertDialogContent>

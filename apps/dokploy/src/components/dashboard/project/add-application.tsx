@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { useNavigate } from "@tanstack/react-router";
 import { AppWindow, Plus } from "lucide-react";
@@ -187,7 +188,9 @@ export const AddApplication = ({
 							name="appName"
 							render={({ field }) => (
 								<FormItem>
-									<FormLabel>Service name</FormLabel>
+									<FormLabel>
+										<DeployBoxText text={"Service name"} />
+									</FormLabel>
 									<FormControl>
 										<Input
 											placeholder="my-app"
@@ -208,7 +211,9 @@ export const AddApplication = ({
 								name="serverId"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>Server</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Server"} />
+										</FormLabel>
 										<Select
 											onValueChange={field.onChange}
 											defaultValue={
@@ -250,7 +255,7 @@ export const AddApplication = ({
 					<DialogFooter>
 						<Button isLoading={isPending} form="hook-form" type="submit">
 							<Plus />
-							Create
+							<DeployBoxText text={"Create"} />
 						</Button>
 					</DialogFooter>
 				</Form>

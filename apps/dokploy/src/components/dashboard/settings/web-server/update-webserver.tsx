@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import {
 	AlertTriangle,
 	CheckCircle2,
@@ -282,7 +283,8 @@ export const UpdateWebServer = ({
 										{pullProgress && pullProgress.totalBytes > 0 && (
 											<div className="flex items-center justify-between text-xs tabular-nums text-muted-foreground">
 												<span>
-													{formatBytes(pullProgress.downloadedBytes)} of{" "}
+													{formatBytes(pullProgress.downloadedBytes)}{" "}
+													<DeployBoxText text={"of"} />{" "}
 													{formatBytes(pullProgress.totalBytes)}
 												</span>
 												<span>
@@ -311,7 +313,9 @@ export const UpdateWebServer = ({
 				</AlertDialogHeader>
 				{(modalState === "idle" || modalState === "results") && (
 					<AlertDialogFooter>
-						<AlertDialogCancel onClick={handleClose}>Cancel</AlertDialogCancel>
+						<AlertDialogCancel onClick={handleClose}>
+							<DeployBoxText text={"Cancel"} />
+						</AlertDialogCancel>
 						<Button variant="outline" onClick={handleVerify}>
 							<RefreshCw className="size-4" />
 							{modalState === "idle" ? "Verify status" : "Re-check"}

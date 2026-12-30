@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Copy, HelpCircle, Server } from "lucide-react";
 import { toast } from "sonner";
 import { AlertBlock } from "~/components/shared/alert-block";
@@ -42,7 +43,7 @@ export const DnsHelperModal = ({ domain, serverIp }: Props) => {
 				<DialogHeader>
 					<DialogTitle className="flex items-center gap-2">
 						<Server className="size-5" />
-						DNS Configuration Guide
+						<DeployBoxText text={"DNS Configuration Guide"} />
 					</DialogTitle>
 					<DialogDescription>
 						Follow these steps to configure your DNS records for {domain.host}
@@ -51,18 +52,25 @@ export const DnsHelperModal = ({ domain, serverIp }: Props) => {
 
 				<div className="flex flex-col gap-4">
 					<AlertBlock type="info">
-						To make your domain accessible, you need to configure your DNS
-						records with your domain provider (e.g., Cloudflare, GoDaddy,
-						NameCheap).
+						<DeployBoxText
+							text={
+								"To make your domain accessible, you need to configure your DNS records with your domain provider (e.g., Cloudflare, GoDaddy, NameCheap)."
+							}
+						/>
 					</AlertBlock>
 
 					<div className="flex flex-col gap-6">
 						<div className="rounded-lg border p-4">
-							<h3 className="font-medium mb-2">1. Add A Record</h3>
+							<h3 className="font-medium mb-2">
+								<DeployBoxText text={"1. Add A Record"} />
+							</h3>
 							<div className="flex flex-col gap-3">
 								<p className="text-sm text-muted-foreground">
-									Create an A record that points your domain to the server's IP
-									address:
+									<DeployBoxText
+										text={
+											"Create an A record that points your domain to the server's IP address:"
+										}
+									/>
 								</p>
 								<div className="flex flex-col gap-2">
 									<div className="flex items-center justify-between gap-2 bg-muted p-3 rounded-md">
@@ -89,20 +97,30 @@ export const DnsHelperModal = ({ domain, serverIp }: Props) => {
 						</div>
 
 						<div className="rounded-lg border p-4">
-							<h3 className="font-medium mb-2">2. Verify Configuration</h3>
+							<h3 className="font-medium mb-2">
+								<DeployBoxText text={"2. Verify Configuration"} />
+							</h3>
 							<div className="flex flex-col gap-3">
 								<p className="text-sm text-muted-foreground">
-									After configuring your DNS records:
+									<DeployBoxText text={"After configuring your DNS records:"} />
 								</p>
 								<ul className="list-disc list-inside space-y-1 text-sm">
-									<li>Wait for DNS propagation (usually 15-30 minutes)</li>
+									<li>
+										<DeployBoxText
+											text={"Wait for DNS propagation (usually 15-30 minutes)"}
+										/>
+									</li>
 									<li>
 										Test your domain by visiting:{" "}
 										{domain.https ? "https://" : "http://"}
 										{domain.host}
 										{domain.path || "/"}
 									</li>
-									<li>Use a DNS lookup tool to verify your records</li>
+									<li>
+										<DeployBoxText
+											text={"Use a DNS lookup tool to verify your records"}
+										/>
+									</li>
 								</ul>
 							</div>
 						</div>

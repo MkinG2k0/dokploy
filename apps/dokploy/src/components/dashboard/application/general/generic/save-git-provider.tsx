@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { VALID_BRANCH_REGEX } from "@dokploy/server/utils/git-branch-validation";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { useNavigate } from "@tanstack/react-router";
@@ -168,7 +169,9 @@ export const SaveGitProvider = ({ applicationId }: Props) => {
 															{sshKey.name}
 														</SelectItem>
 													))}
-													<SelectItem value="none">None</SelectItem>
+													<SelectItem value="none">
+														<DeployBoxText text={"None"} />
+													</SelectItem>
 													<SelectLabel>Keys ({sshKeys?.length})</SelectLabel>
 												</SelectGroup>
 											</SelectContent>
@@ -189,7 +192,8 @@ export const SaveGitProvider = ({ applicationId }: Props) => {
 							type="button"
 							className="col-span-2 lg:col-span-1 lg:mt-7"
 						>
-							<KeyRoundIcon className="size-4" /> Add SSH Key
+							<KeyRoundIcon className="size-4" />{" "}
+							<DeployBoxText text={"Add SSH Key"} />
 						</Button>
 					)}
 
@@ -198,7 +202,9 @@ export const SaveGitProvider = ({ applicationId }: Props) => {
 						name="branch"
 						render={({ field }) => (
 							<FormItem className="col-span-2">
-								<FormLabel>Branch</FormLabel>
+								<FormLabel>
+									<DeployBoxText text={"Branch"} />
+								</FormLabel>
 								<FormControl>
 									<Input placeholder="Branch" {...field} />
 								</FormControl>
@@ -234,9 +240,11 @@ export const SaveGitProvider = ({ applicationId }: Props) => {
 											</TooltipTrigger>
 											<TooltipContent className="max-w-[300px]">
 												<p>
-													Add paths to watch for changes. When files in these
-													paths change, a new deployment will be triggered. This
-													will work only when manual webhook is setup.
+													<DeployBoxText
+														text={
+															"Add paths to watch for changes. When files in these paths change, a new deployment will be triggered. This will work only when manual webhook is setup."
+														}
+													/>
 												</p>
 											</TooltipContent>
 										</Tooltip>
@@ -294,7 +302,7 @@ export const SaveGitProvider = ({ applicationId }: Props) => {
 											}}
 										>
 											<Plus />
-											Add
+											<DeployBoxText text={"Add"} />
 										</Button>
 									</div>
 								</FormControl>
@@ -322,7 +330,7 @@ export const SaveGitProvider = ({ applicationId }: Props) => {
 
 				<div className="flex flex-row justify-end">
 					<Button type="submit" className="w-fit" isLoading={isPending}>
-						Save
+						<DeployBoxText text={"Save"} />
 					</Button>
 				</div>
 			</form>

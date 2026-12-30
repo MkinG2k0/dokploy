@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Plus } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -100,7 +101,9 @@ export const AddBitbucketProviderForm = ({
 						name="username"
 						render={({ field }) => (
 							<FormItem>
-								<FormLabel>Username</FormLabel>
+								<FormLabel>
+									<DeployBoxText text={"Username"} />
+								</FormLabel>
 								<FormControl>
 									<Input placeholder="Bitbucket username" {...field} />
 								</FormControl>
@@ -113,7 +116,9 @@ export const AddBitbucketProviderForm = ({
 						name="email"
 						render={({ field }) => (
 							<FormItem>
-								<FormLabel>Email</FormLabel>
+								<FormLabel>
+									<DeployBoxText text={"Email"} />
+								</FormLabel>
 								<FormControl>
 									<Input placeholder="you@example.com" {...field} />
 								</FormControl>
@@ -142,7 +147,9 @@ export const AddBitbucketProviderForm = ({
 						name="workspaceName"
 						render={({ field }) => (
 							<FormItem>
-								<FormLabel>Workspace</FormLabel>
+								<FormLabel>
+									<DeployBoxText text={"Workspace"} />
+								</FormLabel>
 								<FormControl>
 									<Input placeholder="For organization accounts" {...field} />
 								</FormControl>
@@ -156,7 +163,7 @@ export const AddBitbucketProviderForm = ({
 
 				<DialogFooter>
 					<Button variant="secondary" type="button" onClick={onClose}>
-						Cancel
+						<DeployBoxText text={"Cancel"} />
 					</Button>
 					<Button type="submit" isLoading={form.formState.isSubmitting}>
 						<Plus />

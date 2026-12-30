@@ -1,3 +1,4 @@
+import { isDeployBoxBilling } from "@dokploy/server/billing/config";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { buffer } from "node:stream/consumers";
 import {
@@ -43,6 +44,8 @@ export default async function handler(
 	req: IncomingMessage,
 	res: ServerResponse,
 ) {
+	if (isDeployBoxBilling())
+		return sendText(res, 404, "Stripe billing is disabled");
 	if (!endpointSecret) {
 		return sendText(res, 400, "Webhook Error: Missing Stripe Secret Key");
 	}

@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import debounce from "lodash/debounce";
 import {
@@ -166,7 +167,7 @@ export const RestoreVolumeBackups = ({
 				{trigger ?? (
 					<Button variant="outline" size="sm">
 						<RotateCcw className="size-3.5" />
-						Restore
+						<DeployBoxText text={"Restore"} />
 					</Button>
 				)}
 			</DialogTrigger>
@@ -189,7 +190,9 @@ export const RestoreVolumeBackups = ({
 							name="destinationId"
 							render={({ field }) => (
 								<FormItem className="">
-									<FormLabel>Destination</FormLabel>
+									<FormLabel>
+										<DeployBoxText text={"Destination"} />
+									</FormLabel>
 									<Popover
 										open={destinationOpen}
 										onOpenChange={setDestinationOpen}
@@ -290,7 +293,7 @@ export const RestoreVolumeBackups = ({
 												/>
 												{isPending ? (
 													<div className="py-6 text-center text-sm text-muted-foreground">
-														Loading…
+														<DeployBoxText text={"Loading…"} />
 													</div>
 												) : files.length === 0 && search ? (
 													<div className="py-6 text-center text-sm text-muted-foreground">
@@ -378,7 +381,7 @@ export const RestoreVolumeBackups = ({
 								type="button"
 								onClick={() => setIsOpen(false)}
 							>
-								Cancel
+								<DeployBoxText text={"Cancel"} />
 							</Button>
 							<Button
 								isLoading={isDeploying}
@@ -387,7 +390,7 @@ export const RestoreVolumeBackups = ({
 								disabled={!form.watch("backupFile")}
 							>
 								<ArchiveRestore />
-								Restore
+								<DeployBoxText text={"Restore"} />
 							</Button>
 						</DialogFooter>
 					</form>

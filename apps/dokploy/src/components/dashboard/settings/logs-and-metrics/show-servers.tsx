@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Copy, Rocket, Server, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -149,7 +150,9 @@ export const ShowServers = () => {
 	return (
 		<section className="flex flex-col gap-3">
 			<div className="flex flex-col gap-0.5">
-				<h3 className="m-0 font-medium text-[16px]">Servers</h3>
+				<h3 className="m-0 font-medium text-[16px]">
+					<DeployBoxText text={"Servers"} />
+				</h3>
 				<p className="m-0 text-xs text-muted-foreground">
 					Pick the providers each server ships to and deploy its agent. Services
 					deployed earlier need a redeploy to ship their logs.
@@ -214,7 +217,7 @@ export const ShowServers = () => {
 													disabled={isBusy}
 												>
 													<Trash2 />
-													Remove
+													<DeployBoxText text={"Remove"} />
 												</Button>
 											</DialogAction>
 										)}

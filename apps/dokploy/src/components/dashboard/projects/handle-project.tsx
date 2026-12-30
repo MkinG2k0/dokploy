@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { useNavigate } from "@tanstack/react-router";
 import { Plus, PlusIcon } from "lucide-react";
@@ -166,14 +167,16 @@ export const HandleProject = ({ projectId }: Props) => {
 				) : (
 					<Button>
 						<PlusIcon className="h-4 w-4" />
-						Create Project
+						<DeployBoxText text={"Create Project"} />
 					</Button>
 				)}
 			</DialogTrigger>
 			<DialogContent className="sm:m:max-w-lg ">
 				<DialogHeader>
 					<DialogTitle>{projectId ? "Update" : "Add a"} project</DialogTitle>
-					<DialogDescription>The home of something big!</DialogDescription>
+					<DialogDescription>
+						<DeployBoxText text={"The home of something big!"} />
+					</DialogDescription>
 				</DialogHeader>
 				{isError && <AlertBlock type="error">{error?.message}</AlertBlock>}
 				<Form {...form}>
@@ -204,7 +207,9 @@ export const HandleProject = ({ projectId }: Props) => {
 							name="description"
 							render={({ field }) => (
 								<FormItem>
-									<FormLabel>Description</FormLabel>
+									<FormLabel>
+										<DeployBoxText text={"Description"} />
+									</FormLabel>
 									<FormControl>
 										<Textarea
 											placeholder="Description about your project..."
@@ -219,7 +224,9 @@ export const HandleProject = ({ projectId }: Props) => {
 						/>
 
 						<div className="min-w-0 space-y-2">
-							<FormLabel>Tags</FormLabel>
+							<FormLabel>
+								<DeployBoxText text={"Tags"} />
+							</FormLabel>
 							<TagSelector
 								tags={availableTags.map((tag) => ({
 									id: tag.tagId,

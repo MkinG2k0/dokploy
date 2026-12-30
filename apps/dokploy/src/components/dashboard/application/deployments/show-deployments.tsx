@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import copy from "copy-to-clipboard";
 import { ChevronDown, MoreHorizontal, Rocket } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -285,7 +286,7 @@ export const ShowDeployments = ({
 									variant="destructive"
 									onSelect={(e) => e.preventDefault()}
 								>
-									Delete
+									<DeployBoxText text={"Delete"} />
 								</DropdownMenuItem>
 							</DialogAction>
 						)}
@@ -355,7 +356,7 @@ export const ShowDeployments = ({
 								variant="destructive"
 								onSelect={(e) => e.preventDefault()}
 							>
-								Clear deployments
+								<DeployBoxText text={"Clear deployments"} />
 							</DropdownMenuItem>
 						</ClearDeployments>
 					)}

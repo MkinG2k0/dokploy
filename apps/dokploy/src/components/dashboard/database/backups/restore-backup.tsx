@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import debounce from "lodash/debounce";
 import {
@@ -324,7 +325,7 @@ export const RestoreBackup = ({
 				{trigger ?? (
 					<Button variant="outline" size="sm">
 						<RotateCcw className="size-3.5" />
-						Restore
+						<DeployBoxText text={"Restore"} />
 					</Button>
 				)}
 			</DialogTrigger>
@@ -344,7 +345,9 @@ export const RestoreBackup = ({
 							name="destinationId"
 							render={({ field }) => (
 								<FormItem className="">
-									<FormLabel>Destination</FormLabel>
+									<FormLabel>
+										<DeployBoxText text={"Destination"} />
+									</FormLabel>
 									<Popover
 										open={destinationPickerOpen}
 										onOpenChange={setDestinationPickerOpen}
@@ -449,7 +452,7 @@ export const RestoreBackup = ({
 												/>
 												{isPending ? (
 													<div className="py-6 text-center text-sm text-muted-foreground">
-														Loading…
+														<DeployBoxText text={"Loading…"} />
 													</div>
 												) : files.length === 0 && search ? (
 													<div className="py-6 text-center text-sm text-muted-foreground">
@@ -573,7 +576,9 @@ export const RestoreBackup = ({
 									name="metadata.serviceName"
 									render={({ field }) => (
 										<FormItem className="w-full">
-											<FormLabel>Service</FormLabel>
+											<FormLabel>
+												<DeployBoxText text={"Service"} />
+											</FormLabel>
 											<div className="flex gap-2">
 												<Select
 													onValueChange={field.onChange}
@@ -596,7 +601,7 @@ export const RestoreBackup = ({
 														))}
 														{(!services || services.length === 0) && (
 															<SelectItem value="none" disabled>
-																Empty
+																<DeployBoxText text={"Empty"} />
 															</SelectItem>
 														)}
 													</SelectContent>
@@ -631,7 +636,9 @@ export const RestoreBackup = ({
 										name="metadata.postgres.databaseUser"
 										render={({ field }) => (
 											<FormItem>
-												<FormLabel>User</FormLabel>
+												<FormLabel>
+													<DeployBoxText text={"User"} />
+												</FormLabel>
 												<FormControl>
 													<Input
 														placeholder="postgres"
@@ -652,7 +659,9 @@ export const RestoreBackup = ({
 											name="metadata.mariadb.databaseUser"
 											render={({ field }) => (
 												<FormItem>
-													<FormLabel>User</FormLabel>
+													<FormLabel>
+														<DeployBoxText text={"User"} />
+													</FormLabel>
 													<FormControl>
 														<Input
 															placeholder="postgres"
@@ -669,7 +678,9 @@ export const RestoreBackup = ({
 											name="metadata.mariadb.databasePassword"
 											render={({ field }) => (
 												<FormItem>
-													<FormLabel>Password</FormLabel>
+													<FormLabel>
+														<DeployBoxText text={"Password"} />
+													</FormLabel>
 													<FormControl>
 														<Input
 															type="password"
@@ -692,7 +703,9 @@ export const RestoreBackup = ({
 											name="metadata.mongo.databaseUser"
 											render={({ field }) => (
 												<FormItem>
-													<FormLabel>User</FormLabel>
+													<FormLabel>
+														<DeployBoxText text={"User"} />
+													</FormLabel>
 													<FormControl>
 														<Input
 															placeholder="postgres"
@@ -709,7 +722,9 @@ export const RestoreBackup = ({
 											name="metadata.mongo.databasePassword"
 											render={({ field }) => (
 												<FormItem>
-													<FormLabel>Password</FormLabel>
+													<FormLabel>
+														<DeployBoxText text={"Password"} />
+													</FormLabel>
 													<FormControl>
 														<Input
 															type="password"
@@ -731,7 +746,9 @@ export const RestoreBackup = ({
 										name="metadata.mysql.databaseRootPassword"
 										render={({ field }) => (
 											<FormItem>
-												<FormLabel>Root password</FormLabel>
+												<FormLabel>
+													<DeployBoxText text={"Root password"} />
+												</FormLabel>
 												<FormControl>
 													<Input
 														type="password"
@@ -754,7 +771,7 @@ export const RestoreBackup = ({
 								type="button"
 								onClick={() => setIsOpen(false)}
 							>
-								Cancel
+								<DeployBoxText text={"Cancel"} />
 							</Button>
 							<Button
 								isLoading={isDeploying}
@@ -763,7 +780,7 @@ export const RestoreBackup = ({
 								disabled={!form.watch("backupFile")}
 							>
 								<ArchiveRestore />
-								Restore
+								<DeployBoxText text={"Restore"} />
 							</Button>
 						</DialogFooter>
 					</form>

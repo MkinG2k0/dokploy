@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import {
 	STRONG_PASSWORD_MESSAGE,
 	STRONG_PASSWORD_REGEX,
@@ -255,7 +256,9 @@ function DetailsForm() {
 						name="email"
 						render={({ field }) => (
 							<FormItem className="sm:col-span-2">
-								<FormLabel>Email</FormLabel>
+								<FormLabel>
+									<DeployBoxText text={"Email"} />
+								</FormLabel>
 								<FormControl>
 									<Input type="email" {...field} />
 								</FormControl>
@@ -266,7 +269,7 @@ function DetailsForm() {
 				</div>
 				<PanelFooter>
 					<Button type="submit" size="sm" isLoading={isPending}>
-						Save
+						<DeployBoxText text={"Save"} />
 					</Button>
 				</PanelFooter>
 			</form>
@@ -433,7 +436,8 @@ function ApiKeysPanel() {
 									)}
 								</span>
 								<span className="text-xs text-muted-foreground">
-									Created {formatDistanceToNow(new Date(key.createdAt))} ago
+									<DeployBoxText text={"Created"} />{" "}
+									{formatDistanceToNow(new Date(key.createdAt))} ago
 									{key.expiresAt &&
 										` · expires in ${formatDistanceToNow(new Date(key.expiresAt))}`}
 								</span>

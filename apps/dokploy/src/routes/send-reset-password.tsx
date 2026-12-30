@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { Send } from "lucide-react";
@@ -102,7 +103,9 @@ function SendResetPassword() {
 						name="email"
 						render={({ field }) => (
 							<FormItem>
-								<FormLabel>Email</FormLabel>
+								<FormLabel>
+									<DeployBoxText text={"Email"} />
+								</FormLabel>
 								<FormControl>
 									<Input
 										placeholder="you@example.com"

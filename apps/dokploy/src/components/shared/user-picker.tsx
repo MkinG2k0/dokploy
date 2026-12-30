@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { CheckIcon, ChevronsUpDown } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "~/components/ui/badge";
@@ -119,7 +120,9 @@ export const UserPicker = ({
 						className="h-9"
 					/>
 					<CommandList className="max-h-42">
-						<CommandEmpty>No users found.</CommandEmpty>
+						<CommandEmpty>
+							<DeployBoxText text={"No users found."} />
+						</CommandEmpty>
 						{options.length > 0 && (
 							<CommandGroup>
 								{options.map((option) => (

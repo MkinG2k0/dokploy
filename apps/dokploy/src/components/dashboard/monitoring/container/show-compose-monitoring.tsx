@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Loader2, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -113,7 +114,7 @@ export const ComposeMonitoring = ({
 						}}
 					>
 						<RefreshCw />
-						Restart
+						<DeployBoxText text={"Restart"} />
 					</Button>
 				</>
 			}

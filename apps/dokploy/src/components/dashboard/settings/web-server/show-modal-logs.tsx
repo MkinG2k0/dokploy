@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Loader2 } from "lucide-react";
 import type React from "react";
 import { lazy, Suspense, useEffect, useState } from "react";
@@ -64,7 +65,9 @@ export const ShowModalLogs = ({
 			<DialogTrigger asChild>{children}</DialogTrigger>
 			<DialogContent className="h-[85vh] overflow-hidden sm:max-w-7xl">
 				<DialogHeader>
-					<DialogTitle>Logs</DialogTitle>
+					<DialogTitle>
+						<DeployBoxText text={"Logs"} />
+					</DialogTitle>
 					<DialogDescription>{appName}</DialogDescription>
 				</DialogHeader>
 				<div className="flex min-h-0 flex-1 flex-col gap-3">
@@ -72,7 +75,9 @@ export const ShowModalLogs = ({
 						<SelectTrigger>
 							{isPending ? (
 								<div className="flex flex-row gap-2 items-center justify-center text-sm text-muted-foreground">
-									<span>Loading...</span>
+									<span>
+										<DeployBoxText text={"Loading..."} />
+									</span>
 									<Loader2 className="animate-spin size-4" />
 								</div>
 							) : (

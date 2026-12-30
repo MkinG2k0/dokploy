@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { FileDiff, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -80,7 +81,9 @@ export const ShowPatches = ({ id, type }: Props) => {
 	return (
 		<Card>
 			<CardHeader className="flex flex-row items-center justify-between gap-4">
-				<CardTitle>Patches</CardTitle>
+				<CardTitle>
+					<DeployBoxText text={"Patches"} />
+				</CardTitle>
 				{!!patches?.length && createButton}
 			</CardHeader>
 			<CardContent>

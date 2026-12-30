@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Pencil, PlugZap, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -170,7 +171,7 @@ export const AzureDevopsProviderForm = ({
 					</Button>
 					<div className="flex gap-2">
 						<Button variant="secondary" type="button" onClick={onClose}>
-							Cancel
+							<DeployBoxText text={"Cancel"} />
 						</Button>
 						<Button type="submit" isLoading={form.formState.isSubmitting}>
 							{!azureDevopsId && <Plus />}

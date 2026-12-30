@@ -1,3 +1,5 @@
+import { L as DeployBoxText } from "~/i18n/provider";
+import { useDeployBoxLocale, useLocalize } from "~/i18n/provider";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
@@ -36,6 +38,8 @@ const openSearch = () =>
 
 export const UserMenu = ({ collapsed }: { collapsed: boolean }) => {
 	const navigate = useNavigate();
+	const { locale, setLocale } = useDeployBoxLocale();
+	const t = useLocalize();
 	const queryClient = useQueryClient();
 	const { data: user } = api.user.get.useQuery();
 	const { data: isCloud } = api.settings.isCloud.useQuery();
@@ -46,7 +50,7 @@ export const UserMenu = ({ collapsed }: { collapsed: boolean }) => {
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger
-				aria-label="Account menu"
+				aria-label={t("Account menu")}
 				className={cn(
 					"flex h-11 w-full items-center gap-2.5 rounded-md px-1.5 text-left transition-colors hover:bg-sidebar-accent aria-expanded:bg-sidebar-accent",
 					collapsed && "justify-center",
@@ -61,7 +65,7 @@ export const UserMenu = ({ collapsed }: { collapsed: boolean }) => {
 					<>
 						<span className="flex min-w-0 flex-1 flex-col">
 							<span className="truncate text-[14px] font-medium">
-								{fullName || "Account"}
+								{fullName || t("Account")}
 							</span>
 							<span className="truncate text-xs text-muted-foreground">
 								{user?.user?.email}
@@ -73,7 +77,9 @@ export const UserMenu = ({ collapsed }: { collapsed: boolean }) => {
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="start" side="top" className="w-60">
 				<DropdownMenuLabel className="flex flex-col py-1.5">
-					<span className="text-sm font-semibold">{fullName || "Account"}</span>
+					<span className="text-sm font-semibold">
+						{fullName || t("Account")}
+					</span>
 					<span className="text-xs font-normal text-muted-foreground">
 						{user?.user?.email}
 					</span>
@@ -82,29 +88,43 @@ export const UserMenu = ({ collapsed }: { collapsed: boolean }) => {
 				<DropdownMenuItem asChild className="h-7">
 					<Link to="/settings/$section" params={{ section: "profile" }}>
 						<User className="text-muted-foreground" />
-						Profile
+						<DeployBoxText text={"Profile"} />
 					</Link>
 				</DropdownMenuItem>
 				{isCloud && user?.role === "owner" && (
 					<DropdownMenuItem asChild className="h-7">
 						<Link to="/settings/$section" params={{ section: "billing" }}>
 							<CreditCard className="text-muted-foreground" />
-							Billing
+							<DeployBoxText text={"Billing"} />
 						</Link>
 					</DropdownMenuItem>
 				)}
 				<DropdownMenuSeparator />
 				<DropdownMenuItem className="h-7" onSelect={openSearch}>
 					<Search className="text-muted-foreground" />
-					Search
+					<DeployBoxText text={"Search"} />
 					<DropdownMenuShortcut>⌘J</DropdownMenuShortcut>
 				</DropdownMenuItem>
 				<div className="flex h-7 items-center justify-between px-1.5 text-sm">
 					<span className="flex items-center gap-1.5">
 						<Palette className="size-3.5 text-muted-foreground" />
-						Theme
+						<DeployBoxText text={"Theme"} />
 					</span>
 					<ThemeSwitcher />
+				</div>
+				<div className="flex h-8 items-center justify-between px-1.5 text-sm">
+					<label htmlFor="deploybox-language">{t("Language")}</label>
+					<select
+						id="deploybox-language"
+						value={locale}
+						onChange={(event) =>
+							setLocale(event.target.value === "ru" ? "ru" : "en")
+						}
+						className="rounded border bg-background px-1 py-0.5"
+					>
+						<option value="ru">Русский</option>
+						<option value="en">English</option>
+					</select>
 				</div>
 				<DropdownMenuSeparator />
 				<DropdownMenuItem asChild className="h-7">
@@ -116,7 +136,7 @@ export const UserMenu = ({ collapsed }: { collapsed: boolean }) => {
 						rel="noreferrer"
 					>
 						<BookOpen className="text-muted-foreground" />
-						Documentation
+						<DeployBoxText text={"Documentation"} />
 						<ArrowUpRight className="ml-auto size-3.5 text-muted-foreground" />
 					</a>
 				</DropdownMenuItem>
@@ -130,7 +150,7 @@ export const UserMenu = ({ collapsed }: { collapsed: boolean }) => {
 						rel="noreferrer"
 					>
 						<LifeBuoy className="text-muted-foreground" />
-						Support
+						<DeployBoxText text={"Support"} />
 						<ArrowUpRight className="ml-auto size-3.5 text-muted-foreground" />
 					</a>
 				</DropdownMenuItem>
@@ -146,7 +166,7 @@ export const UserMenu = ({ collapsed }: { collapsed: boolean }) => {
 					}}
 				>
 					<LogOut className="text-muted-foreground" />
-					Log out
+					<DeployBoxText text={"Log out"} />
 				</DropdownMenuItem>
 			</DropdownMenuContent>
 		</DropdownMenu>

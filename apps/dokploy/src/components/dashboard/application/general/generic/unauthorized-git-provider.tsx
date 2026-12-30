@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { AlertCircle, GitBranch, Unlink } from "lucide-react";
 import {
 	AzureDevopsIcon,
@@ -102,7 +103,7 @@ export const UnauthorizedGitProvider = ({ service, onDisconnect }: Props) => {
 					<CardTitle className="flex items-center gap-2">
 						{getProviderIcon(service.sourceType)}
 						<span className="capitalize text-sm font-medium">
-							{service.sourceType} Repository
+							{service.sourceType} <DeployBoxText text={"Repository"} />
 						</span>
 					</CardTitle>
 				</CardHeader>
@@ -147,8 +148,11 @@ export const UnauthorizedGitProvider = ({ service, onDisconnect }: Props) => {
 							</Button>
 						</DialogAction>
 						<p className="text-xs text-muted-foreground mt-2">
-							Disconnecting will allow you to configure a new repository with
-							your own git providers.
+							<DeployBoxText
+								text={
+									"Disconnecting will allow you to configure a new repository with your own git providers."
+								}
+							/>
 						</p>
 					</div>
 				</CardContent>

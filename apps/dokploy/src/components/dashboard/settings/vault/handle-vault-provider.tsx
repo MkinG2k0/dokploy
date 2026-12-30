@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Eraser, MousePointerClick, Pencil, PlugZap, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -627,7 +628,9 @@ export const HandleVaultProvider = ({ vaultProviderId }: Props) => {
 									name="providerType"
 									render={({ field }) => (
 										<FormItem>
-											<FormLabel>Provider</FormLabel>
+											<FormLabel>
+												<DeployBoxText text={"Provider"} />
+											</FormLabel>
 											<Select
 												onValueChange={field.onChange}
 												value={field.value}
@@ -797,7 +800,9 @@ export const HandleVaultProvider = ({ vaultProviderId }: Props) => {
 											name="environmentSlug"
 											render={({ field }) => (
 												<FormItem>
-													<FormLabel>Environment</FormLabel>
+													<FormLabel>
+														<DeployBoxText text={"Environment"} />
+													</FormLabel>
 													<FormControl>
 														<Input placeholder="prod" {...field} />
 													</FormControl>
@@ -1035,7 +1040,7 @@ export const HandleVaultProvider = ({ vaultProviderId }: Props) => {
 											render={({ field }) => (
 												<FormItem>
 													<FormLabel>
-														Project{" "}
+														<DeployBoxText text={"Project"} />{" "}
 														<span className="font-normal text-muted-foreground">
 															optional
 														</span>
@@ -1053,7 +1058,7 @@ export const HandleVaultProvider = ({ vaultProviderId }: Props) => {
 											render={({ field }) => (
 												<FormItem>
 													<FormLabel>
-														Config{" "}
+														<DeployBoxText text={"Config"} />{" "}
 														<span className="font-normal text-muted-foreground">
 															optional
 														</span>
@@ -1208,7 +1213,9 @@ export const HandleVaultProvider = ({ vaultProviderId }: Props) => {
 											name="phaseEnv"
 											render={({ field }) => (
 												<FormItem>
-													<FormLabel>Environment</FormLabel>
+													<FormLabel>
+														<DeployBoxText text={"Environment"} />
+													</FormLabel>
 													<FormControl>
 														<Input placeholder="Production" {...field} />
 													</FormControl>
@@ -1415,7 +1422,7 @@ export const HandleVaultProvider = ({ vaultProviderId }: Props) => {
 									variant="secondary"
 									onClick={() => setIsOpen(false)}
 								>
-									Cancel
+									<DeployBoxText text={"Cancel"} />
 								</Button>
 								<Button type="submit" isLoading={isPending}>
 									{!vaultProviderId && <Plus />}

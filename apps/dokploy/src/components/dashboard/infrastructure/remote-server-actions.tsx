@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { MoreHorizontal, Terminal } from "lucide-react";
 import { useState } from "react";
 import { ShowStorageActions } from "~/components/dashboard/settings/servers/actions/show-storage-actions";
@@ -43,7 +44,7 @@ export const RemoteServerActions = ({ server }: Props) => {
 				<TerminalModal serverId={server.serverId} asButton>
 					<Button variant="outline">
 						<Terminal className="size-4" />
-						Open Terminal
+						<DeployBoxText text={"Open Terminal"} />
 					</Button>
 				</TerminalModal>
 			)}

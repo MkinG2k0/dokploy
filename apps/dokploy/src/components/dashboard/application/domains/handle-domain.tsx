@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import {
 	INVALID_HOSTNAME_MESSAGE,
 	VALID_HOSTNAME_REGEX,
@@ -392,7 +393,9 @@ export const AddDomain = ({ id, type, domainId = "", children }: Props) => {
 									name="serviceName"
 									render={({ field }) => (
 										<FormItem className="w-full">
-											<FormLabel>Service</FormLabel>
+											<FormLabel>
+												<DeployBoxText text={"Service"} />
+											</FormLabel>
 											<div className="flex gap-2">
 												{isManualInput ? (
 													<FormControl>
@@ -424,7 +427,7 @@ export const AddDomain = ({ id, type, domainId = "", children }: Props) => {
 															))}
 															{!services?.length && (
 																<SelectItem value="none" disabled>
-																	Empty
+																	<DeployBoxText text={"Empty"} />
 																</SelectItem>
 															)}
 														</SelectContent>
@@ -512,7 +515,7 @@ export const AddDomain = ({ id, type, domainId = "", children }: Props) => {
 																	<RefreshCw className="size-4 text-muted-foreground" />
 																) : (
 																	<span className="text-xs text-muted-foreground">
-																		Manual
+																		<DeployBoxText text={"Manual"} />
 																	</span>
 																)}
 															</Button>
@@ -699,7 +702,7 @@ export const AddDomain = ({ id, type, domainId = "", children }: Props) => {
 															params={{ section: "certificates" }}
 															className="text-foreground underline-offset-2 hover:underline"
 														>
-															Certificates
+															<DeployBoxText text={"Certificates"} />
 														</Link>
 														.
 													</p>
@@ -890,7 +893,7 @@ export const AddDomain = ({ id, type, domainId = "", children }: Props) => {
 							type="button"
 							onClick={() => setIsOpen(false)}
 						>
-							Cancel
+							<DeployBoxText text={"Cancel"} />
 						</Button>
 						<Button isLoading={isPending} form="hook-form" type="submit">
 							{!domainId && <Plus />}

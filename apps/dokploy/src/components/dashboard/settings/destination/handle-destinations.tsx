@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import {
 	ADDITIONAL_FLAG_ERROR,
 	ADDITIONAL_FLAG_REGEX,
@@ -432,7 +433,9 @@ export const HandleDestinations = ({ destinationId }: Props) => {
 								name="provider"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>Provider</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Provider"} />
+										</FormLabel>
 										<Select onValueChange={field.onChange} value={field.value}>
 											<FormControl>
 												<SelectTrigger className="w-full">
@@ -533,7 +536,7 @@ export const HandleDestinations = ({ destinationId }: Props) => {
 														}
 													>
 														<KeyRound className="size-3.5" />
-														Generate
+														<DeployBoxText text={"Generate"} />
 													</Button>
 												)}
 											</div>
@@ -647,9 +650,15 @@ export const HandleDestinations = ({ destinationId }: Props) => {
 														{server.name}
 													</SelectItem>
 												))}
-												{isCloud && <SelectItem value="none">None</SelectItem>}
+												{isCloud && (
+													<SelectItem value="none">
+														<DeployBoxText text={"None"} />
+													</SelectItem>
+												)}
 												{!isCloud && hostEnvAuthEnabled && (
-													<SelectItem value="none">Dokploy server</SelectItem>
+													<SelectItem value="none">
+														<DeployBoxText text={"Dokploy server"} />
+													</SelectItem>
 												)}
 											</SelectContent>
 										</Select>
@@ -676,7 +685,7 @@ export const HandleDestinations = ({ destinationId }: Props) => {
 								type="button"
 								onClick={() => setOpen(false)}
 							>
-								Cancel
+								<DeployBoxText text={"Cancel"} />
 							</Button>
 							<Button
 								isLoading={isPending}

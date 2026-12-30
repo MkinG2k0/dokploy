@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Loader2, Trash2 } from "lucide-react";
@@ -110,7 +111,9 @@ export const DeleteAccount = () => {
 						<div className="flex flex-col gap-2">
 							{step === "request" && hasPassword && (
 								<>
-									<Label htmlFor="delete-account-password">Password</Label>
+									<Label htmlFor="delete-account-password">
+										<DeployBoxText text={"Password"} />
+									</Label>
 									<Input
 										id="delete-account-password"
 										type="password"
@@ -147,7 +150,9 @@ export const DeleteAccount = () => {
 							)}
 						</div>
 						<AlertDialogFooter>
-							<AlertDialogCancel disabled={isBusy}>Cancel</AlertDialogCancel>
+							<AlertDialogCancel disabled={isBusy}>
+								<DeployBoxText text={"Cancel"} />
+							</AlertDialogCancel>
 							{step === "request" ? (
 								<Button
 									type="button"

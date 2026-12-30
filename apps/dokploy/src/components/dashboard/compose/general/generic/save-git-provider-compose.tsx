@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { VALID_BRANCH_REGEX } from "@dokploy/server/utils/git-branch-validation";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { useNavigate } from "@tanstack/react-router";
@@ -174,7 +175,9 @@ export const SaveGitProviderCompose = ({ composeId }: Props) => {
 																{sshKey.name}
 															</SelectItem>
 														))}
-														<SelectItem value="none">None</SelectItem>
+														<SelectItem value="none">
+															<DeployBoxText text={"None"} />
+														</SelectItem>
 														<SelectLabel>Keys ({sshKeys?.length})</SelectLabel>
 													</SelectGroup>
 												</SelectContent>
@@ -194,7 +197,8 @@ export const SaveGitProviderCompose = ({ composeId }: Props) => {
 								}
 								type="button"
 							>
-								<KeyRoundIcon className="size-4" /> Add SSH Key
+								<KeyRoundIcon className="size-4" />{" "}
+								<DeployBoxText text={"Add SSH Key"} />
 							</Button>
 						)}
 					</div>
@@ -204,7 +208,9 @@ export const SaveGitProviderCompose = ({ composeId }: Props) => {
 							name="branch"
 							render={({ field }) => (
 								<FormItem>
-									<FormLabel>Branch</FormLabel>
+									<FormLabel>
+										<DeployBoxText text={"Branch"} />
+									</FormLabel>
 									<FormControl>
 										<Input placeholder="Branch" {...field} />
 									</FormControl>
@@ -219,7 +225,9 @@ export const SaveGitProviderCompose = ({ composeId }: Props) => {
 						name="composePath"
 						render={({ field }) => (
 							<FormItem>
-								<FormLabel>Compose Path</FormLabel>
+								<FormLabel>
+									<DeployBoxText text={"Compose Path"} />
+								</FormLabel>
 								<FormControl>
 									<Input placeholder="docker-compose.yml" {...field} />
 								</FormControl>
@@ -242,9 +250,11 @@ export const SaveGitProviderCompose = ({ composeId }: Props) => {
 											</TooltipTrigger>
 											<TooltipContent className="max-w-[300px]">
 												<p>
-													Add paths to watch for changes. When files in these
-													paths change, a new deployment will be triggered. This
-													will work only when manual webhook is setup.
+													<DeployBoxText
+														text={
+															"Add paths to watch for changes. When files in these paths change, a new deployment will be triggered. This will work only when manual webhook is setup."
+														}
+													/>
 												</p>
 											</TooltipContent>
 										</Tooltip>
@@ -302,7 +312,7 @@ export const SaveGitProviderCompose = ({ composeId }: Props) => {
 											}}
 										>
 											<Plus />
-											Add
+											<DeployBoxText text={"Add"} />
 										</Button>
 									</div>
 								</FormControl>
@@ -329,7 +339,7 @@ export const SaveGitProviderCompose = ({ composeId }: Props) => {
 
 				<div className="flex flex-row justify-end">
 					<Button type="submit" className="w-fit" isLoading={isPending}>
-						Save{" "}
+						<DeployBoxText text={"Save"} />{" "}
 					</Button>
 				</div>
 			</form>

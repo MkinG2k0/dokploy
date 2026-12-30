@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Fingerprint, Loader2, Plus, Settings, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -102,7 +103,9 @@ export const ManagePasskeys = () => {
 				<div className="space-y-4">
 					{isLoading ? (
 						<div className="flex flex-row gap-2 items-center justify-center text-sm text-muted-foreground min-h-[10vh]">
-							<span>Loading...</span>
+							<span>
+								<DeployBoxText text={"Loading..."} />
+							</span>
 							<Loader2 className="animate-spin size-4" />
 						</div>
 					) : passkeys && passkeys.length > 0 ? (
@@ -129,7 +132,7 @@ export const ManagePasskeys = () => {
 												date={passkey.createdAt.toString()}
 												className="text-sm"
 											>
-												Added
+												<DeployBoxText text={"Added"} />
 											</DateTooltip>
 										)}
 									</div>

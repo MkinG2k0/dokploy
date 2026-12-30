@@ -1,3 +1,5 @@
+import { isDeployBoxBilling } from "@dokploy/server/billing/config";
+import { syncPlanAccessBlockedForOwner } from "@dokploy/server/services/plan-server-access";
 import {
 	CONNECT_TOKEN_TTL_SECONDS,
 	checkAgentMetricsAccess,
@@ -412,6 +414,11 @@ export const serverRouter = createTRPCRouter({
 						message: "You are not authorized to setup this server",
 					});
 				}
+				if (server.provisionSource === "test" || server.planAccessBlocked)
+					throw new TRPCError({
+						code: "FORBIDDEN",
+						message: "Server cannot be set up",
+					});
 				const currentServer = await serverSetup(input.serverId);
 				await audit(ctx, {
 					action: "update",
@@ -641,7 +648,10 @@ export const serverRouter = createTRPCRouter({
 				if (IS_CLOUD) {
 					const admin = await findUserById(ctx.user.ownerId);
 
-					await updateServersBasedOnQuantity(admin.id, admin.serversQuantity);
+					if (isDeployBoxBilling())
+						await syncPlanAccessBlockedForOwner(admin.id);
+					else
+						await updateServersBasedOnQuantity(admin.id, admin.serversQuantity);
 				}
 
 				const { agentConfig: _, ...rest } = redactServerSshKey(currentServer);

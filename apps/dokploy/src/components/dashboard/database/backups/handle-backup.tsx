@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { cronExpressionSchema } from "@dokploy/server/db/validations/cron";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import {
@@ -422,7 +423,9 @@ export const HandleBackup = ({
 										name="serviceName"
 										render={({ field }) => (
 											<FormItem className="w-full">
-												<FormLabel>Service</FormLabel>
+												<FormLabel>
+													<DeployBoxText text={"Service"} />
+												</FormLabel>
 												<div className="flex gap-2">
 													<Select
 														onValueChange={field.onChange}
@@ -445,7 +448,7 @@ export const HandleBackup = ({
 															))}
 															{(!services || services.length === 0) && (
 																<SelectItem value="none" disabled>
-																	Empty
+																	<DeployBoxText text={"Empty"} />
 																</SelectItem>
 															)}
 														</SelectContent>
@@ -482,7 +485,7 @@ export const HandleBackup = ({
 									render={({ field }) => (
 										<FormItem className="">
 											<FormLabel className="flex items-center gap-2">
-												Destination
+												<DeployBoxText text={"Destination"} />
 												{selectedDestination?.encryptionEnabled && (
 													<Badge variant="outline">
 														<Lock className="size-3" />
@@ -567,7 +570,9 @@ export const HandleBackup = ({
 									render={({ field }) => {
 										return (
 											<FormItem>
-												<FormLabel>Database</FormLabel>
+												<FormLabel>
+													<DeployBoxText text={"Database"} />
+												</FormLabel>
 												<FormControl>
 													<Input
 														disabled={
@@ -638,7 +643,9 @@ export const HandleBackup = ({
 										render={({ field }) => {
 											return (
 												<FormItem>
-													<FormLabel>Prefix</FormLabel>
+													<FormLabel>
+														<DeployBoxText text={"Prefix"} />
+													</FormLabel>
 													<FormControl>
 														<Input placeholder={"dokploy/"} {...field} />
 													</FormControl>
@@ -669,7 +676,9 @@ export const HandleBackup = ({
 										render={({ field }) => {
 											return (
 												<FormItem>
-													<FormLabel>Keep latest</FormLabel>
+													<FormLabel>
+														<DeployBoxText text={"Keep latest"} />
+													</FormLabel>
 													<FormControl>
 														<Input
 															type="number"
@@ -693,7 +702,9 @@ export const HandleBackup = ({
 											name="metadata.postgres.databaseUser"
 											render={({ field }) => (
 												<FormItem>
-													<FormLabel>User</FormLabel>
+													<FormLabel>
+														<DeployBoxText text={"User"} />
+													</FormLabel>
 													<FormControl>
 														<Input
 															placeholder="postgres"
@@ -714,7 +725,9 @@ export const HandleBackup = ({
 												name="metadata.mariadb.databaseUser"
 												render={({ field }) => (
 													<FormItem>
-														<FormLabel>User</FormLabel>
+														<FormLabel>
+															<DeployBoxText text={"User"} />
+														</FormLabel>
 														<FormControl>
 															<Input
 																placeholder="mariadb"
@@ -731,7 +744,9 @@ export const HandleBackup = ({
 												name="metadata.mariadb.databasePassword"
 												render={({ field }) => (
 													<FormItem>
-														<FormLabel>Password</FormLabel>
+														<FormLabel>
+															<DeployBoxText text={"Password"} />
+														</FormLabel>
 														<FormControl>
 															<Input
 																type="password"
@@ -754,7 +769,9 @@ export const HandleBackup = ({
 												name="metadata.mongo.databaseUser"
 												render={({ field }) => (
 													<FormItem>
-														<FormLabel>User</FormLabel>
+														<FormLabel>
+															<DeployBoxText text={"User"} />
+														</FormLabel>
 														<FormControl>
 															<Input
 																placeholder="mongo"
@@ -771,7 +788,9 @@ export const HandleBackup = ({
 												name="metadata.mongo.databasePassword"
 												render={({ field }) => (
 													<FormItem>
-														<FormLabel>Password</FormLabel>
+														<FormLabel>
+															<DeployBoxText text={"Password"} />
+														</FormLabel>
 														<FormControl>
 															<Input
 																type="password"
@@ -793,7 +812,9 @@ export const HandleBackup = ({
 											name="metadata.mysql.databaseRootPassword"
 											render={({ field }) => (
 												<FormItem>
-													<FormLabel>Root password</FormLabel>
+													<FormLabel>
+														<DeployBoxText text={"Root password"} />
+													</FormLabel>
 													<FormControl>
 														<Input
 															type="password"
@@ -816,7 +837,7 @@ export const HandleBackup = ({
 								type="button"
 								onClick={() => setIsOpen(false)}
 							>
-								Cancel
+								<DeployBoxText text={"Cancel"} />
 							</Button>
 							<Button
 								isLoading={isCreatingPostgresBackup}

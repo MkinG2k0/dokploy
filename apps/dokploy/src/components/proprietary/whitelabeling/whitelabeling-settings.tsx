@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { FolderOpen, Loader2, RotateCcw } from "lucide-react";
 import { type ReactNode, useEffect } from "react";
@@ -491,7 +492,9 @@ export function WhitelabelingSettings() {
 							name="errorPageDescription"
 							render={({ field }) => (
 								<FormItem>
-									<FormLabel>Description</FormLabel>
+									<FormLabel>
+										<DeployBoxText text={"Description"} />
+									</FormLabel>
 									<FormControl>
 										<Textarea
 											placeholder="We're sorry, but an unexpected error occurred. Please try again later."

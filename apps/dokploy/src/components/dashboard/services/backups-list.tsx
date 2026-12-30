@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Link } from "@tanstack/react-router";
 import { formatDistanceToNow } from "date-fns";
 import { DatabaseBackup, SearchX } from "lucide-react";
@@ -82,7 +83,9 @@ export const BackupsList = ({ search, onSearchChange }: ListProps) => {
 				description="Schedule one from the Backups tab of a database or the Volume Backups tab of a service."
 				action={
 					<Button size="sm" asChild>
-						<Link to="/projects">Go to projects</Link>
+						<Link to="/projects">
+							<DeployBoxText text={"Go to projects"} />
+						</Link>
 					</Button>
 				}
 			/>
@@ -183,7 +186,7 @@ export const BackupsList = ({ search, onSearchChange }: ListProps) => {
 											})
 										}
 									>
-										Clear filters
+										<DeployBoxText text={"Clear filters"} />
 									</Button>
 								}
 							/>

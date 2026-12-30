@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { ChevronLeft, ChevronRight, Import, Upload } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -130,14 +131,18 @@ export const ImportProject = () => {
 				) : (
 					<div className="space-y-4">
 						<div className="grid gap-2">
-							<Label>Server</Label>
+							<Label>
+								<DeployBoxText text={"Server"} />
+							</Label>
 							<Select value={serverId} onValueChange={setServerId}>
 								<SelectTrigger>
 									<SelectValue placeholder="Select the server for the services" />
 								</SelectTrigger>
 								<SelectContent>
 									{!isCloud && (
-										<SelectItem value={LOCAL_SERVER}>Dokploy server</SelectItem>
+										<SelectItem value={LOCAL_SERVER}>
+											<DeployBoxText text={"Dokploy server"} />
+										</SelectItem>
 									)}
 									{servers?.map((server) => (
 										<SelectItem key={server.serverId} value={server.serverId}>
@@ -199,7 +204,7 @@ export const ImportProject = () => {
 								onClick={handleImport}
 							>
 								<Import />
-								Import
+								<DeployBoxText text={"Import"} />
 							</Button>
 						</>
 					)}

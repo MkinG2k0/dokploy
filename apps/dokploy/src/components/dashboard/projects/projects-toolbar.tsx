@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { ArrowUpDown, LayoutGrid, List, Search } from "lucide-react";
 import { TagFilter } from "~/components/shared/tag-filter";
 import {
@@ -70,12 +71,24 @@ export const ProjectsToolbar = ({
 					</span>
 				</SelectTrigger>
 				<SelectContent>
-					<SelectItem value="name-asc">Name (A-Z)</SelectItem>
-					<SelectItem value="name-desc">Name (Z-A)</SelectItem>
-					<SelectItem value="createdAt-desc">Newest first</SelectItem>
-					<SelectItem value="createdAt-asc">Oldest first</SelectItem>
-					<SelectItem value="services-desc">Most services</SelectItem>
-					<SelectItem value="services-asc">Least services</SelectItem>
+					<SelectItem value="name-asc">
+						<DeployBoxText text={"Name (A-Z)"} />
+					</SelectItem>
+					<SelectItem value="name-desc">
+						<DeployBoxText text={"Name (Z-A)"} />
+					</SelectItem>
+					<SelectItem value="createdAt-desc">
+						<DeployBoxText text={"Newest first"} />
+					</SelectItem>
+					<SelectItem value="createdAt-asc">
+						<DeployBoxText text={"Oldest first"} />
+					</SelectItem>
+					<SelectItem value="services-desc">
+						<DeployBoxText text={"Most services"} />
+					</SelectItem>
+					<SelectItem value="services-asc">
+						<DeployBoxText text={"Least services"} />
+					</SelectItem>
 				</SelectContent>
 			</Select>
 			<div className="ml-auto flex h-9 gap-0.5 rounded-lg border border-input p-0.5">

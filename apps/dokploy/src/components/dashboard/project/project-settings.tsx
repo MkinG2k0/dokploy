@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { getRouteApi } from "@tanstack/react-router";
 import { MoreHorizontal, Plus, Settings, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -145,7 +146,7 @@ export const ProjectSettings = ({ projectId }: { projectId: string }) => {
 								htmlFor="project-description"
 								className="text-[14px] text-muted-foreground"
 							>
-								Description
+								<DeployBoxText text={"Description"} />
 							</Label>
 							<Input
 								id="project-description"
@@ -160,13 +161,15 @@ export const ProjectSettings = ({ projectId }: { projectId: string }) => {
 								className="self-end"
 								isLoading={update.isPending}
 							>
-								Save
+								<DeployBoxText text={"Save"} />
 							</Button>
 						)}
 					</form>
 					<section className="flex flex-col gap-3 border-t border-border pt-8">
 						<div className="flex items-center justify-between gap-3">
-							<h2 className="text-lg font-semibold">Environments</h2>
+							<h2 className="text-lg font-semibold">
+								<DeployBoxText text={"Environments"} />
+							</h2>
 							{permissions?.environment.create && (
 								<Button
 									size="sm"
@@ -218,14 +221,14 @@ export const ProjectSettings = ({ projectId }: { projectId: string }) => {
 															setEditing({ open: true, environment })
 														}
 													>
-														Edit
+														<DeployBoxText text={"Edit"} />
 													</DropdownMenuItem>
 												)}
 												{permissions?.environment.create && (
 													<DropdownMenuItem
 														onSelect={() => onDuplicate(environment)}
 													>
-														Duplicate
+														<DeployBoxText text={"Duplicate"} />
 													</DropdownMenuItem>
 												)}
 												{permissions?.environment.delete &&
@@ -234,7 +237,7 @@ export const ProjectSettings = ({ projectId }: { projectId: string }) => {
 															className="text-destructive focus:text-destructive"
 															onSelect={() => setDeleting(environment)}
 														>
-															Delete
+															<DeployBoxText text={"Delete"} />
 														</DropdownMenuItem>
 													)}
 											</DropdownMenuContent>
@@ -255,7 +258,9 @@ export const ProjectSettings = ({ projectId }: { projectId: string }) => {
 						>
 							<AlertDialogContent>
 								<AlertDialogHeader>
-									<AlertDialogTitle>Delete {deleting?.name}?</AlertDialogTitle>
+									<AlertDialogTitle>
+										<DeployBoxText text={"Delete"} /> {deleting?.name}?
+									</AlertDialogTitle>
 									<AlertDialogDescription>
 										{deleting && serviceCount(deleting) > 0
 											? "This environment still has services. Delete them first."
@@ -263,13 +268,15 @@ export const ProjectSettings = ({ projectId }: { projectId: string }) => {
 									</AlertDialogDescription>
 								</AlertDialogHeader>
 								<AlertDialogFooter>
-									<AlertDialogCancel>Cancel</AlertDialogCancel>
+									<AlertDialogCancel>
+										<DeployBoxText text={"Cancel"} />
+									</AlertDialogCancel>
 									<AlertDialogAction
 										variant="destructive"
 										disabled={!deleting || serviceCount(deleting) > 0}
 										onClick={onDeleteEnvironment}
 									>
-										Delete
+										<DeployBoxText text={"Delete"} />
 									</AlertDialogAction>
 								</AlertDialogFooter>
 							</AlertDialogContent>
@@ -278,7 +285,9 @@ export const ProjectSettings = ({ projectId }: { projectId: string }) => {
 					{permissions?.project.delete && (
 						<div className="flex flex-wrap items-center gap-4 border border-destructive/40 p-5 rounded-lg">
 							<div className="flex flex-1 flex-col gap-1">
-								<span className="text-sm font-semibold">Delete project</span>
+								<span className="text-sm font-semibold">
+									<DeployBoxText text={"Delete project"} />
+								</span>
 								<span className="text-[14px] text-muted-foreground">
 									{hasServices
 										? "Delete every service in all environments first."
@@ -302,7 +311,7 @@ export const ProjectSettings = ({ projectId }: { projectId: string }) => {
 							>
 								<Button variant="destructive" size="sm" disabled={hasServices}>
 									<Trash2 />
-									Delete project
+									<DeployBoxText text={"Delete project"} />
 								</Button>
 							</DialogAction>
 						</div>

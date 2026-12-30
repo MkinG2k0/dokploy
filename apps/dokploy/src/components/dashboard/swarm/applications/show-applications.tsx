@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Layers, Loader2 } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import {
@@ -43,7 +44,7 @@ export const ShowNodeApplications = ({ serverId }: Props) => {
 	if (!NodeApps || !NodeAppDetails) {
 		return (
 			<span className="text-sm w-full flex text-center justify-center items-center">
-				No data found
+				<DeployBoxText text={"No data found"} />
 			</span>
 		);
 	}
@@ -83,12 +84,14 @@ export const ShowNodeApplications = ({ serverId }: Props) => {
 			<DialogTrigger asChild>
 				<Button variant="outline" size="sm">
 					<Layers className="size-3.5" />
-					Services
+					<DeployBoxText text={"Services"} />
 				</Button>
 			</DialogTrigger>
 			<DialogContent className={"sm:max-w-10xl"}>
 				<DialogHeader>
-					<DialogTitle>Services</DialogTitle>
+					<DialogTitle>
+						<DeployBoxText text={"Services"} />
+					</DialogTitle>
 				</DialogHeader>
 				<div className="max-h-[80vh]">
 					<DataTable columns={columns} data={combinedData ?? []} />

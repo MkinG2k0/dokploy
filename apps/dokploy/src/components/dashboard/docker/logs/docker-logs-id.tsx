@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import copy from "copy-to-clipboard";
 import {
 	Check,
@@ -378,7 +379,7 @@ export const DockerLogsId: React.FC<Props> = ({
 			{isPaused && (
 				<p className="flex items-center gap-2 text-xs text-yellow-600 dark:text-yellow-500">
 					<Pause className="size-3" />
-					Paused
+					<DeployBoxText text={"Paused"} />
 					{messageBuffer.length > 0 &&
 						` · ${messageBuffer.length} new lines buffered`}
 				</p>

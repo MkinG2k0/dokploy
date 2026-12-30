@@ -1,5 +1,6 @@
 "use client";
 
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { ChevronRight, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -371,7 +372,7 @@ export function RegisterSamlDialog({
 						onClick={() => setOpen(false)}
 						disabled={isSubmitting}
 					>
-						Cancel
+						<DeployBoxText text={"Cancel"} />
 					</Button>
 					<Button
 						type="submit"

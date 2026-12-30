@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import copy from "copy-to-clipboard";
 import QRCode from "qrcode";
@@ -290,7 +291,9 @@ export const Enable2FA = ({
 								name="password"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>Password</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Password"} />
+										</FormLabel>
 										<FormControl>
 											<Input
 												type="password"
@@ -387,7 +390,7 @@ export const Enable2FA = ({
 												size="sm"
 												onClick={handleCopyBackupCodes}
 											>
-												Copy
+												<DeployBoxText text={"Copy"} />
 											</Button>
 											<Button
 												type="button"

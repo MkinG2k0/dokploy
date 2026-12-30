@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Settings } from "lucide-react";
 import { CodeEditor } from "~/components/shared/code-editor";
 import { Button } from "~/components/ui/button";
@@ -26,7 +27,7 @@ export const ShowNodeConfig = ({ nodeId, serverId }: Props) => {
 			<DialogTrigger asChild>
 				<Button variant="outline" size="sm">
 					<Settings className="size-3.5" />
-					Config
+					<DeployBoxText text={"Config"} />
 				</Button>
 			</DialogTrigger>
 			<DialogContent className={"sm:max-w-5xl"}>

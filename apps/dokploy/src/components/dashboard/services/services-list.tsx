@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { sortOverviewServices } from "@dokploy/server/services/overview-shared";
 import { Link } from "@tanstack/react-router";
 import { formatDistanceToNow } from "date-fns";
@@ -131,7 +132,9 @@ export const ServicesList = ({ search, onSearchChange }: ListProps) => {
 				description="Services from all your projects show up here."
 				action={
 					<Button size="sm" asChild>
-						<Link to="/projects">Go to projects</Link>
+						<Link to="/projects">
+							<DeployBoxText text={"Go to projects"} />
+						</Link>
 					</Button>
 				}
 			/>
@@ -231,7 +234,7 @@ export const ServicesList = ({ search, onSearchChange }: ListProps) => {
 								})
 							}
 						>
-							Clear filters
+							<DeployBoxText text={"Clear filters"} />
 						</Button>
 					}
 				/>
@@ -247,7 +250,7 @@ export const ServicesList = ({ search, onSearchChange }: ListProps) => {
 							/>
 						)),
 						<span key="actions" className="sr-only">
-							Actions
+							<DeployBoxText text={"Actions"} />
 						</span>,
 					]}
 				>
@@ -321,7 +324,7 @@ export const ServicesList = ({ search, onSearchChange }: ListProps) => {
 												className="text-destructive focus:text-destructive"
 												onSelect={() => setConfirm({ service, action: "stop" })}
 											>
-												Stop
+												<DeployBoxText text={"Stop"} />
 											</DropdownMenuItem>
 										</DropdownMenuContent>
 									</DropdownMenu>
@@ -358,7 +361,9 @@ export const ServicesList = ({ search, onSearchChange }: ListProps) => {
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>
-						<AlertDialogCancel>Cancel</AlertDialogCancel>
+						<AlertDialogCancel>
+							<DeployBoxText text={"Cancel"} />
+						</AlertDialogCancel>
 						<AlertDialogAction
 							variant={confirm?.action === "stop" ? "destructive" : "default"}
 							onClick={() =>

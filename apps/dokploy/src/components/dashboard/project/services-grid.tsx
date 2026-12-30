@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { ArrowUpDown, Boxes, Loader2, Search } from "lucide-react";
 import { useState } from "react";
 import { EmptyState } from "~/components/shared/list-states";
@@ -137,7 +138,9 @@ export const ServicesGrid = ({
 								<SelectValue />
 							</SelectTrigger>
 							<SelectContent>
-								<SelectItem value="all">All types</SelectItem>
+								<SelectItem value="all">
+									<DeployBoxText text={"All types"} />
+								</SelectItem>
 								{types.map((option) => (
 									<SelectItem key={option.value} value={option.value}>
 										{option.label}
@@ -151,9 +154,13 @@ export const ServicesGrid = ({
 									<SelectValue />
 								</SelectTrigger>
 								<SelectContent>
-									<SelectItem value="all">All servers</SelectItem>
+									<SelectItem value="all">
+										<DeployBoxText text={"All servers"} />
+									</SelectItem>
 									{services.some((s) => !s.serverId) && (
-										<SelectItem value={LOCAL_SERVER}>Dokploy server</SelectItem>
+										<SelectItem value={LOCAL_SERVER}>
+											<DeployBoxText text={"Dokploy server"} />
+										</SelectItem>
 									)}
 									{[...servers].map(([id, name]) => (
 										<SelectItem key={id} value={id}>
@@ -182,14 +189,26 @@ export const ServicesGrid = ({
 							</SelectTrigger>
 							<SelectContent>
 								<SelectItem value="lastDeploy-desc">
-									Recently deployed
+									<DeployBoxText text={"Recently deployed"} />
 								</SelectItem>
-								<SelectItem value="createdAt-desc">Newest first</SelectItem>
-								<SelectItem value="createdAt-asc">Oldest first</SelectItem>
-								<SelectItem value="name-asc">Name (A-Z)</SelectItem>
-								<SelectItem value="name-desc">Name (Z-A)</SelectItem>
-								<SelectItem value="type-asc">Type (A-Z)</SelectItem>
-								<SelectItem value="type-desc">Type (Z-A)</SelectItem>
+								<SelectItem value="createdAt-desc">
+									<DeployBoxText text={"Newest first"} />
+								</SelectItem>
+								<SelectItem value="createdAt-asc">
+									<DeployBoxText text={"Oldest first"} />
+								</SelectItem>
+								<SelectItem value="name-asc">
+									<DeployBoxText text={"Name (A-Z)"} />
+								</SelectItem>
+								<SelectItem value="name-desc">
+									<DeployBoxText text={"Name (Z-A)"} />
+								</SelectItem>
+								<SelectItem value="type-asc">
+									<DeployBoxText text={"Type (A-Z)"} />
+								</SelectItem>
+								<SelectItem value="type-desc">
+									<DeployBoxText text={"Type (Z-A)"} />
+								</SelectItem>
 							</SelectContent>
 						</Select>
 						{canSelect && (

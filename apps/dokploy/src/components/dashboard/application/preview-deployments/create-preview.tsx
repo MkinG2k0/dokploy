@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { VALID_BRANCH_REGEX } from "@dokploy/server/utils/git-branch-validation";
 import { VALID_IMAGE_TAG_REGEX } from "@dokploy/server/utils/image-tag";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
@@ -117,7 +118,7 @@ export const CreatePreview = ({ applicationId, isDocker }: Props) => {
 				</Form>
 				<DialogFooter>
 					<Button type="submit" form="create-preview" isLoading={isPending}>
-						Create
+						<DeployBoxText text={"Create"} />
 					</Button>
 				</DialogFooter>
 			</DialogContent>

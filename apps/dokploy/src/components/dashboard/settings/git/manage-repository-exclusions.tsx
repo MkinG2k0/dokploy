@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { EyeOff, FolderGit2, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -208,10 +209,10 @@ const ExclusionsEditor = ({
 
 			<DialogFooter>
 				<Button variant="outline" onClick={onClose}>
-					Cancel
+					<DeployBoxText text={"Cancel"} />
 				</Button>
 				<Button onClick={onSave} isLoading={isSaving} disabled={!edited}>
-					Save
+					<DeployBoxText text={"Save"} />
 				</Button>
 			</DialogFooter>
 		</div>

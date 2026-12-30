@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -184,13 +185,13 @@ export const BulkActions = ({ services, environmentId, onDone }: Props) => {
 					{canDeploy && (
 						<>
 							<DropdownMenuItem onSelect={() => openDialog("start")}>
-								Start
+								<DeployBoxText text={"Start"} />
 							</DropdownMenuItem>
 							<DropdownMenuItem onSelect={() => openDialog("deploy")}>
 								Deploy
 							</DropdownMenuItem>
 							<DropdownMenuItem onSelect={() => openDialog("stop")}>
-								Stop
+								<DeployBoxText text={"Stop"} />
 							</DropdownMenuItem>
 						</>
 					)}
@@ -214,7 +215,7 @@ export const BulkActions = ({ services, environmentId, onDone }: Props) => {
 								className="text-destructive focus:text-destructive focus:**:text-destructive!"
 								onSelect={() => openDialog("delete")}
 							>
-								Delete
+								<DeployBoxText text={"Delete"} />
 							</DropdownMenuItem>
 						</>
 					)}
@@ -297,7 +298,7 @@ export const BulkActions = ({ services, environmentId, onDone }: Props) => {
 							disabled={pending}
 							onClick={() => setOpen(false)}
 						>
-							Cancel
+							<DeployBoxText text={"Cancel"} />
 						</Button>
 						<Button
 							variant={destructive ? "destructive" : "default"}

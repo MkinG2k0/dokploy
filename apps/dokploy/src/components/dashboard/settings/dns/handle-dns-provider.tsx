@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { ChevronRight, FlaskConical, Pencil, Plus } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
@@ -508,7 +509,7 @@ export const HandleDnsProvider = ({ dnsProviderId }: Props) => {
 							type="button"
 							onClick={() => setIsOpen(false)}
 						>
-							Cancel
+							<DeployBoxText text={"Cancel"} />
 						</Button>
 						<Button
 							type="submit"

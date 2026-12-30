@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import {
 	DatabaseBackup,
 	Download,
@@ -107,8 +108,12 @@ export const ShowBackupFiles = ({ backupId }: Props) => {
 							<TableHeader>
 								<TableRow>
 									<TableHead>File</TableHead>
-									<TableHead>Date</TableHead>
-									<TableHead>Size</TableHead>
+									<TableHead>
+										<DeployBoxText text={"Date"} />
+									</TableHead>
+									<TableHead>
+										<DeployBoxText text={"Size"} />
+									</TableHead>
 									<TableHead className="w-16" />
 								</TableRow>
 							</TableHeader>

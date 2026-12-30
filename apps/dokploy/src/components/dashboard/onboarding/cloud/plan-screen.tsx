@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { loadStripe } from "@stripe/stripe-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -310,7 +311,9 @@ export const PlanScreen = () => {
 			{choice === "cloud" ? (
 				<>
 					<div className="flex flex-col gap-2.5">
-						<SectionLabel>Size</SectionLabel>
+						<SectionLabel>
+							<DeployBoxText text={"Size"} />
+						</SectionLabel>
 						<div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
 							{!sizes &&
 								["s1", "s2", "s3", "s4"].map((key) => (

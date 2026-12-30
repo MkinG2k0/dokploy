@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Plus } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -202,7 +203,7 @@ export const AddGiteaProviderForm = ({ onClose }: { onClose: () => void }) => {
 
 				<DialogFooter>
 					<Button variant="secondary" type="button" onClick={onClose}>
-						Cancel
+						<DeployBoxText text={"Cancel"} />
 					</Button>
 					<Button type="submit" isLoading={form.formState.isSubmitting}>
 						<Plus />

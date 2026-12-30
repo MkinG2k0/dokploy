@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import {
 	ClipboardList,
 	DatabaseBackup,
@@ -127,7 +128,11 @@ export const ShowVolumeBackups = ({
 									title={<span className="truncate">{volumeBackup.name}</span>}
 									meta={<span className="font-mono">{meta.join(" · ")}</span>}
 									status={
-										!volumeBackup.enabled && <StatusPill>Paused</StatusPill>
+										!volumeBackup.enabled && (
+											<StatusPill>
+												<DeployBoxText text={"Paused"} />
+											</StatusPill>
+										)
 									}
 									actions={
 										<>

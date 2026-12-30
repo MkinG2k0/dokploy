@@ -1,5 +1,6 @@
 "use client";
 
+import { L as DeployBoxText } from "~/i18n/provider";
 import type { inferRouterOutputs } from "@trpc/server";
 import { Network, RotateCcw, ShieldCheck, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -163,7 +164,7 @@ export const ShowNetworks = ({ serverId }: Props) => {
 							onClick={onVerify}
 						>
 							<ShieldCheck className="size-3.5" />
-							Verify
+							<DeployBoxText text={"Verify"} />
 						</Button>
 					)}
 					<SyncNetworks serverId={serverId} />

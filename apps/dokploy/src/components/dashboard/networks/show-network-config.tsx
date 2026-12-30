@@ -1,5 +1,6 @@
 "use client";
 
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Eye, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { AlertBlock } from "~/components/shared/alert-block";
@@ -50,7 +51,9 @@ export const ShowNetworkConfig = ({ networkId, networkName }: Props) => {
 					<AlertBlock type="error">{error.message}</AlertBlock>
 				) : isLoading ? (
 					<div className="flex flex-row gap-2 items-center justify-center py-10 text-sm text-muted-foreground">
-						<span>Loading...</span>
+						<span>
+							<DeployBoxText text={"Loading..."} />
+						</span>
 						<Loader2 className="animate-spin size-4" />
 					</div>
 				) : (

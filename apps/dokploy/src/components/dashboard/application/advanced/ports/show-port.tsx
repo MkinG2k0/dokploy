@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Network, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { DialogAction } from "~/components/shared/dialog-action";
@@ -29,7 +30,9 @@ export const ShowPorts = ({ applicationId }: Props) => {
 	return (
 		<Card>
 			<CardHeader className="flex flex-row items-center justify-between gap-4">
-				<CardTitle>Ports</CardTitle>
+				<CardTitle>
+					<DeployBoxText text={"Ports"} />
+				</CardTitle>
 				{!!data?.ports.length && addButton}
 			</CardHeader>
 			<CardContent className="flex flex-col gap-3">

@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { CheckIcon, ChevronDown } from "lucide-react";
 import type React from "react";
 import { Badge } from "~/components/ui/badge";
@@ -71,7 +72,9 @@ export function StatusLogsFilter({
 								>
 									<CheckIcon className={cn("h-4 w-4")} />
 								</div>
-								<Badge variant="blank">All</Badge>
+								<Badge variant="blank">
+									<DeployBoxText text={"All"} />
+								</Badge>
 							</CommandItem>
 							{options.map((option) => {
 								const isSelected = selectedValues.has(option.value);

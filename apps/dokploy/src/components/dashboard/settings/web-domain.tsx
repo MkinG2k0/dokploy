@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import {
 	INVALID_HOSTNAME_MESSAGE,
 	VALID_HOSTNAME_REGEX,
@@ -132,10 +133,12 @@ export const WebDomain = () => {
 						<div className="flex flex-col gap-1">
 							<CardTitle className="text-xl flex flex-row gap-2">
 								<GlobeIcon className="size-6 text-muted-foreground self-center" />
-								Server Domain
+								<DeployBoxText text={"Server Domain"} />
 							</CardTitle>
 							<CardDescription>
-								Add a domain to your server application.
+								<DeployBoxText
+									text={"Add a domain to your server application."}
+								/>
 							</CardDescription>
 						</div>
 					</CardHeader>
@@ -144,11 +147,15 @@ export const WebDomain = () => {
 						{hasChanged && (
 							<AlertBlock type="warning">
 								<div className="space-y-2">
-									<p className="font-medium">⚠️ Important: URL Change Impact</p>
+									<p className="font-medium">
+										<DeployBoxText text={"⚠️ Important: URL Change Impact"} />
+									</p>
 									<p>
-										If you change the Dokploy Server URL make sure to update
-										your Github Apps to keep the auto-deploy working and preview
-										deployments working.
+										<DeployBoxText
+											text={
+												"If you change the Dokploy Server URL make sure to update your Github Apps to keep the auto-deploy working and preview deployments working."
+											}
+										/>
 									</p>
 								</div>
 							</AlertBlock>
@@ -165,7 +172,9 @@ export const WebDomain = () => {
 										render={({ field }) => {
 											return (
 												<FormItem className="col-span-2 md:col-span-1">
-													<FormLabel>Domain</FormLabel>
+													<FormLabel>
+														<DeployBoxText text={"Domain"} />
+													</FormLabel>
 													<FormControl>
 														<Input
 															className="w-full"
@@ -185,7 +194,9 @@ export const WebDomain = () => {
 										render={({ field }) => {
 											return (
 												<FormItem className="col-span-2 md:col-span-1">
-													<FormLabel>Let's Encrypt Email</FormLabel>
+													<FormLabel>
+														<DeployBoxText text={"Let's Encrypt Email"} />
+													</FormLabel>
 													<FormControl>
 														<Input
 															className="w-full"
@@ -255,7 +266,7 @@ export const WebDomain = () => {
 										Point the domain's DNS to this server before saving.
 									</span>
 									<Button isLoading={isPending} type="submit" size="sm">
-										Save
+										<DeployBoxText text={"Save"} />
 									</Button>
 								</div>
 							</form>

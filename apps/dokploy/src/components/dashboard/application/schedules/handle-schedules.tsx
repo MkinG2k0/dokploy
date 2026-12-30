@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { cronExpressionSchema } from "@dokploy/server/db/validations/cron";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { CheckIcon, ChevronsUpDown, Pencil, Plus } from "lucide-react";
@@ -315,7 +316,9 @@ export const HandleSchedules = ({ id, scheduleId, scheduleType }: Props) => {
 							name="timezone"
 							render={({ field }) => (
 								<FormItem>
-									<FormLabel>Timezone</FormLabel>
+									<FormLabel>
+										<DeployBoxText text={"Timezone"} />
+									</FormLabel>
 									<Popover>
 										<PopoverTrigger asChild>
 											<FormControl>
@@ -335,7 +338,9 @@ export const HandleSchedules = ({ id, scheduleId, scheduleType }: Props) => {
 													className="h-9"
 												/>
 												<CommandList>
-													<CommandEmpty>No timezone found.</CommandEmpty>
+													<CommandEmpty>
+														<DeployBoxText text={"No timezone found."} />
+													</CommandEmpty>
 													<ScrollArea className="h-72">
 														{Object.entries(TIMEZONES).map(
 															([region, zones]) => (
@@ -372,7 +377,9 @@ export const HandleSchedules = ({ id, scheduleId, scheduleType }: Props) => {
 
 						{runsCommand(scheduleTypeForm) && (
 							<div className="grid gap-2">
-								<FormLabel>Command</FormLabel>
+								<FormLabel>
+									<DeployBoxText text={"Command"} />
+								</FormLabel>
 								<div className="flex gap-2">
 									<FormField
 										control={form.control}
@@ -426,7 +433,9 @@ export const HandleSchedules = ({ id, scheduleId, scheduleType }: Props) => {
 								name="script"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>Script</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Script"} />
+										</FormLabel>
 										<FormControl>
 											<CodeEditor
 												language="shell"
@@ -461,7 +470,7 @@ export const HandleSchedules = ({ id, scheduleId, scheduleType }: Props) => {
 				</Form>
 				<DialogFooter>
 					<Button variant="secondary" onClick={() => setIsOpen(false)}>
-						Cancel
+						<DeployBoxText text={"Cancel"} />
 					</Button>
 					<Button form="hook-form-schedule" type="submit" isLoading={isPending}>
 						{!scheduleId && <Plus />}

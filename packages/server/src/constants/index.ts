@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import Docker from "dockerode";
 
+export const ONBOARDING_TEST_SERVER_NAME = "Тестовый сервер";
+
 export const IS_CLOUD = process.env.IS_CLOUD === "true";
 
 export const IS_DEMO = process.env.IS_DEMO === "true";

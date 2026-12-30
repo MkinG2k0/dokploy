@@ -1,3 +1,6 @@
+import { deployboxOnboardingRouter } from "./routers/deploybox-onboarding";
+import { deployboxAdminRouter } from "./routers/deploybox-admin";
+import { deployboxBillingRouter } from "./routers/deploybox-billing";
 import { createTRPCRouter } from "../api/trpc";
 import { adminRouter } from "./routers/admin";
 import { aiRouter } from "./routers/ai";
@@ -75,6 +78,9 @@ import { volumeBackupsRouter } from "./routers/volume-backups";
 
 export const appRouter = createTRPCRouter({
 	admin: adminRouter,
+	deployboxBilling: deployboxBillingRouter,
+	deployboxAdmin: deployboxAdminRouter,
+	deployboxOnboarding: deployboxOnboardingRouter,
 	application: applicationRouter,
 	backup: backupRouter,
 	bitbucket: bitbucketRouter,

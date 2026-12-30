@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Pencil, PlugZap, ShieldCheck } from "lucide-react";
@@ -292,14 +293,14 @@ export const EditGiteaProvider = ({ giteaId }: Props) => {
 							type="button"
 							onClick={() => setOpen(false)}
 						>
-							Cancel
+							<DeployBoxText text={"Cancel"} />
 						</Button>
 						<Button
 							type="submit"
 							form="hook-form-edit-gitea"
 							isLoading={isUpdating}
 						>
-							Save
+							<DeployBoxText text={"Save"} />
 						</Button>
 					</div>
 				</DialogFooter>

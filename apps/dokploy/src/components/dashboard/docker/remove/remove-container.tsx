@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { toast } from "sonner";
 import {
 	AlertDialog,
@@ -43,7 +44,9 @@ export const RemoveContainerDialog = ({ containerId, serverId }: Props) => {
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				<AlertDialogFooter>
-					<AlertDialogCancel>Cancel</AlertDialogCancel>
+					<AlertDialogCancel>
+						<DeployBoxText text={"Cancel"} />
+					</AlertDialogCancel>
 					<AlertDialogAction
 						variant="destructive"
 						disabled={isPending}
@@ -58,7 +61,7 @@ export const RemoveContainerDialog = ({ containerId, serverId }: Props) => {
 								});
 						}}
 					>
-						Remove
+						<DeployBoxText text={"Remove"} />
 					</AlertDialogAction>
 				</AlertDialogFooter>
 			</AlertDialogContent>

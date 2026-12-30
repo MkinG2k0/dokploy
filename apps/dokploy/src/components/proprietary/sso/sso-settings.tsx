@@ -1,5 +1,6 @@
 "use client";
 
+import { L as DeployBoxText } from "~/i18n/provider";
 import {
 	Eye,
 	KeyRound,
@@ -354,7 +355,7 @@ export const SSOSettings = () => {
 					<DialogFooter>
 						<Button variant="ghost" onClick={() => setDetailsProvider(null)}>
 							<X />
-							Close
+							<DeployBoxText text={"Close"} />
 						</Button>
 					</DialogFooter>
 				</DialogContent>
@@ -388,7 +389,7 @@ export const SSOSettings = () => {
 								isLoading={isAddingOrigin}
 							>
 								<Plus />
-								Add
+								<DeployBoxText text={"Add"} />
 							</Button>
 						</div>
 						{trustedOrigins.length > 0 && (
@@ -418,14 +419,14 @@ export const SSOSettings = () => {
 													disabled={!editingValue.trim()}
 													isLoading={isUpdatingOrigin}
 												>
-													Save
+													<DeployBoxText text={"Save"} />
 												</Button>
 												<Button
 													size="sm"
 													variant="secondary"
 													onClick={handleCancelEdit}
 												>
-													Cancel
+													<DeployBoxText text={"Cancel"} />
 												</Button>
 											</>
 										) : (
@@ -468,7 +469,7 @@ export const SSOSettings = () => {
 					<DialogFooter>
 						<Button variant="ghost" onClick={() => setManageOriginsOpen(false)}>
 							<X />
-							Close
+							<DeployBoxText text={"Close"} />
 						</Button>
 					</DialogFooter>
 				</DialogContent>

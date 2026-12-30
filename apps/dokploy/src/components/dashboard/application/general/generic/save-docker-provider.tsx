@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
@@ -127,7 +128,9 @@ export const SaveDockerProvider = ({ applicationId }: Props) => {
 							name="username"
 							render={({ field }) => (
 								<FormItem>
-									<FormLabel>Username</FormLabel>
+									<FormLabel>
+										<DeployBoxText text={"Username"} />
+									</FormLabel>
 									<FormControl>
 										<Input
 											placeholder="Username"
@@ -146,7 +149,9 @@ export const SaveDockerProvider = ({ applicationId }: Props) => {
 							name="password"
 							render={({ field }) => (
 								<FormItem>
-									<FormLabel>Password</FormLabel>
+									<FormLabel>
+										<DeployBoxText text={"Password"} />
+									</FormLabel>
 									<FormControl>
 										<Input
 											placeholder="Password"
@@ -168,7 +173,7 @@ export const SaveDockerProvider = ({ applicationId }: Props) => {
 						className="w-fit"
 						isLoading={form.formState.isSubmitting}
 					>
-						Save{" "}
+						<DeployBoxText text={"Save"} />{" "}
 					</Button>
 				</div>
 			</form>

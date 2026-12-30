@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { formatDate } from "date-fns";
 import {
 	ExternalLinkIcon,
@@ -215,7 +216,9 @@ export const ShowGitProviders = () => {
 									)}
 									{type === "bitbucket" &&
 										gitProvider.bitbucket?.isDeprecated && (
-											<StatusPill tone="warning">Deprecated</StatusPill>
+											<StatusPill tone="warning">
+												<DeployBoxText text={"Deprecated"} />
+											</StatusPill>
 										)}
 									{gitProvider.isOwner && (
 										<Tooltip>

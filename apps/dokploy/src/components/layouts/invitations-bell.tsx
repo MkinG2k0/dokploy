@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Link } from "@tanstack/react-router";
 import { Bell } from "lucide-react";
 import { toast } from "sonner";
@@ -60,7 +61,9 @@ export const InvitationsBell = () => {
 				</Button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="start" className="w-80">
-				<DropdownMenuLabel>Pending invitations</DropdownMenuLabel>
+				<DropdownMenuLabel>
+					<DeployBoxText text={"Pending invitations"} />
+				</DropdownMenuLabel>
 				{ownershipTransfer && (
 					<DropdownMenuItem
 						asChild
@@ -102,7 +105,9 @@ export const InvitationsBell = () => {
 					</div>
 				))}
 				{pendingCount === 0 && (
-					<DropdownMenuItem disabled>No pending invitations</DropdownMenuItem>
+					<DropdownMenuItem disabled>
+						<DeployBoxText text={"No pending invitations"} />
+					</DropdownMenuItem>
 				)}
 			</DropdownMenuContent>
 		</DropdownMenu>

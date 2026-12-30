@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { CornerDownLeft } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -336,7 +337,9 @@ export const ShowBuildChooseForm = ({ applicationId }: Props) => {
 								name="herokuVersion"
 								render={({ field }) => (
 									<FormItem>
-										<FormLabel>Heroku Version (Optional)</FormLabel>
+										<FormLabel>
+											<DeployBoxText text={"Heroku Version (Optional)"} />
+										</FormLabel>
 										<FormControl>
 											<Input
 												placeholder="Heroku Version (Default: 24)"
@@ -411,9 +414,11 @@ export const ShowBuildChooseForm = ({ applicationId }: Props) => {
 											<div className="space-y-0.5">
 												<FormLabel>Docker Build Stage</FormLabel>
 												<FormDescription>
-													Allows you to target a specific stage in a Multi-stage
-													Dockerfile. If empty, Docker defaults to build the
-													last defined stage.
+													<DeployBoxText
+														text={
+															"Allows you to target a specific stage in a Multi-stage Dockerfile. If empty, Docker defaults to build the last defined stage."
+														}
+													/>
 												</FormDescription>
 											</div>
 											<FormControl>
@@ -437,9 +442,11 @@ export const ShowBuildChooseForm = ({ applicationId }: Props) => {
 										<div className="space-y-0.5">
 											<FormLabel>Publish Directory</FormLabel>
 											<FormDescription>
-												Allows you to serve a single directory via NGINX after
-												the build phase. Useful if the final build assets should
-												be served as a static site.
+												<DeployBoxText
+													text={
+														"Allows you to serve a single directory via NGINX after the build phase. Useful if the final build assets should be served as a static site."
+													}
+												/>
 											</FormDescription>
 										</div>
 										<FormControl>
@@ -509,7 +516,9 @@ export const ShowBuildChooseForm = ({ applicationId }: Props) => {
 									name="railpackVersion"
 									render={({ field }) => (
 										<FormItem>
-											<FormLabel>Railpack Version</FormLabel>
+											<FormLabel>
+												<DeployBoxText text={"Railpack Version"} />
+											</FormLabel>
 											<FormControl>
 												{isManualRailpackVersion ? (
 													<div className="space-y-2">
@@ -528,7 +537,7 @@ export const ShowBuildChooseForm = ({ applicationId }: Props) => {
 															}}
 														>
 															<CornerDownLeft />
-															Use predefined versions
+															<DeployBoxText text={"Use predefined versions"} />
 														</Button>
 													</div>
 												) : (
@@ -549,7 +558,9 @@ export const ShowBuildChooseForm = ({ applicationId }: Props) => {
 														<SelectContent>
 															<SelectItem value="manual">
 																<span className="font-medium">
-																	✏️ Manual (Custom Version)
+																	<DeployBoxText
+																		text={"✏️ Manual (Custom Version)"}
+																	/>
 																</span>
 															</SelectItem>
 															{RAILPACK_VERSIONS.map((version) => (
@@ -589,7 +600,7 @@ export const ShowBuildChooseForm = ({ applicationId }: Props) => {
 						)}
 						<div className="flex w-full justify-end">
 							<Button isLoading={isPending} type="submit">
-								Save
+								<DeployBoxText text={"Save"} />
 							</Button>
 						</div>
 					</form>

@@ -1,5 +1,6 @@
 "use client";
 
+import { L as DeployBoxText } from "~/i18n/provider";
 import copy from "copy-to-clipboard";
 import { Copy, Sparkles, Trash2, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -203,7 +204,7 @@ export const ScimDialog = ({ children }: Props) => {
 				<DialogFooter>
 					<Button variant="ghost" onClick={() => handleOpenChange(false)}>
 						<X />
-						Close
+						<DeployBoxText text={"Close"} />
 					</Button>
 				</DialogFooter>
 			</DialogContent>

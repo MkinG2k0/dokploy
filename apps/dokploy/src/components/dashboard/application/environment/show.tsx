@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Undo2 } from "lucide-react";
 import { useEffect } from "react";
@@ -236,7 +237,7 @@ export const EnvSaveBar = ({
 			type="submit"
 			disabled={!hasChanges}
 		>
-			Save
+			<DeployBoxText text={"Save"} />
 		</Button>
 	</div>
 );

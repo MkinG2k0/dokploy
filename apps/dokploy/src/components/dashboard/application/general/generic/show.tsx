@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Loader2, UploadCloud } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -136,7 +137,7 @@ export const ShowProviderForm = ({ applicationId }: Props) => {
 						onClick={() => setEditing(false)}
 						className="text-sm text-muted-foreground hover:text-foreground"
 					>
-						Cancel
+						<DeployBoxText text={"Cancel"} />
 					</button>
 				)}
 			</div>

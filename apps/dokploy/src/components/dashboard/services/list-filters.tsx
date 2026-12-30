@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { ListFilter, SearchIcon } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
@@ -137,7 +138,7 @@ export const ListFilters = ({
 									})
 								}
 							>
-								Clear filters
+								<DeployBoxText text={"Clear filters"} />
 							</Button>
 						)}
 					</PopoverContent>

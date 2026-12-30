@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import copy from "copy-to-clipboard";
 import { Rocket } from "lucide-react";
@@ -80,7 +81,9 @@ export const FreshVolumes = ({ composeId }: Props) => {
 	return (
 		<Card>
 			<CardHeader>
-				<CardTitle>Danger zone</CardTitle>
+				<CardTitle>
+					<DeployBoxText text={"Danger zone"} />
+				</CardTitle>
 			</CardHeader>
 			<CardContent>
 				<div className="flex items-center justify-between gap-4 rounded-lg border border-destructive/25 px-4 py-3">
@@ -131,7 +134,7 @@ export const FreshVolumes = ({ composeId }: Props) => {
 										render={({ field }) => (
 											<FormItem className="min-w-0">
 												<p className="text-sm text-muted-foreground">
-													Type{" "}
+													<DeployBoxText text={"Type"} />{" "}
 													<button
 														type="button"
 														className="break-all text-left font-mono text-foreground hover:underline"
@@ -164,7 +167,7 @@ export const FreshVolumes = ({ composeId }: Props) => {
 							)}
 							<DialogFooter>
 								<Button variant="secondary" onClick={() => setIsOpen(false)}>
-									Cancel
+									<DeployBoxText text={"Cancel"} />
 								</Button>
 								<Button
 									isLoading={isPending}

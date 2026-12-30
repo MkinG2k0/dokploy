@@ -1,5 +1,6 @@
 "use client";
 
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Import, Loader2, RefreshCw, RotateCcw, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -290,7 +291,7 @@ export const SyncNetworks = ({ serverId }: Props) => {
 						onClick={() => setOpen(false)}
 					>
 						<X />
-						Close
+						<DeployBoxText text={"Close"} />
 					</Button>
 					<Button
 						type="button"

@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Box, Terminal, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -93,7 +94,8 @@ const ShowSandboxes = ({
 					}
 					meta={
 						<>
-							{sandbox.cpu} vCPU · {sandbox.memoryMb} MB
+							{sandbox.cpu} vCPU · {sandbox.memoryMb}{" "}
+							<DeployBoxText text={"MB"} />
 							{sandbox.status === "running" &&
 								` · expires ${formatExpiresIn(sandbox.expiresAt, sandbox.status)}`}
 							{" · created "}

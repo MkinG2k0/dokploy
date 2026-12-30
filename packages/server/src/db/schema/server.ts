@@ -32,6 +32,11 @@ import {
 } from "./shared";
 import { sshKeys } from "./ssh-key";
 import { generateAppName } from "./utils";
+export const serverProvisionSource = pgEnum("serverProvisionSource", [
+	"manual",
+	"aeza",
+	"test",
+]);
 export const serverStatus = pgEnum("serverStatus", ["active", "inactive"]);
 export const serverType = pgEnum("serverType", ["deploy", "build"]);
 
@@ -41,6 +46,12 @@ export const server = pgTable("server", {
 		.primaryKey()
 		.$defaultFn(() => nanoid()),
 	name: text("name").notNull(),
+	description: text("description"),
+	planAccessBlocked: boolean("planAccessBlocked").notNull().default(false),
+	provisionSource: serverProvisionSource("provisionSource")
+		.notNull()
+		.default("manual"),
+	serviceId: text("serviceId"),
 	ipAddress: text("ipAddress").notNull(),
 	port: integer("port").notNull(),
 	username: text("username").notNull().default("root"),

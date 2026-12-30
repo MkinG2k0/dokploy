@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { useNavigate } from "@tanstack/react-router";
 import copy from "copy-to-clipboard";
 import { CheckIcon, CopyIcon, Trash2 } from "lucide-react";
@@ -85,7 +86,9 @@ export const DeleteServiceDialog = ({ service, open, onOpenChange }: Props) => {
 		>
 			<DialogContent className="sm:max-w-md">
 				<DialogHeader>
-					<DialogTitle>Delete {service.name}?</DialogTitle>
+					<DialogTitle>
+						<DeployBoxText text={"Delete"} /> {service.name}?
+					</DialogTitle>
 					<DialogDescription>
 						This removes the service, its deployments and its containers. It
 						can't be undone.
@@ -104,7 +107,7 @@ export const DeleteServiceDialog = ({ service, open, onOpenChange }: Props) => {
 							htmlFor="delete-service-name"
 							className="text-muted-foreground"
 						>
-							Type{" "}
+							<DeployBoxText text={"Type"} />{" "}
 							<span className="font-medium text-foreground">
 								{service.name}
 							</span>
@@ -152,7 +155,7 @@ export const DeleteServiceDialog = ({ service, open, onOpenChange }: Props) => {
 				</form>
 				<DialogFooter>
 					<Button variant="secondary" onClick={() => onOpenChange(false)}>
-						Cancel
+						<DeployBoxText text={"Cancel"} />
 					</Button>
 					<Button
 						type="submit"

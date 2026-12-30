@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { standardSchemaResolver as zodResolver } from "@hookform/resolvers/standard-schema";
 import { Plus } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -77,7 +78,7 @@ export const ProjectStep = ({ onNext }: Props) => {
 					/>
 					<Button type="submit" isLoading={isPending} className="w-fit">
 						<Plus />
-						Create project
+						<DeployBoxText text={"Create project"} />
 					</Button>
 				</form>
 			</Form>

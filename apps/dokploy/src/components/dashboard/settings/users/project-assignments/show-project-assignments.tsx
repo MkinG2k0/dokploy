@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { ListLoader } from "~/components/shared/list-states";
@@ -107,8 +108,12 @@ export const ShowProjectAssignments = () => {
 							<SelectContent>
 								<SelectItem value="all">Any status</SelectItem>
 								<SelectItem value="running">Running</SelectItem>
-								<SelectItem value="stopped">Stopped</SelectItem>
-								<SelectItem value="error">Error</SelectItem>
+								<SelectItem value="stopped">
+									<DeployBoxText text={"Stopped"} />
+								</SelectItem>
+								<SelectItem value="error">
+									<DeployBoxText text={"Error"} />
+								</SelectItem>
 							</SelectContent>
 						</Select>
 						<Select value={type} onValueChange={setType}>

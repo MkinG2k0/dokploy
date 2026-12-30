@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { formatDistanceToNowStrict } from "date-fns";
 import { ClipboardList, Clock, Loader2, Play, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -120,7 +121,9 @@ export const ShowSchedules = ({ id, scheduleType = "application" }: Props) => {
 									}
 									status={
 										!schedule.enabled ? (
-											<StatusPill>Paused</StatusPill>
+											<StatusPill>
+												<DeployBoxText text={"Paused"} />
+											</StatusPill>
 										) : lastRun ? (
 											<StatusPill tone={RUN_TONE[lastRun.status ?? ""]}>
 												{formatDistanceToNowStrict(

@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Check, ChevronsUpDown, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -232,7 +233,9 @@ export const AssignNetworks = ({ id, type }: Props) => {
 									className="ml-0.5 rounded-full outline-hidden hover:opacity-70"
 								>
 									<X className="size-3" />
-									<span className="sr-only">Remove {n.name}</span>
+									<span className="sr-only">
+										<DeployBoxText text={"Remove"} /> {n.name}
+									</span>
 								</button>
 							</Badge>
 						))}
@@ -241,7 +244,7 @@ export const AssignNetworks = ({ id, type }: Props) => {
 
 				<div className="flex justify-end">
 					<Button disabled={!isDirty} isLoading={isUpdating} onClick={onSave}>
-						Save
+						<DeployBoxText text={"Save"} />
 					</Button>
 				</div>
 			</CardContent>

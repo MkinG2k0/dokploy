@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Link } from "@tanstack/react-router";
 import copy from "copy-to-clipboard";
 import { Copy, Eye, EyeOff } from "lucide-react";
@@ -161,7 +162,7 @@ function ConnectionView({
 								isLoading={isSaving}
 								onClick={save}
 							>
-								Save
+								<DeployBoxText text={"Save"} />
 							</Button>
 						)}
 					</div>

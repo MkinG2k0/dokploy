@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { Row, RowList } from "~/components/shared/list-states";
 import {
 	Dialog,
@@ -45,12 +46,14 @@ export const ShowContainerMounts = ({ containerId, serverId }: Props) => {
 					className="w-full cursor-pointer"
 					onSelect={(e) => e.preventDefault()}
 				>
-					Mounts
+					<DeployBoxText text={"Mounts"} />
 				</DropdownMenuItem>
 			</DialogTrigger>
 			<DialogContent className="sm:max-w-2xl">
 				<DialogHeader>
-					<DialogTitle>Mounts</DialogTitle>
+					<DialogTitle>
+						<DeployBoxText text={"Mounts"} />
+					</DialogTitle>
 				</DialogHeader>
 				{mounts.length === 0 ? (
 					<p className="py-6 text-center text-sm text-muted-foreground">

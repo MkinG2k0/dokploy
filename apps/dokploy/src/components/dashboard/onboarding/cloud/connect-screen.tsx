@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import copy from "copy-to-clipboard";
 import {
 	CheckCircle2,
@@ -252,7 +253,9 @@ export const ConnectScreen = ({ onBack, onConnected }: Props) => {
 				<div className="flex flex-col gap-2">
 					<div className="overflow-hidden rounded-lg border border-border bg-background">
 						<div className="flex items-center justify-between border-b border-border px-3 py-1.5">
-							<span className="text-xs text-muted-foreground/70">Terminal</span>
+							<span className="text-xs text-muted-foreground/70">
+								<DeployBoxText text={"Terminal"} />
+							</span>
 							<button
 								type="button"
 								disabled={!command}

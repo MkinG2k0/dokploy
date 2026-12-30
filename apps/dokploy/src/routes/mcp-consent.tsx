@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import {
@@ -126,7 +127,9 @@ function McpConsent() {
 			<div className="flex flex-col gap-5">
 				{error && <AuthError>{error}</AuthError>}
 				<div className="flex flex-col gap-2">
-					<Label htmlFor="mcp-organization">Organization</Label>
+					<Label htmlFor="mcp-organization">
+						<DeployBoxText text={"Organization"} />
+					</Label>
 					<Select value={organizationId ?? ""} onValueChange={setSelectedId}>
 						<SelectTrigger id="mcp-organization">
 							<SelectValue placeholder="Select an organization" />
@@ -155,7 +158,7 @@ function McpConsent() {
 						isLoading={pending === "deny"}
 						disabled={!!pending}
 					>
-						Cancel
+						<DeployBoxText text={"Cancel"} />
 					</Button>
 					<Button
 						onClick={() => respond(true)}

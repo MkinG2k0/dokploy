@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import type { ReactNode } from "react";
 import { AuthBackdrop } from "~/components/layouts/auth-backdrop";
 import { Logo } from "~/components/shared/logo";
@@ -49,7 +50,7 @@ export const OnboardingShell = ({
 										onClick={onSkip}
 										className="rounded-md border border-border px-2 py-1 text-muted-foreground transition-colors hover:bg-foreground/[0.05] hover:text-foreground"
 									>
-										Skip
+										<DeployBoxText text={"Skip"} />
 									</button>
 								)}
 							</div>

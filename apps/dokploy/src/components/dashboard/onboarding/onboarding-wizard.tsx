@@ -1,3 +1,4 @@
+import { L as DeployBoxText } from "~/i18n/provider";
 import { defineStepper } from "@stepperize/react";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowRight, SkipForward } from "lucide-react";
@@ -141,7 +142,7 @@ export const OnboardingWizard = ({ onClose }: Props) => {
 							<ArrowRight />
 						</Button>
 						<Button onClick={handleSkipAll}>
-							Skip
+							<DeployBoxText text={"Skip"} />
 							<SkipForward />
 						</Button>
 					</DialogFooter>
