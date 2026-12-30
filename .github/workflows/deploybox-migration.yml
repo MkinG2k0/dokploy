@@ -1,7 +1,7 @@
 name: DeployBox migration verification
 on:
   push:
-    branches: ['deploybox/**']
+    branches: ['main', 'deploybox/**']
   pull_request:
   workflow_dispatch:
     inputs:
